@@ -102,7 +102,7 @@ export class DoubleSlider {
         rightInitial: number,
         public min: number,
         public max: number,
-        midTick: 0 | 1 | 2
+        midTick: 0 | 1 | 2 = 0
     ) {
         this._valueLeft = leftInitial;
         this._valueRight = rightInitial;
@@ -112,7 +112,7 @@ export class DoubleSlider {
         this.rightThumb = SVG.g();
         this.render();
         // A container is created around the input to allow for spec-compliant pseudo css classes (e.g ::before and ::after, which must be added to containers, not the input itself)
-        this.container = span((midTick == 1) ? { class: "midTick", style: "position: sticky; width: 61.5%;" } : { style: "position: sticky; flex: 3" }, this._svg);
+        this.container = span((false) ? { class: "midTick", style: "position: sticky; width: 61.5%; cursor: pointer" } : { style: "position: sticky; flex: 3; cursor: pointer" }, this._svg);
         
         this.container.addEventListener("pointerdown", this._mouseDown);
         this.container.addEventListener("pointermove", this._mouseMove);
@@ -146,7 +146,7 @@ export class DoubleSlider {
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         let mouseX: number = (eventX - boundingRect.left) / (boundingRect.right - boundingRect.left);
         if (isNaN(mouseX)) return this.min;
-        return Math.round(mouseX * (this.max - this.min)) + this.min;
+        return Math.min(this.max, Math.max(this.min, Math.round(mouseX * (this.max - this.min)) + this.min));
     }
 
     private _mouseDown = (event: PointerEvent) => {

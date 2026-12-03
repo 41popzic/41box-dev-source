@@ -1,13 +1,14 @@
 // Copyright (c) 2012-2022 John Nesky and contributing authors, distributed under the MIT license, see accompanying the LICENSE.md file.
 
-import { InstrumentType, Config, DropdownID, LFOEnvelopeTypes, RandomEnvelopeTypes } from "../synth/SynthConfig";
-import { Instrument } from "../synth/synth";
+import { InstrumentType, Config, DropdownID, LFOEnvelopeTypes, RandomEnvelopeTypes, EnvelopeType } from "../synth/SynthConfig";
+import { EnvelopeSettings, Instrument, SequenceSettings } from "../synth/synth";
 import { SongDocument } from "./SongDocument";
-import { ChangeSetEnvelopeTarget, ChangeSetEnvelopeType, ChangeRemoveEnvelope, ChangeEnvelopePitchStart, ChangeEnvelopePitchEnd, ChangeEnvelopeInverse, ChangePerEnvelopeSpeed, ChangeEnvelopeLowerBound, ChangeEnvelopeUpperBound, ChangeRandomEnvelopeSteps, ChangeRandomEnvelopeSeed, PasteEnvelope, ChangeSetEnvelopeWaveform, ChangeDiscreteEnvelope, } from "./changes";
+import { ChangeSetEnvelopeTarget, ChangeSetEnvelopeType, ChangeRemoveEnvelope, ChangeEnvelopePitchStart, ChangeEnvelopePitchEnd, ChangeEnvelopeInverse, ChangePerEnvelopeSpeed, ChangeEnvelopeLowerBound, ChangeEnvelopeUpperBound, ChangeRandomEnvelopeSteps, ChangeRandomEnvelopeSeed, PasteEnvelope, ChangeSetEnvelopeWaveform, ChangeDiscreteEnvelope, ChangeRemoveSequence, ChangeAddNewSequence, ChangeUpdateSequence, } from "./changes";
 import { HTML, SVG } from "imperative-html/dist/esm/elements-strict";
 import { Change } from "./Change";
 import { prettyNumber } from "./EditorConfig";
 import { Slider } from "./HTMLWrapper";
+import { SequenceEditor } from "./SequenceEditor";
 
 export class EnvelopeEditor {
 	public readonly container: HTMLElement = HTML.div({ class: "envelopeEditor" });
@@ -22,6 +23,7 @@ export class EnvelopeEditor {
 	public readonly extraSettingsDropdownGroups: HTMLDivElement[] = [];
 	public readonly extraRandomSettingsGroups: HTMLDivElement[] = [];
 	public readonly extraLFODropdownGroups: HTMLDivElement[] = [];
+	public readonly extraSequenceSettingsGroups: HTMLDivElement[] = [];
 	public readonly openExtraSettingsDropdowns: boolean[] = [];
 	public readonly perEnvelopeSpeedGroups: HTMLElement[] = [];
 
@@ -59,6 +61,9 @@ export class EnvelopeEditor {
 	public readonly LFOStepsBoxes: HTMLInputElement[] = [];
 	private readonly _LFOStepsSliders: HTMLInputElement[] = [];
 	private readonly _LFOStepsWrappers: HTMLDivElement[] = [];
+	//sequence
+	private readonly _sequenceSelects: HTMLSelectElement[] = [];
+	private readonly _sequenceViews: SequenceEditor[] = [];
 
 	private _renderedEnvelopeCount: number = 0;
 	private _renderedEqFilterCount: number = -1;
@@ -91,6 +96,7 @@ export class EnvelopeEditor {
 		const randomSeedSliderIndex: number = this._randomSeedSliders.indexOf(<any>event.target);
 		const waveformSelectIndex: number = this._waveformSelects.indexOf(<any>event.target);
 		const randomTypeSelectIndex: number = this._randomEnvelopeTypeSelects.indexOf(<any>event.target);
+		const sequenceSelectIndex: number = this._sequenceSelects.indexOf(<any>event.target);
 		const LFOStepsBoxIndex: number = this.LFOStepsBoxes.indexOf(<any>event.target);
 		const LFOStepsSliderIndex: number = this._LFOStepsSliders.indexOf(<any>event.target);
 		if (targetSelectIndex != -1) {
@@ -110,6 +116,15 @@ export class EnvelopeEditor {
 			this._doc.record(new ChangeSetEnvelopeWaveform(this._doc, this._waveformSelects[waveformSelectIndex].value, waveformSelectIndex));
 		} else if (randomTypeSelectIndex != -1) {
 			this._doc.record(new ChangeSetEnvelopeWaveform(this._doc, this._randomEnvelopeTypeSelects[randomTypeSelectIndex].value, randomTypeSelectIndex));
+		} else if (sequenceSelectIndex != -1) {
+			if (this._sequenceSelects[sequenceSelectIndex].value == this._doc.song.sequences.length + "") {
+				this._openPrompt("sequenceSettings", { "sequenceIndex": this._doc.song.sequences.length, "envelopeIndex": sequenceSelectIndex });
+			} else if (this._sequenceSelects[sequenceSelectIndex].value == "-1") {
+				new ChangeRemoveSequence(this._doc, this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()].envelopes[sequenceSelectIndex].waveform);
+				this._doc.record(new ChangeSetEnvelopeWaveform(this._doc, Math.min(this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()].envelopes[sequenceSelectIndex].waveform, this._doc.song.sequences.length - 1), sequenceSelectIndex));
+			} else {
+				this._doc.record(new ChangeSetEnvelopeWaveform(this._doc, this._sequenceSelects[sequenceSelectIndex].value, sequenceSelectIndex));
+			}
 		} else if (inverterIndex != -1) {
 			this._doc.record(new ChangeEnvelopeInverse(this._doc, this._inverters[inverterIndex].checked, inverterIndex));
 		} else if (discreterIndex != -1) {
@@ -134,10 +149,37 @@ export class EnvelopeEditor {
 			this.extraSettingsDropdownGroups[deleteButtonIndex].style.display = "none";
 		} else if (envelopeCopyButtonIndex != -1) {
 			const instrument: Instrument = this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()];
-			window.localStorage.setItem("envelopeCopy", JSON.stringify(instrument.envelopes[envelopeCopyButtonIndex].toJsonObject()));
+			const envelope: EnvelopeSettings = instrument.envelopes[envelopeCopyButtonIndex];
+			window.localStorage.setItem("envelopeCopy", JSON.stringify(envelope.toJsonObject(Config.envelopes[envelope.envelope].type == EnvelopeType.sequence ? this._doc.song.sequences[envelope.waveform] : undefined)));
 		} else if (envelopePasteButtonIndex != -1) {
 			const envelopeCopy: any = window.localStorage.getItem("envelopeCopy");
-			this._doc.record(new PasteEnvelope(this._doc, JSON.parse(String(envelopeCopy)), envelopePasteButtonIndex));
+			const envelopeObject: any = JSON.parse(String(envelopeCopy));
+			this._doc.record(new PasteEnvelope(this._doc, envelopeObject, envelopePasteButtonIndex));
+			const instrument: Instrument = this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()];
+			const envelope: EnvelopeSettings = instrument.envelopes[envelopePasteButtonIndex];
+			if (Config.envelopes[envelope.envelope].type == EnvelopeType.sequence) { //also paste the sequence
+				const potentialSequence: SequenceSettings = new SequenceSettings();
+				potentialSequence.fromJsonObject(envelopeObject["sequenceSettings"], Config.jsonFormat);
+				//does the sequence already exist?
+				let found: number = -1;
+				for (let seq: number = 0; seq < this._doc.song.sequences.length; seq++) {
+					const sequence: SequenceSettings = this._doc.song.sequences[seq];
+					if (sequence.isSame(potentialSequence)) {
+						found = seq;
+						break;
+					}
+				}
+				if (found > -1) {
+					new ChangeSetEnvelopeWaveform(this._doc, found, envelopePasteButtonIndex);
+				} else {
+					//do we have room to add a sequence? If not, we can't paste it
+					if (this._doc.song.sequences.length < Config.maxEnvelopeSequenceCount) {
+						new ChangeAddNewSequence(this._doc, this._doc.song.sequences.length);
+						new ChangeUpdateSequence(this._doc, this._doc.song.sequences.length - 1, potentialSequence);
+						new ChangeSetEnvelopeWaveform(this._doc, this._doc.song.sequences.length - 1, envelopePasteButtonIndex);
+					}
+				}
+			}
 		}
 	}
 
@@ -229,30 +271,42 @@ export class EnvelopeEditor {
 		const instrument: Instrument = this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()];
 		for (let i = index; i < Config.maxEnvelopeCount; i++) {
 			if (i >= instrument.envelopeCount) {
-				if (this.extraSettingsDropdowns[i]) { //make sure is not null so that we don't get an error
-					this.extraSettingsDropdowns[i].style.display = "none";
-				}
-				if (this.extraSettingsDropdownGroups[i]) {
-					this.extraSettingsDropdownGroups[i].style.display = "none";
-				}
-				if (this.extraPitchSettingsGroups[i]) {
-					this.extraPitchSettingsGroups[i].style.display = "none";
-				}
-				if (this.extraPitchSettingsGroups[i]) {
-					this.perEnvelopeSpeedGroups[i].style.display = "none";
-				}
-				if (this.extraLFODropdownGroups[i]) {
-					this.extraLFODropdownGroups[i].style.display = "none";
+				while (i < Config.maxEnvelopeCount) {
+					if (this.extraSettingsDropdowns[i]) { //make sure is not null so that we don't get an error
+						this.extraSettingsDropdowns[i].style.display = "none";
+					}
+					if (this.extraSettingsDropdownGroups[i]) {
+						this.extraSettingsDropdownGroups[i].style.display = "none";
+					}
+					if (this.extraPitchSettingsGroups[i]) {
+						this.extraPitchSettingsGroups[i].style.display = "none";
+					}
+					if (this.extraPitchSettingsGroups[i]) {
+						this.perEnvelopeSpeedGroups[i].style.display = "none";
+					}
+					if (this.extraLFODropdownGroups[i]) {
+						this.extraLFODropdownGroups[i].style.display = "none";
+					}
+					if (this.extraSequenceSettingsGroups[i]) {
+						this.extraSequenceSettingsGroups[i].style.display = "none";
+					}
+					i++;
 				}
 			} else if (this.openExtraSettingsDropdowns[i]) {
 				this.extraSettingsDropdownGroups[i].style.display = "flex";
 				this.extraSettingsDropdowns[i].style.display = "inline";
+				this.extraSequenceSettingsGroups[i].style.display = "none";
+				this.perEnvelopeSpeedGroups[i].style.display = "none";
+				this.extraRandomSettingsGroups[i].style.display = "none";
+				this.extraLFODropdownGroups[i].style.display = "none";
+				this.extraPitchSettingsGroups[i].style.display = "none";
 				this.updateSpeedDisplay(i);
+				const envelope = instrument.envelopes[i];
 
-				if (Config.newEnvelopes[instrument.envelopes[i].envelope].name == "pitch") {
+				if (Config.newEnvelopes[envelope.envelope].name == "pitch") {
 					//update values
-					this.pitchStartBoxes[i].value = instrument.envelopes[i].pitchEnvelopeStart.toString();
-					this.pitchEndBoxes[i].value = instrument.envelopes[i].pitchEnvelopeEnd.toString();
+					this.pitchStartBoxes[i].value = envelope.pitchEnvelopeStart.toString();
+					this.pitchEndBoxes[i].value = envelope.pitchEnvelopeEnd.toString();
 					//reset bounds between noise and pitch channels
 					this._pitchStartSliders[i].max = (instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch).toString();
 					this.pitchStartBoxes[i].max = (instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch).toString();
@@ -267,26 +321,23 @@ export class EnvelopeEditor {
 					//update note displays
 					this._startNoteDisplays[i].textContent = "Start " + this._pitchToNote(parseInt(this.pitchStartBoxes[i].value), instrument.isNoiseInstrument) + ": ";
 					this._endNoteDisplays[i].textContent = "End " + this._pitchToNote(parseInt(this.pitchEndBoxes[i].value), instrument.isNoiseInstrument) + ": ";
-					//show pitch, hide others
+					//show pitch
 					this.extraPitchSettingsGroups[i].style.display = "flex";
-					this.perEnvelopeSpeedGroups[i].style.display = "none";
-					this.extraRandomSettingsGroups[i].style.display = "none";
-					this.extraLFODropdownGroups[i].style.display = "none";
 
-				} else if (Config.newEnvelopes[instrument.envelopes[i].envelope].name == "random") {
+				} else if (Config.newEnvelopes[envelope.envelope].name == "random") {
 					
 					//update values
-					const isRandomTime: boolean = instrument.envelopes[i].waveform == RandomEnvelopeTypes.time || instrument.envelopes[i].waveform == RandomEnvelopeTypes.timeSmooth;
-					this.randomStepsBoxes[i].value = instrument.envelopes[i].steps.toString();
-					this.randomSeedBoxes[i].value = instrument.envelopes[i].seed.toString();
-					this._randomStepsSliders[i].value = instrument.envelopes[i].steps.toString();
-					this._randomSeedSliders[i].value = instrument.envelopes[i].seed.toString();
-					this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(instrument.envelopes[i].perEnvelopeSpeed, "index"));
-					if (instrument.envelopes[i].waveform > RandomEnvelopeTypes.length) instrument.envelopes[i].waveform = 0;
-					this._randomStepsWrappers[i].style.display = instrument.envelopes[i].waveform == RandomEnvelopeTypes.time || instrument.envelopes[i].waveform == RandomEnvelopeTypes.note ? "flex" : "none";
-					this._randomEnvelopeTypeSelects[i].selectedIndex = instrument.envelopes[i].waveform;
+					const isRandomTime: boolean = envelope.waveform == RandomEnvelopeTypes.time || envelope.waveform == RandomEnvelopeTypes.timeSmooth;
+					this.randomStepsBoxes[i].value = envelope.steps.toString();
+					this.randomSeedBoxes[i].value = envelope.seed.toString();
+					this._randomStepsSliders[i].value = envelope.steps.toString();
+					this._randomSeedSliders[i].value = envelope.seed.toString();
+					this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(envelope.perEnvelopeSpeed, "index"));
+					if (envelope.waveform > RandomEnvelopeTypes.length) envelope.waveform = 0;
+					this._randomStepsWrappers[i].style.display = envelope.waveform == RandomEnvelopeTypes.time || envelope.waveform == RandomEnvelopeTypes.note ? "flex" : "none";
+					this._randomEnvelopeTypeSelects[i].selectedIndex = envelope.waveform;
 					
-					//hide other dropdown groups, show perEnvelopeSpeed
+					//show perEnvelopeSpeed if needed
 					this.perEnvelopeSpeedGroups[i].style.display = isRandomTime ? "" : "none";
 					this.extraSettingsDropdownGroups[i].style.display = "flex";
 					this.extraSettingsDropdowns[i].style.display = "inline";
@@ -294,40 +345,58 @@ export class EnvelopeEditor {
 					this.extraRandomSettingsGroups[i].style.display = "";
 					this.extraLFODropdownGroups[i].style.display = "none";
 
-				} else if (Config.newEnvelopes[instrument.envelopes[i].envelope].name == "lfo") {
+				} else if (Config.newEnvelopes[envelope.envelope].name == "lfo") {
 
 					//update values
-					this._waveformSelects[i].value = instrument.envelopes[i].waveform.toString();
-					this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(instrument.envelopes[i].perEnvelopeSpeed, "index"));
+					this._waveformSelects[i].value = envelope.waveform.toString();
+					this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(envelope.perEnvelopeSpeed, "index"));
 
 					//show / hide steps based on waveform
-					if (instrument.envelopes[i].waveform == LFOEnvelopeTypes.steppedSaw || instrument.envelopes[i].waveform == LFOEnvelopeTypes.steppedTri) {
+					if (envelope.waveform == LFOEnvelopeTypes.steppedSaw || envelope.waveform == LFOEnvelopeTypes.steppedTri) {
 						this._LFOStepsWrappers[i].style.display = "flex";
 					} else {
 						this._LFOStepsWrappers[i].style.display = "none";
 					}
 
-					//hide other dropdown groups, show lfo settings and speed
+					//show lfo settings and speed
 					this.extraLFODropdownGroups[i].style.display = "";
 					this.perEnvelopeSpeedGroups[i].style.display = "flex"
-					this.extraSettingsDropdownGroups[i].style.display = "flex";
-					this.extraSettingsDropdowns[i].style.display = "inline";
-					this.extraPitchSettingsGroups[i].style.display = "none";
-					this.extraRandomSettingsGroups[i].style.display = "none";
+				} else if (Config.newEnvelopes[envelope.envelope].type == EnvelopeType.sequence) {
+					//make sure the sequence select has the right amount of options
+					this._sequenceSelects[i].innerHTML = ""
+					for (let sequence: number = 0; sequence < this._doc.song.sequences.length; sequence++) {
+						this._sequenceSelects[i].appendChild(HTML.option({ value: sequence }, "sequence " + (sequence + 1)));
+					}
+					if (this._doc.song.sequences.length < Config.maxEnvelopeSequenceCount) {
+						this._sequenceSelects[i].appendChild(HTML.option({ value: this._doc.song.sequences.length }, "new sequence"));
+					}
+					this._sequenceSelects[i].appendChild(HTML.option({ value: -1 }, "remove sequence"));
+
+					//update values
+					this._sequenceSelects[i].value = envelope.waveform.toString();
+					this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(envelope.perEnvelopeSpeed, "index"));
+
+					//show sequence settings and speed
+					this.perEnvelopeSpeedGroups[i].style.display = "flex"
+					this.extraSequenceSettingsGroups[i].style.display = "";
+
+					//rerender sequence view
+					if (this._sequenceViews[i]) {
+						this._sequenceViews[i].sequence = this._doc.song.sequences[envelope.waveform];
+						this._sequenceViews[i].redrawCanvas();
+					}
 				} else {
-					this.extraPitchSettingsGroups[i].style.display = "none";
 					this.extraRandomSettingsGroups[i].style.display = "none";
-					this.extraLFODropdownGroups[i].style.display = "none";
-					if (Config.newEnvelopes[instrument.envelopes[i].envelope].name == "punch" || Config.newEnvelopes[instrument.envelopes[i].envelope].name == "none" || Config.newEnvelopes[instrument.envelopes[i].envelope].name == "note size") {
+					if (Config.newEnvelopes[envelope.envelope].name == "punch" || Config.newEnvelopes[envelope.envelope].name == "none" || Config.newEnvelopes[envelope.envelope].name == "note size") {
 						this.perEnvelopeSpeedGroups[i].style.display = "none"
 					} else {
 						//perEnvelopeSpeed
 						this.perEnvelopeSpeedGroups[i].style.display = "flex"
-						this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(instrument.envelopes[i].perEnvelopeSpeed, "index"));
+						this.perEnvelopeSpeedSliders[i].updateValue(EnvelopeEditor.convertIndexSpeed(envelope.perEnvelopeSpeed, "index"));
 					}
 				}
-				this._inverters[i].checked = instrument.envelopes[i].inverse;
-				this._discreters[i].checked = instrument.envelopes[i].discrete;
+				this._inverters[i].checked = envelope.inverse;
+				this._discreters[i].checked = envelope.discrete;
 
 				this.perEnvelopeLowerBoundBoxes[i].value = instrument.envelopes[i].perEnvelopeLowerBound.toString();
 				this.perEnvelopeUpperBoundBoxes[i].value = instrument.envelopes[i].perEnvelopeUpperBound.toString();
@@ -353,6 +422,9 @@ export class EnvelopeEditor {
 				}
 				if (this.extraLFODropdownGroups[i]) {
 					this.extraLFODropdownGroups[i].style.display = "none";
+				}
+				if (this.extraSequenceSettingsGroups[i]) {
+					this.extraSequenceSettingsGroups[i].style.display = "none";
 				}
 				if (this.extraRandomSettingsGroups[i]) {
 					this.extraRandomSettingsGroups[i].style.display = "none";
@@ -472,15 +544,32 @@ export class EnvelopeEditor {
 			const extraLFOSettingsGroup: HTMLDivElement = HTML.div({ class: "editor-controls", style: "margin-top: 3px; flex:1; display:flex; flex-direction: column; align-items:center; justify-content:right;" }, waveformWrapper, LFOStepsWrapper);
 			extraLFOSettingsGroup.style.display = "none";
 
+			//sequence settings
+			const sequenceSelect: HTMLSelectElement = HTML.select({ style: "width: 80px; font-size: smaller;" });
+			// sequenceSelect.appendChild(HTML.option({ value: 0 }, "no sequence"));
+			for (let sequence: number = 0; sequence < this._doc.song.sequences.length; sequence++) {
+				sequenceSelect.appendChild(HTML.option({ value: sequence }, "sequence " + (sequence + 1)));
+			}
+			if (this._doc.song.sequences.length < Config.maxEnvelopeSequenceCount) {
+				sequenceSelect.appendChild(HTML.option({ value: this._doc.song.sequences.length }, "new sequence"));
+			}
+			sequenceSelect.appendChild(HTML.option({ value: -1 }, "remove sequence"));
+			const editSequenceButton: HTMLButtonElement = HTML.button({ style: "margin-top: 3px; margin-left: 3px; height: 26px; font-size: smaller;", class: "button", title: "Edit Sequence", onclick: () => this._openPrompt("sequenceSettings", { "sequenceIndex": this._sequenceSelects[envelopeIndex].value, "envelopeIndex": envelopeIndex }) }, "Edit");
+			const SequenceWrapper: HTMLDivElement = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 10px;", class: "tip", onclick: () => this._openPrompt("sequenceEnvelope") }, "Sequence: "), sequenceSelect);
+			const SequenceRow: HTMLDivElement = HTML.div({ class: "editor-controls", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, SequenceWrapper, editSequenceButton);
+			const sequenceView: SequenceEditor = new SequenceEditor(this._doc, instrument.envelopes[envelopeIndex].waveform, false, 1);
+			const extraSequenceSettingsGroup: HTMLDivElement = HTML.div({ class: "editor-controls", id: "extraSequenceSettingsGroup", style: "margin-top: 3px; flex:1; display:flex; flex-direction: column; align-items:center; justify-content:center;" }, HTML.div({ style: "display: flex; flex-direction: row; align-items: center; justify-content: center; height: 60px" }, sequenceView.canvas), SequenceRow);
+			extraSequenceSettingsGroup.style.display = "none";
+
 			//speed settings
-			const perEnvelopeSpeedSlider: Slider = new Slider(HTML.input({ oninput: () => this.updateSpeedDisplay(envelopeIndex), style: "margin: 0; width: 113px", type: "range", min: 0, max: Config.perEnvelopeSpeedIndices.length - 1, value: EnvelopeEditor.convertIndexSpeed(instrument.envelopes[envelopeIndex].perEnvelopeSpeed, "index"), step: "1" }), this._doc, (oldSpeed: number, newSpeed: number) => new ChangePerEnvelopeSpeed(this._doc, EnvelopeEditor.convertIndexSpeed(oldSpeed, "speed"), EnvelopeEditor.convertIndexSpeed(newSpeed, "speed"), envelopeIndex), false);
+			const perEnvelopeSpeedSlider: Slider = new Slider(HTML.input({oninput: () => this.updateSpeedDisplay(envelopeIndex), style: "margin: 0; width: 113px", type: "range", min: 0, max: Config.perEnvelopeSpeedIndices.length - 1, value: EnvelopeEditor.convertIndexSpeed(instrument.envelopes[envelopeIndex].perEnvelopeSpeed, "index"), step: "1" }), this._doc, (oldSpeed: number, newSpeed: number) => new ChangePerEnvelopeSpeed(this._doc, EnvelopeEditor.convertIndexSpeed(oldSpeed, "speed"), EnvelopeEditor.convertIndexSpeed(newSpeed, "speed"), envelopeIndex), false);
 			const perEnvelopeSpeedDisplay: HTMLSpanElement = HTML.span({ class: "tip", style: `width:58px; flex:1; height:1em; font-size: smaller; margin-left: 10px;`, onclick: () => this._openPrompt("perEnvelopeSpeed") }, "Spd: x" + prettyNumber(EnvelopeEditor.convertIndexSpeed(perEnvelopeSpeedSlider.getValueBeforeProspectiveChange(), "speed")));
 			const perEnvelopeSpeedWrapper: HTMLDivElement = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, perEnvelopeSpeedDisplay, perEnvelopeSpeedSlider.container);
 			const perEnvelopeSpeedGroup: HTMLDivElement = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, perEnvelopeSpeedWrapper);
 
 			//general settings (bounds and invert)
-			const lowerBoundBox: HTMLInputElement = HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
-			const upperBoundBox: HTMLInputElement = HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
+			const lowerBoundBox: HTMLInputElement = HTML.input({ class: "arrowsOnHover", value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
+			const upperBoundBox: HTMLInputElement = HTML.input({ class: "arrowsOnHover", value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
 
 			const lowerBoundSlider: Slider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound: number, newBound: number) => new ChangeEnvelopeLowerBound(this._doc, oldBound, newBound, envelopeIndex), false);
 			const upperBoundSlider: Slider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound: number, newBound: number) => new ChangeEnvelopeUpperBound(this._doc, oldBound, newBound, envelopeIndex), false);
@@ -520,7 +609,7 @@ export class EnvelopeEditor {
 			const extraSettingsDropdown: HTMLButtonElement = HTML.button({ style: "margin-left:0em; margin-right: 0.3em; height:1.5em; align-self: center; width: 10px; padding: 0px; font-size: 8px;", onclick: () => { this._extraSettingsDropdown(DropdownID.EnvelopeSettings, envelopeIndex); } }, "▼");
 			extraSettingsDropdown.style.display = "inline";
 
-			const extraSettingsDropdownGroup: HTMLDivElement = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, extraRandomSettingsGroup, extraLFOSettingsGroup, extraPitchSettingsGroup, perEnvelopeSpeedGroup, lowerBoundWrapper, upperBoundWrapper, checkboxWrapper, copyPasteContainer);
+			const extraSettingsDropdownGroup: HTMLDivElement = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, extraRandomSettingsGroup, extraLFOSettingsGroup, extraSequenceSettingsGroup, extraPitchSettingsGroup, perEnvelopeSpeedGroup, lowerBoundWrapper, upperBoundWrapper, checkboxWrapper, copyPasteContainer);
 			extraSettingsDropdownGroup.style.display = "none";
 
 
@@ -574,6 +663,10 @@ export class EnvelopeEditor {
 			this._LFOStepsSliders[envelopeIndex] = LFOStepsSlider;
 			this._LFOStepsWrappers[envelopeIndex] = LFOStepsWrapper;
 
+			this.extraSequenceSettingsGroups[envelopeIndex] = extraSequenceSettingsGroup;
+			this._sequenceSelects[envelopeIndex] = sequenceSelect;
+			this._sequenceViews[envelopeIndex] = sequenceView;
+
 			this._envelopeCopyButtons[envelopeIndex] = envelopeCopyButton;
 			this._envelopePasteButtons[envelopeIndex] = envelopePasteButton;
 		}
@@ -623,7 +716,8 @@ export class EnvelopeEditor {
 			this._randomSeedSliders[envelopeIndex].value = String(instrument.envelopes[envelopeIndex].seed);
 			this.LFOStepsBoxes[envelopeIndex].value = String(instrument.envelopes[envelopeIndex].steps);
 			this._LFOStepsSliders[envelopeIndex].value = String(instrument.envelopes[envelopeIndex].steps);
-			this.openExtraSettingsDropdowns[envelopeIndex] = this.openExtraSettingsDropdowns[envelopeIndex] ? true : false
+			this.openExtraSettingsDropdowns[envelopeIndex] = this.openExtraSettingsDropdowns[envelopeIndex] ? true : false;
+			this._sequenceViews[envelopeIndex].redrawCanvas();
 		}
 
 		this._renderedEnvelopeCount = instrument.envelopeCount;

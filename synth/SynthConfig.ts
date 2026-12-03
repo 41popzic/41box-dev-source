@@ -69,6 +69,7 @@ export const enum EnvelopeType {
     rise,
     blip,
     fall, //slarmoo's box 1.2
+    sequence, // slarmoo's box 1.4.17 / 41box 1.3
     //add new envelope types here
 }
 
@@ -971,8 +972,9 @@ export class Config {
     public static readonly tempoMax: number = 1024;
     public static readonly octaveMin: number = -2;
     public static readonly octaveMax: number = 2;
-    public static readonly echoDelayRange: number = 192;
-    public static readonly echoDelayStepTicks: number = 5;
+    public static readonly echoDelayStep: number = 0.01;
+    public static readonly echoDelayRange: number = 2.00 + Config.echoDelayStep; // Gets stuck on the increment below the max
+    public static readonly echoDelayStepTicks: number = 5; // Old
     public static readonly echoSustainRange: number = 101;
     public static readonly echoFeedbackRange: number = 24;
     public static readonly echoShelfHz: number = 4000.0; // The cutoff freq of the shelf filter that is used to decay echoes. // Todo: make this user-facing?
@@ -989,7 +991,7 @@ export class Config {
     public static readonly reverbDelayBufferSize: number = 16384; // TODO: Compute a buffer size based on sample rate.
     public static readonly reverbDelayBufferMask: number = Config.reverbDelayBufferSize - 1; // TODO: Compute a buffer size based on sample rate.
     public static readonly reverbDelayRange: number = 24; // The delay between dry and wet
-    public static readonly reverbDelayStepTicks: number = Config.echoDelayStepTicks; // hehe I stole echo
+    public static readonly reverbDelayStepTicks: number = Config.echoDelayStepTicks; // Todo: Make reverb delay beat-based too.
     public static readonly flangerDelayRange: number = 24;
     public static readonly flangerDepthRange: number = 32;
     public static readonly flangerRateRange: number = 57;
@@ -1550,6 +1552,7 @@ export class Config {
         { name: "rise", type: EnvelopeType.rise, speed: 32.0 },
         { name: "blip", type: EnvelopeType.blip, speed: 6.0 },
         { name: "fall", type: EnvelopeType.fall, speed: 6.0 },
+        { name: "sequence", type: EnvelopeType.sequence, speed: 1.0 } //Slarmoo's Box 1.4.17 / 41Box 1.3
         //{ name: "sidechain", type: EnvelopeType.sidechain, speed: 1.0 }
     ]);
 
@@ -1741,76 +1744,80 @@ export class Config {
 
     public static readonly perEnvelopeSpeedIndices: number[] = [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.2, 0.25, 0.3, 0.3333, 0.4, 0.5, 0.6, 0.6667, 0.7, 0.75, 0.8, 0.9, 1, 1.25, 1.3333, 1.5, 1.6667, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 32, 40, 64, 128, 256];
     public static readonly perEnvelopeSpeedToIndices: Dictionary<number> = { //used to convert speeds back into indices
-        0: 0,
-        0.01: 1,
-        0.02: 2,
-        0.03: 3,
-        0.04: 4,
-        0.05: 5,
-        0.06: 6,
-        0.07: 7,
-        0.08: 8,
-        0.09: 9,
-        0.1: 10,
-        0.2: 11,
-        0.25: 12,
-        0.3: 13,
+        0:      0,
+        0.01:   1,
+        0.02:   2,
+        0.03:   3,
+        0.04:   4,
+        0.05:   5,
+        0.06:   6,
+        0.07:   7,
+        0.08:   8,
+        0.09:   9,
+        0.1:    10,
+        0.2:    11,
+        0.25:   12,
+        0.3:    13,
         0.3333: 14,
-        0.4: 15,
-        0.5: 16,
-        0.6: 17,
+        0.4:    15,
+        0.5:    16,
+        0.6:    17,
         0.6667: 18,
-        0.7: 19,
-        0.75: 20,
-        0.8: 21,
-        0.9: 22,
-        1: 23,
-        1.25: 24,
+        0.7:    19,
+        0.75:   20,
+        0.8:    21,
+        0.9:    22,
+        1:      23,
+        1.25:   24,
         1.3333: 25,
-        1.5: 26,
+        1.5:    26,
         1.6667: 27,
-        1.75: 28,
-        2: 29,
-        2.25: 30,
-        2.5: 31,
-        2.75: 32,
-        3: 33,
-        3.5: 34,
-        4: 35,
-        4.5: 36,
-        5: 37,
-        5.5: 38,
-        6: 39,
-        6.5: 40,
-        7: 41,
-        7.5: 42,
-        8: 43,
-        8.5: 44,
-        9: 45,
-        9.5: 46,
-        10: 47,
-        11: 48,
-        12: 49,
-        13: 50,
-        14: 51,
-        15: 52,
-        16: 53,
-        17: 54,
-        18: 55,
-        19: 56,
-        20: 57,
-        24: 58,
-        32: 59,
-        40: 60,
-        64: 61,
-        128: 62,
-        256: 63,
+        1.75:   28,
+        2:      29,
+        2.25:   30,
+        2.5:    31,
+        2.75:   32,
+        3:      33,
+        3.5:    34,
+        4:      35,
+        4.5:    36,
+        5:      37,
+        5.5:    38,
+        6:      39,
+        6.5:    40,
+        7:      41,
+        7.5:    42,
+        8:      43,
+        8.5:    44,
+        9:      45,
+        9.5:    46,
+        10:     47,
+        11:     48,
+        12:     49,
+        13:     50,
+        14:     51,
+        15:     52,
+        16:     53,
+        17:     54,
+        18:     55,
+        19:     56,
+        20:     57,
+        24:     58,
+        32:     59,
+        40:     60,
+        64:     61,
+        128:    62,
+        256:    63,
     }
 
     public static readonly perEnvelopeBoundMin: number = 0; //probably should leave at 0. Negative envelopes are problematic right now
     public static readonly perEnvelopeBoundMax: number = 2; //max of 6.3 unless you update url
     public static readonly randomEnvelopeSeedMax: number = 63; //if you increase this you'll need to update the url to support it
     public static readonly randomEnvelopeStepsMax: number = 32; 
+
+    public static readonly maxEnvelopeSequenceCount: number = 16;
+    public static readonly envelopeSequenceHeightMax: number = 16;
+    public static readonly envelopeSequenceLengthMax: number = 16;
 
     // Picked strings have an all-pass filter with a corner frequency based on the tone fundamental frequency, in order to add a slight inharmonicity. (Which is important for distortion.)
     public static readonly pickedStringDispersionCenterFreq: number = 6000.0; // The tone fundamental freq is pulled toward this freq for computing the all-pass corner freq.
@@ -2432,6 +2439,9 @@ export function effectsIncludePhaser(effects: number): boolean {
 }
 export function effectsIncludeFlanger(effects: number): boolean {
     return (effects & (1 << EffectType.flanger)) != 0;
+}
+export function effectsIncludeEffect(effects: number, effect: EffectType): boolean {
+    return (effects & (1 << effect)) != 0;
 }
 export function calculateRingModHertz(sliderHz: number, sliderHzOffset: number = 0): number {
     //replaces the value 21 with 0

@@ -1116,7 +1116,7 @@ export class PreferencesPrompt implements Prompt {
 		this._cancelButton.addEventListener("click", this._close);
 		this.container.addEventListener("keydown", this._whenKeyPressed);
 
-		this._selectAreaButton(this._generalAreaButton); // Doesn't work automatically
+		this._selectAreaButton(this._generalAreaButton); // Doesn't happen automatically
 	}
 
 	private _close = (): void => {

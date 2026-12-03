@@ -589,8 +589,7 @@ content: "";
 }
 
 .beepboxEditor .effects-menu {
-	width: var(--button-size);
-	position: relative;
+	width: 6em;
 }
 .beepboxEditor .effects-menu::before {
 	content: "";
@@ -607,6 +606,12 @@ content: "";
 	-webkit-mask-image: var(--internal-menu-down-symbol);
 	-webkit-mask-repeat: no-repeat;
 	-webkit-mask-position: center;
+}
+.effectsList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0.5em;
+    row-gap: 0em;
 }
 
 .beepboxEditor .zoomInButton, .beepboxEditor .zoomOutButton {

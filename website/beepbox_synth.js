@@ -36,6 +36,7 @@ var beepbox = (() => {
     Note: () => Note,
     Operator: () => Operator,
     Pattern: () => Pattern,
+    SequenceSettings: () => SequenceSettings,
     Song: () => Song,
     SpectrumWave: () => SpectrumWave,
     Synth: () => Synth,
@@ -67,6 +68,7 @@ var beepbox = (() => {
     EnvelopeType2[EnvelopeType2["rise"] = 13] = "rise";
     EnvelopeType2[EnvelopeType2["blip"] = 14] = "blip";
     EnvelopeType2[EnvelopeType2["fall"] = 15] = "fall";
+    EnvelopeType2[EnvelopeType2["sequence"] = 16] = "sequence";
     return EnvelopeType2;
   })(EnvelopeType || {});
   var InstrumentType = /* @__PURE__ */ ((InstrumentType2) => {
@@ -603,12 +605,17 @@ var beepbox = (() => {
       this.octaveMax = 2;
     }
     static {
-      this.echoDelayRange = 192;
+      this.echoDelayStep = 0.01;
     }
     static {
+      this.echoDelayRange = 2 + _Config.echoDelayStep;
+    }
+    static {
+      // Gets stuck on the increment below the max
       this.echoDelayStepTicks = 5;
     }
     static {
+      // Old
       this.echoSustainRange = 101;
     }
     static {
@@ -660,7 +667,7 @@ var beepbox = (() => {
       this.reverbDelayStepTicks = _Config.echoDelayStepTicks;
     }
     static {
-      // hehe I stole echo
+      // Todo: Make reverb delay beat-based too.
       this.flangerDelayRange = 24;
     }
     static {
@@ -1680,7 +1687,9 @@ var beepbox = (() => {
         { name: "linear", type: 12 /* linear */, speed: 32 },
         { name: "rise", type: 13 /* rise */, speed: 32 },
         { name: "blip", type: 14 /* blip */, speed: 6 },
-        { name: "fall", type: 15 /* fall */, speed: 6 }
+        { name: "fall", type: 15 /* fall */, speed: 6 },
+        { name: "sequence", type: 16 /* sequence */, speed: 1 }
+        //Slarmoo's Box 1.4.17 / 41Box 1.3
         //{ name: "sidechain", type: EnvelopeType.sidechain, speed: 1.0 }
       ]);
     }
@@ -2058,6 +2067,15 @@ var beepbox = (() => {
     static {
       //if you increase this you'll need to update the url to support it
       this.randomEnvelopeStepsMax = 32;
+    }
+    static {
+      this.maxEnvelopeSequenceCount = 16;
+    }
+    static {
+      this.envelopeSequenceHeightMax = 16;
+    }
+    static {
+      this.envelopeSequenceLengthMax = 16;
     }
     static {
       // Picked strings have an all-pass filter with a corner frequency based on the tone fundamental frequency, in order to add a slight inharmonicity. (Which is important for distortion.)
@@ -4121,6 +4139,31 @@ var beepbox = (() => {
                 }*/
       ]);
     }
+    static {
+      this.unmodifiedPresets = toNameMap([
+        {
+          // Thanks CoolTasDude -41popzic
+          name: "Unmodified",
+          presets: toNameMap([
+            { name: "chip", generalMidi: false, settings: { "type": "chip", "eqFilter": [], "effects": ["aliasing"], "fadeInSeconds": 0, "fadeOutTicks": -1, "chord": "arpeggio", "wave": "square", "unison": "none", "envelopes": [] } },
+            { name: "chip (custom)", generalMidi: false, settings: { "type": "custom chip", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 6, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters1": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "wave": "triangle", "unison": "none", "customChipWave": { "0": -24, "1": -24, "2": -24, "3": -24, "4": -24, "5": -24, "6": -24, "7": -24, "8": -24, "9": -24, "10": -24, "11": -24, "12": -24, "13": -24, "14": -24, "15": -24, "16": -24, "17": -24, "18": -24, "19": -24, "20": -24, "21": -24, "22": -24, "23": -24, "24": -24, "25": -24, "26": -24, "27": -24, "28": -24, "29": -24, "30": -24, "31": -24, "32": 24, "33": 24, "34": 24, "35": 24, "36": 24, "37": 24, "38": 24, "39": 24, "40": 24, "41": 24, "42": 24, "43": 24, "44": 24, "45": 24, "46": 24, "47": 24, "48": 24, "49": 24, "50": 24, "51": 24, "52": 24, "53": 24, "54": 24, "55": 24, "56": 24, "57": 24, "58": 24, "59": 24, "60": 24, "61": 24, "62": 24, "63": 24 }, "customChipWaveIntegral": { "0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0, "24": 0, "25": 0, "26": 0, "27": 0, "28": 0, "29": 0, "30": 0, "31": 0, "32": 0, "33": 0, "34": 0, "35": 0, "36": 0, "37": 0, "38": 0, "39": 0, "40": 0, "41": 0, "42": 0, "43": 0, "44": 0, "45": 0, "46": 0, "47": 0, "48": 0, "49": 0, "50": 0, "51": 0, "52": 0, "53": 0, "54": 0, "55": 0, "56": 0, "57": 0, "58": 0, "59": 0, "60": 0, "61": 0, "62": 0, "63": 0, "64": 0 }, "envelopes": [] } },
+            { name: "pulse width", generalMidi: false, settings: { "type": "PWM", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "pulseWidth": 50, "decimalOffset": 0, "unison": "none", "envelopes": [], "isDrum": false } },
+            { name: "supersaw", generalMidi: false, settings: { "type": "supersaw", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "pulseWidth": 50, "decimalOffset": 0, "dynamism": 100, "spread": 50, "shape": 0, "envelopes": [], "isDrum": false } },
+            { name: "FM", generalMidi: false, settings: { "type": "FM", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "algorithm": "1\u20032\u20033\u20034", "feedbackType": "1\u27F2", "feedbackAmplitude": 0, "operators": [{ "frequency": "1\xD7", "amplitude": 15, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }], "envelopes": [] } },
+            { name: "FM (6-op)", generalMidi: false, settings: { "type": "FM6op", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters1": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "algorithm": "1\u20032\u20033\u20034\u20035\u20036", "feedbackType": "1\u27F2", "feedbackAmplitude": 0, "operators": [{ "frequency": "1\xD7", "amplitude": 15, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1\xD7", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }], "envelopes": [] } },
+            { name: "noise", generalMidi: false, settings: { "type": "noise", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "discreteEnvelope": false, "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "unison": "none", "wave": "white", "envelopes": [], "isDrum": false } },
+            { name: "harmonics", generalMidi: false, settings: { "type": "harmonics", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "harmonics": [100, 0, 0, 100, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "unison": "none", "envelopes": [], "isDrum": false } },
+            { name: "picked string", generalMidi: false, settings: { "type": "Picked String", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "harmonics": [100, 0, 0, 100, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "unison": "none", "stringSustain": 71, "envelopes": [], "isDrum": false } },
+            { name: "spectrum", generalMidi: false, settings: { "type": "spectrum", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "spectrum": [100, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 57, 0, 0, 57, 0, 43, 0, 43, 0, 0, 29, 0, 29, 0, 14, 14, 14, 0, 0], "unison": "none", "envelopes": [], "isDrum": false } },
+            //Noise Channels
+            { name: "noise", generalMidi: false, isNoise: true, settings: { "type": "noise", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "discreteEnvelope": false, "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "unison": "none", "wave": "white", "envelopes": [], "isDrum": false } },
+            { name: "spectrum", generalMidi: false, isNoise: true, settings: { "type": "spectrum", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "spectrum": [100, 86, 71, 71, 71, 57, 57, 57, 57, 57, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 29, 29, 29, 29, 29, 29, 29, 29, 29], "unison": "none", "envelopes": [] } }
+            // { name: "FM", midiProgram: 55, isNoise: true, settings:{"type":"FM","eqFilter":[],"eqFilterType":false,"eqSimpleCut":10,"eqSimplePeak":0,"envelopeSpeed":12,"effects":[],"panDelay":10,"fadeInSeconds":0,"fadeOutTicks":-1,"algorithm":"1 2 3 4","feedbackType":"1⟲","feedbackAmplitude":0,"operators":[{"frequency":"1×","amplitude":15,"waveform":"sine","pulseWidth":5},{"frequency":"1×","amplitude":0,"waveform":"sine","pulseWidth":5},{"frequency":"1×","amplitude":0,"waveform":"sine","pulseWidth":5},{"frequency":"1×","amplitude":0,"waveform":"sine","pulseWidth":5},{"frequency":"1×","amplitude":0,"waveform":"sine","pulseWidth":5},{"frequency":"1×","amplitude":0,"waveform":"sine","pulseWidth":5}],"envelopes":[]} },
+            // { name: "", generalMidi: false, isNoise: true, settings: {} },
+          ])
+        }
+      ]);
+    }
     static valueToPreset(presetValue) {
       const categoryIndex = presetValue >> 6;
       const presetIndex = presetValue & 63;
@@ -4908,6 +4951,9 @@ var beepbox = (() => {
       }
       return result;
     }
+    base64CharsRead() {
+      return Math.ceil(this._readIndex / 6);
+    }
     readPartDuration() {
       return this.readLongTail(1, 3);
     }
@@ -4936,6 +4982,9 @@ var beepbox = (() => {
     clear() {
       this._index = 0;
     }
+    /**
+     * Write bitCount bits to the bitfield from value
+     */
     write(bitCount, value) {
       bitCount--;
       while (bitCount >= 0) {
@@ -4978,6 +5027,11 @@ var beepbox = (() => {
         this._bits[this._index++] = other._bits[i];
       }
     }
+    /**
+     * Writes the encoded bits to a base64 buffer
+     * @param buffer The base64 buffer to write to
+     * @returns buffer
+     */
     encodeBase64(buffer) {
       for (let i = 0; i < this._index; i += 6) {
         const value = this._bits[i] << 5 | this._bits[i + 1] << 4 | this._bits[i + 2] << 3 | this._bits[i + 3] << 2 | this._bits[i + 4] << 1 | this._bits[i + 5];
@@ -5796,6 +5850,81 @@ var beepbox = (() => {
       }
     }
   };
+  var SequenceSettings = class _SequenceSettings {
+    constructor() {
+      //sequence dimensions
+      this.height = 4;
+      this.length = 4;
+      //the value for each index of the sequence. If an index is blank interpret as a 0
+      this.values = [1, 4, 1, 2];
+      //whether or not to interpolate between values (smooth curve vs stepped curve)
+      this.interpolated = false;
+      //whether or not to loop the sequence
+      this.looped = true;
+      this.reset();
+    }
+    static {
+      __name(this, "SequenceSettings");
+    }
+    reset() {
+      this.height = 4;
+      this.length = 4;
+      this.values = [0, 3, 1, 2];
+      this.interpolated = false;
+      this.looped = true;
+    }
+    toJsonObject() {
+      const sequenceObject = {
+        "height": this.height,
+        "length": this.length,
+        "values": this.values,
+        "interpolated": this.interpolated,
+        "looped": this.looped
+      };
+      return sequenceObject;
+    }
+    fromJsonObject(sequenceObject, format) {
+      this.reset();
+      if (sequenceObject["height"] != void 0) {
+        this.height = sequenceObject["height"];
+      }
+      if (sequenceObject["length"] != void 0) {
+        this.length = sequenceObject["length"];
+      }
+      if (sequenceObject["values"] != void 0) {
+        this.values = sequenceObject["values"];
+      }
+      if (sequenceObject["interpolated"] != void 0) {
+        this.interpolated = sequenceObject["interpolated"];
+      }
+      if (sequenceObject["looped"] != void 0) {
+        this.looped = sequenceObject["looped"];
+      }
+    }
+    copy() {
+      const copy = new _SequenceSettings();
+      copy.height = this.height;
+      copy.length = this.length;
+      copy.values = this.values.slice();
+      copy.interpolated = this.interpolated;
+      copy.looped = this.looped;
+      return copy;
+    }
+    isSame(other) {
+      if (this.height != other.height) return false;
+      else if (this.length != other.length) return false;
+      else if (this.interpolated != other.interpolated) return false;
+      else if (this.looped != other.looped) return false;
+      else {
+        for (var i = 0; i < this.length; i++) {
+          if (other.values[i] != this.values[i]) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+  };
   var EnvelopeSettings = class {
     constructor(isNoiseEnvelope) {
       this.isNoiseEnvelope = isNoiseEnvelope;
@@ -5813,7 +5942,7 @@ var beepbox = (() => {
       //pseudo random
       this.steps = 2;
       this.seed = 2;
-      //lfo and random types
+      //lfo and random types. Also denotes which sequence to look at
       this.waveform = 0 /* sine */;
       //moved discrete into here
       this.discrete = false;
@@ -5841,7 +5970,7 @@ var beepbox = (() => {
       this.waveform = 0 /* sine */;
       this.discrete = false;
     }
-    toJsonObject() {
+    toJsonObject(sequenceSettings) {
       const envelopeObject = {
         "target": Config.instrumentAutomationTargets[this.target].name,
         "envelope": Config.newEnvelopes[this.envelope].name,
@@ -5864,6 +5993,9 @@ var beepbox = (() => {
       } else if (Config.newEnvelopes[this.envelope].name == "lfo") {
         envelopeObject["waveform"] = this.waveform;
         envelopeObject["steps"] = this.steps;
+      } else if (Config.newEnvelopes[this.envelope].name == "sequence") {
+        envelopeObject["waveform"] = this.waveform;
+        if (sequenceSettings) envelopeObject["sequenceSettings"] = sequenceSettings.toJsonObject();
       }
       return envelopeObject;
     }
@@ -6175,7 +6307,7 @@ var beepbox = (() => {
       this.reverbShelfGain = 6;
       this.reverbMuted = false;
       this.echoSustain = Math.floor((Config.echoSustainRange - 1) * 0.5);
-      this.echoDelay = Math.floor((Config.echoDelayRange - 1) * 0.5);
+      this.echoDelay = Config.echoDelayRange / 2 / Config.echoDelayStep;
       this.echoFeedback = 15;
       this.echoMuted = false;
       this.eqFilter.reset();
@@ -6472,7 +6604,7 @@ var beepbox = (() => {
         this.addEnvelope(Config.instrumentAutomationTargets.dictionary["feedbackAmplitude"].index, 0, legacyFeedbackEnv.index, false);
       }
     }
-    toJsonObject() {
+    toJsonObject(songSequences) {
       const instrumentObject = {
         "type": Config.instrumentTypeNames[this.type],
         "volume": this.volume,
@@ -6738,12 +6870,12 @@ var beepbox = (() => {
       }
       const envelopes = [];
       for (let i = 0; i < this.envelopeCount; i++) {
-        envelopes.push(this.envelopes[i].toJsonObject());
+        envelopes.push(this.envelopes[i].toJsonObject(Config.newEnvelopes[this.envelopes[i].envelope].type == 16 /* sequence */ && songSequences ? songSequences[this.envelopes[i].waveform] : void 0));
       }
       instrumentObject["envelopes"] = envelopes;
       return instrumentObject;
     }
-    fromJsonObject(instrumentObject, isNoiseChannel, isModChannel, useSlowerRhythm, useFastTwoNoteArp, legacyGlobalReverb = 0, jsonFormat = Config.jsonFormat) {
+    fromJsonObject(instrumentObject, isNoiseChannel, isModChannel, useSlowerRhythm, useFastTwoNoteArp, songSequences, legacyGlobalReverb = 0, jsonFormat = Config.jsonFormat) {
       if (instrumentObject == void 0) instrumentObject = {};
       const format = jsonFormat.toLowerCase();
       let type = Config.instrumentTypeNames.indexOf(instrumentObject["type"]);
@@ -7461,6 +7593,26 @@ var beepbox = (() => {
             } else {
               discreteEnvelope = tempEnvelope.discrete;
             }
+            if (Config.newEnvelopes[tempEnvelope.envelope].type == 16 /* sequence */ && envelopeArray[i]["sequenceSettings"]) {
+              const potentialSequence = new SequenceSettings();
+              potentialSequence.fromJsonObject(envelopeArray[i]["sequenceSettings"], Config.jsonFormat);
+              let found = -1;
+              for (let seq = 0; seq < songSequences.length; seq++) {
+                const sequence = songSequences[seq];
+                if (sequence.isSame(potentialSequence)) {
+                  found = seq;
+                  break;
+                }
+              }
+              if (found > -1) {
+                tempEnvelope.waveform = found;
+              } else {
+                if (songSequences.length < Config.maxEnvelopeSequenceCount) {
+                  tempEnvelope.waveform = songSequences.length;
+                  songSequences.push(potentialSequence);
+                }
+              }
+            }
             this.addEnvelope(tempEnvelope.target, tempEnvelope.index, tempEnvelope.envelope, true, pitchEnvelopeStart, pitchEnvelopeEnd, envelopeInverse, tempEnvelope.perEnvelopeSpeed, tempEnvelope.perEnvelopeLowerBound, tempEnvelope.perEnvelopeUpperBound, tempEnvelope.steps, tempEnvelope.seed, tempEnvelope.waveform, discreteEnvelope);
           }
         }
@@ -7629,6 +7781,7 @@ var beepbox = (() => {
       this.eqFilterSimpleCut = Config.filterSimpleCutRange - 1;
       this.eqFilterSimplePeak = 0;
       this.eqSubFilters = [];
+      this.sequences = [new SequenceSettings()];
       // Returns the ideal new note volume when dragging (max volume for a normal note, a "neutral" value for mod notes based on how they work)
       this.getNewNoteVolume = /* @__PURE__ */ __name((isMod, modChannel, modInstrument, modCount) => {
         if (!isMod || modChannel == void 0 || modInstrument == void 0 || modCount == void 0)
@@ -7901,6 +8054,7 @@ var beepbox = (() => {
       this.layeredInstruments = false;
       this.patternInstruments = false;
       this.eqFilter.reset();
+      this.sequences = [new SequenceSettings()];
       for (let i = 0; i < Config.filterMorphCount - 1; i++) {
         this.eqSubFilters[i] = null;
       }
@@ -8020,6 +8174,18 @@ var beepbox = (() => {
             buffer.push(base64IntToCharCode[point.type], base64IntToCharCode[Math.round(point.freq)], base64IntToCharCode[Math.round(point.gain)]);
           }
         }
+      }
+      buffer.push(109 /* sequences */, base64IntToCharCode[this.sequences.length]);
+      for (let seq = 0; seq < this.sequences.length; seq++) {
+        const sequence = this.sequences[seq];
+        buffer.push(base64IntToCharCode[sequence.height], base64IntToCharCode[sequence.length]);
+        const writer = new BitFieldWriter();
+        const powerOf2 = Math.log2(Synth.fittingPowerOfTwo(sequence.height + 1));
+        for (let j = 0; j < sequence.length; j++) {
+          writer.write(powerOf2, sequence.values[j]);
+        }
+        writer.encodeBase64(buffer);
+        buffer.push(base64IntToCharCode[+sequence.interpolated + 2 * +sequence.looped]);
       }
       buffer.push(85 /* channelNames */);
       for (let channel = 0; channel < this.getChannelCount(); channel++) {
@@ -8385,6 +8551,8 @@ var beepbox = (() => {
               if (instrument.envelopes[envelopeIndex].waveform == 5 /* steppedSaw */ || instrument.envelopes[envelopeIndex].waveform == 6 /* steppedTri */) {
                 buffer.push(base64IntToCharCode[instrument.envelopes[envelopeIndex].steps]);
               }
+            } else if (Config.newEnvelopes[instrument.envelopes[envelopeIndex].envelope].type == 16 /* sequence */) {
+              buffer.push(base64IntToCharCode[instrument.envelopes[envelopeIndex].waveform]);
             }
             let checkboxValues = +instrument.envelopes[envelopeIndex].discrete;
             checkboxValues = checkboxValues << 1;
@@ -8856,10 +9024,10 @@ var beepbox = (() => {
           break;
         case 75 /* loopType */:
           {
-            this.loopType = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+            if (from41Box && !beforeFour || fromUltraBox && !beforeSix) this.loopType = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
           }
           break;
-        case 109 /* reverb */:
+        case 109 /* sequences */:
           {
             if (beforeNine && fromBeepBox) {
               legacyGlobalReverb = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 12;
@@ -8867,6 +9035,22 @@ var beepbox = (() => {
             } else if (fromJummBox && beforeFive || beforeFour && fromGoldBox) {
               legacyGlobalReverb = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               legacyGlobalReverb = clamp(0, Config.reverbRange, legacyGlobalReverb);
+            } else if (fromSlarmoosBox || from41Box) {
+              const sequenceCount = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+              for (let seq = 0; seq < sequenceCount; seq++) {
+                this.sequences[seq] = new SequenceSettings();
+                this.sequences[seq].height = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                this.sequences[seq].length = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                const reader = new BitFieldReader(compressed, charIndex, charIndex + this.sequences[seq].length);
+                const powerOf2 = Math.log2(Synth.fittingPowerOfTwo(this.sequences[seq].height + 1));
+                for (let j = 0; j < this.sequences[seq].length; j++) {
+                  this.sequences[seq].values[j] = reader.read(powerOf2);
+                }
+                charIndex += reader.base64CharsRead();
+                const bools = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                this.sequences[seq].interpolated = (bools & 1) == 1;
+                this.sequences[seq].looped = (bools & 2) == 2;
+              }
             } else {
             }
           }
@@ -8985,7 +9169,7 @@ var beepbox = (() => {
           break;
         case 74 /* rhythmEnabled */:
           {
-            this.rhythmEnabled = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] != 0;
+            if (from41Box && !beforeFour) this.rhythmEnabled = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] != 0;
           }
           break;
         case 111 /* channelOctave */:
@@ -9795,9 +9979,11 @@ var beepbox = (() => {
                   instrument.echoSustain = clamp(0, Config.echoSustainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6 | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                 }
                 if (!from41Box || from41Box && beforeFour) {
-                  instrument.echoDelay = (clamp(0, 23, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) + 1) * 8 - 1;
+                  const legacyDelayTicks = (clamp(0, 23, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) + 1) * 8 - 1;
+                  const delayBeats = legacyDelayTicks / 120;
+                  instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, Math.round(delayBeats / Config.echoDelayStep));
                 } else {
-                  instrument.echoDelay = clamp(0, Config.echoDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6 | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                  instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6 | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                 }
                 if (from41Box && !beforeFour) instrument.echoFeedback = clamp(0, Config.echoFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                 if (from41Box && !beforeFour) instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
@@ -10165,6 +10351,11 @@ var beepbox = (() => {
                 let steps = 2;
                 let seed = 2;
                 let waveform = 0 /* sine */;
+                if (fromSlarmoosBox && !beforeFive || from41Box && !beforeFour) {
+                  if (Config.newEnvelopes[envelope].type == 16 /* sequence */) {
+                    waveform = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                  }
+                }
                 if (fromSlarmoosBox && !beforeFour || from41Box) {
                   if (Config.newEnvelopes[envelope].name == "lfo") {
                     waveform = clamp(0, 7 /* length */, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
@@ -11052,6 +11243,7 @@ var beepbox = (() => {
         //"outroBars": this.barCount - this.loopStart - this.loopLength; // derive this from bar arrays?
         //"patternCount": this.patternsPerChannel, // derive this from pattern arrays?
         "songEq": this.eqFilter.toJsonObject(),
+        "sequences": this.sequences.map((seq) => seq.toJsonObject()),
         "layeredInstruments": this.layeredInstruments,
         "patternInstruments": this.patternInstruments,
         "channels": channelArray
@@ -11486,6 +11678,16 @@ var beepbox = (() => {
           this.eqSubFilters[i2] = null;
         }
       }
+      if (jsonObject["sequences"] != void 0) {
+        this.sequences = [];
+        for (const sequence of jsonObject["sequences"]) {
+          const seq = new SequenceSettings();
+          if (sequence == void 0) continue;
+          seq.fromJsonObject(sequence, jsonFormat);
+          this.sequences.push(seq);
+        }
+        console.log(this.sequences);
+      }
       let maxInstruments = 1;
       let maxPatterns = 1;
       let maxBars = 1;
@@ -11551,7 +11753,7 @@ var beepbox = (() => {
               if (i2 >= this.getMaxInstrumentsPerChannel()) break;
               const instrument = new Instrument(isNoiseChannel, isModChannel);
               channel.instruments[i2] = instrument;
-              instrument.fromJsonObject(instrumentObjects[i2], isNoiseChannel, isModChannel, false, false, legacyGlobalReverb, format);
+              instrument.fromJsonObject(instrumentObjects[i2], isNoiseChannel, isModChannel, false, false, this.sequences, legacyGlobalReverb, format);
             }
           }
           for (let i2 = 0; i2 < this.patternsPerChannel; i2++) {
@@ -11965,6 +12167,7 @@ var beepbox = (() => {
         let waveform = 0 /* sine */;
         let startPinTickAbsolute = this.startPinTickAbsolute || 0;
         let defaultPitch = this.startPinTickDefaultPitch || 0;
+        let sequence = null;
         let tickTimeEnd = 0;
         let beatTimeStart = 0;
         let beatTimeEnd = 0;
@@ -12005,10 +12208,11 @@ var beepbox = (() => {
           timeSinceStart = synth.computeTicksSinceStart();
           steps = instrument.envelopes[envelopeIndex].steps;
           seed = instrument.envelopes[envelopeIndex].seed;
-          if (instrument.envelopes[envelopeIndex].waveform >= (envelope.name == "lfo" ? 7 /* length */ : 4 /* length */)) {
+          if (instrument.envelopes[envelopeIndex].waveform >= (envelope.type == 8 /* lfo */ ? 7 /* length */ : envelope.type == 3 /* pseudorandom */ ? 4 /* length */ : synth.song.sequences.length)) {
             instrument.envelopes[envelopeIndex].waveform = 0;
           }
           waveform = instrument.envelopes[envelopeIndex].waveform;
+          if (envelope.type == 16 /* sequence */) sequence = synth.song?.sequences[waveform] || null;
           if (!timeScale[envelopeIndex]) timeScale[envelopeIndex] = 0;
           const secondsPerTickScaled = secondsPerTick * timeScale[envelopeIndex];
           if (!tickTimeStart[envelopeIndex]) tickTimeStart[envelopeIndex] = 0;
@@ -12024,24 +12228,24 @@ var beepbox = (() => {
         const pitch = envelope.type == 2 /* pitch */ ? this.computePitchEnvelope(instrument, envelopeIndex, this.startPinTickPitch || this.getPitchValue(instrument, tone, instrumentState, true)) : 0;
         if (automationTarget.computeIndex != null && automationTarget.perNote == perNote) {
           const computeIndex = automationTarget.computeIndex + targetIndex;
-          let envelopeStart = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsStartUnscaled, this.noteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, noteSizeStart, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+          let envelopeStart = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsStartUnscaled, this.noteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, noteSizeStart, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
           if (prevSlideStart) {
-            const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsStartUnscaled, this.prevNoteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+            const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsStartUnscaled, this.prevNoteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
             envelopeStart += (other - envelopeStart) * prevSlideRatioStart;
           }
           if (nextSlideStart) {
-            const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0, 0, beatTimeStart, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+            const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0, 0, beatTimeStart, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
             envelopeStart += (other - envelopeStart) * nextSlideRatioStart;
           }
           let envelopeEnd = envelopeStart;
           if (isDiscrete == false) {
-            envelopeEnd = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsEndUnscaled, this.noteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, noteSizeEnd, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+            envelopeEnd = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsEndUnscaled, this.noteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, noteSizeEnd, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
             if (prevSlideEnd) {
-              const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsEndUnscaled, this.prevNoteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+              const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsEndUnscaled, this.prevNoteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
               envelopeEnd += (other - envelopeEnd) * prevSlideRatioEnd;
             }
             if (nextSlideEnd) {
-              const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0, 0, beatTimeEnd, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+              const other = _EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0, 0, beatTimeEnd, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
               envelopeEnd += (other - envelopeEnd) * nextSlideRatioEnd;
             }
           }
@@ -12089,7 +12293,7 @@ var beepbox = (() => {
       }
       this._modifiedEnvelopeCount = 0;
     }
-    static computeEnvelope(envelope, perEnvelopeSpeed, globalEnvelopeSpeed, unspedTime, time, beats, timeSinceStart, noteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, isDrumset = false, steps, seed, waveform, defaultPitch, notePinStart) {
+    static computeEnvelope(envelope, perEnvelopeSpeed, globalEnvelopeSpeed, unspedTime, time, beats, timeSinceStart, noteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, isDrumset = false, steps, seed, waveform, defaultPitch, notePinStart, sequence) {
       const envelopeSpeed = isDrumset ? envelope.speed : 1;
       const boundAdjust = perEnvelopeUpperBound - perEnvelopeLowerBound;
       switch (envelope.type) {
@@ -12268,6 +12472,28 @@ var beepbox = (() => {
             return Math.max(perEnvelopeLowerBound, boundAdjust * Math.sqrt(Math.max(1 - envelopeSpeed * time / 2, 0)) + perEnvelopeLowerBound);
           }
         }
+        case 16 /* sequence */: {
+          if (sequence == null) return 0;
+          const t = sequence.looped ? beats : time;
+          const beat = Math.floor(t);
+          const frac = t - beat;
+          if (!sequence.looped && beat + 1 > sequence.length - 1) {
+            const unloopVal = sequence.values[sequence.length - 1] / sequence.height;
+            if (inverse) {
+              return perEnvelopeUpperBound - boundAdjust * unloopVal;
+            } else {
+              return boundAdjust * unloopVal + perEnvelopeLowerBound;
+            }
+          }
+          const preValue = sequence.values[beat % sequence.length] / sequence.height;
+          const postValue = sequence.values[(beat + 1) % sequence.length] / sequence.height;
+          const value = sequence.interpolated ? preValue * (1 - frac) + postValue * frac : preValue;
+          if (inverse) {
+            return perEnvelopeUpperBound - boundAdjust * value;
+          } else {
+            return boundAdjust * value + perEnvelopeLowerBound;
+          }
+        }
         default:
           throw new Error("Unrecognized operator envelope type.");
       }
@@ -12336,7 +12562,7 @@ var beepbox = (() => {
     computeDrumsetEnvelopes(instrument, drumsetFilterEnvelope, beatsPerPart, partTimeStart, partTimeEnd) {
       const pitch = 1;
       function computeDrumsetEnvelope(unspedTime, time, beats, noteSize) {
-        return _EnvelopeComputer.computeEnvelope(drumsetFilterEnvelope, 1, 1, unspedTime, time, beats, 0, noteSize, pitch, false, 0, 1, true, 2, 2, 0 /* sine */, pitch, 0);
+        return _EnvelopeComputer.computeEnvelope(drumsetFilterEnvelope, 1, 1, unspedTime, time, beats, 0, noteSize, pitch, false, 0, 1, true, 2, 2, 0 /* sine */, pitch, 0, null);
       }
       __name(computeDrumsetEnvelope, "computeDrumsetEnvelope");
       let drumsetFilterEnvelopeStart = computeDrumsetEnvelope(this.noteSecondsStartUnscaled, this.noteSecondsStartUnscaled, beatsPerPart * partTimeStart, this.noteSizeStart);
@@ -13313,14 +13539,16 @@ var beepbox = (() => {
         maxEchoMult = Math.max(echoMultStart, echoMultEnd);
         const echoDelayEnvelopeStart = envelopeStarts[55 /* echoDelay */];
         const echoDelayEnvelopeEnd = envelopeEnds[55 /* echoDelay */];
-        let useEchoDelayStart = instrument.echoDelay * echoDelayEnvelopeStart;
-        let useEchoDelayEnd = instrument.echoDelay * echoDelayEnvelopeEnd;
+        let useEchoDelayStart = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeStart;
+        let useEchoDelayEnd = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeEnd;
+        if (instrument.echoDelay == 0) this.echoMult = 0;
         if (synth.isModActive(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex)) {
-          useEchoDelayStart = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, false) * echoDelayEnvelopeStart;
-          useEchoDelayEnd = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, true) * echoDelayEnvelopeEnd;
+          useEchoDelayStart = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, false) * Config.echoDelayStep * echoDelayEnvelopeStart;
+          useEchoDelayEnd = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, true) * Config.echoDelayStep * echoDelayEnvelopeEnd;
         }
-        const tmpEchoDelayOffsetStart = Math.round((useEchoDelayStart + 1) * Config.echoDelayStepTicks * samplesPerTick);
-        const tmpEchoDelayOffsetEnd = Math.round((useEchoDelayEnd + 1) * Config.echoDelayStepTicks * samplesPerTick);
+        const samplesPerBeat = samplesPerTick * Config.partsPerBeat / Config.ticksPerPart;
+        const tmpEchoDelayOffsetStart = Math.round(useEchoDelayStart * samplesPerBeat);
+        const tmpEchoDelayOffsetEnd = Math.round(useEchoDelayEnd * samplesPerBeat);
         if (this.echoDelayOffsetEnd != null) {
           this.echoDelayOffsetStart = this.echoDelayOffsetEnd;
         } else {
@@ -14953,7 +15181,11 @@ var beepbox = (() => {
             instrumentState.nextVibratoTime = instrumentState.nextVibratoTime % (Config.vibratoTypes[instrument.vibratoType].period / (Config.ticksPerPart * samplesPerTick / this.samplesPerSecond));
             instrumentState.arpTime = instrumentState.arpTime % (2520 * Config.ticksPerArpeggio);
             for (let envelopeIndex = 0; envelopeIndex < instrument.envelopeCount; envelopeIndex++) {
-              instrumentState.envelopeTime[envelopeIndex] = instrumentState.envelopeTime[envelopeIndex] % (Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar);
+              if (Config.newEnvelopes[instrument.envelopes[envelopeIndex].envelope].type == 16 /* sequence */) {
+                instrumentState.envelopeTime[envelopeIndex] %= Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar * Config.envelopeSequenceLengthMax;
+              } else {
+                instrumentState.envelopeTime[envelopeIndex] %= Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar;
+              }
             }
           }
         }
@@ -16400,6 +16632,7 @@ var beepbox = (() => {
               for (let j = 0; j < Config.algorithms[instrument.algorithm].carrierCount; j++) {
                 for (let voice = 0; voice < voiceCount; voice++) {
                   outputs.push("operator" + j + "Scaled" + voice);
+                  if (voice > 0) outputs.push(outputs.pop() + " * unisonSign");
                 }
               }
               synthSource.push(line.replace("/*operator#Scaled*/", outputs.join(" + ")));
@@ -16477,6 +16710,7 @@ var beepbox = (() => {
               for (let j = 0; j < instrument.customAlgorithm.carrierCount; j++) {
                 for (let voice = 0; voice < voiceCount; voice++) {
                   outputs.push("operator" + j + "Scaled" + voice);
+                  if (voice > 0) outputs.push(outputs.pop() + " * unisonSign");
                 }
               }
               synthSource.push(line.replace("/*operator#Scaled*/", outputs.join(" + ")));
@@ -18519,6 +18753,7 @@ var beepbox = (() => {
       this.fmSourceTemplate = `
         const data = synth.tempMonoInstrumentSampleBuffer;
         const voiceCount = instrument.unisonVoices;
+        const unisonSign = tone.specialIntervalExpressionMult * instrument.unisonSign;
 
         const operator#Wave = tone.operatorWaves[#].samples;
         const waveLength# = operator#Wave.length - 1;
