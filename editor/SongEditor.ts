@@ -905,14 +905,14 @@ export class SongEditor {
     // Effects
 
     //private readonly _effectsSelect: HTMLSelectElement = select(option({ selected: true, disabled: true, hidden: false })); // todo: "hidden" should be true but looks wrong on mac chrome, adds checkmark next to first visible option even though it's not selected. :(
-    private readonly _effectsPromptButton: HTMLButtonElement = button({ style: "width: 100%;", class: "effectsPrompt", type: "button", onclick: () => this._openPrompt("effects")}, "Effects" );
+    private readonly _effectsPromptButton: HTMLButtonElement = button({ style: "width: 100%;", class: "effectsPrompt", type: "button", onclick: () => this._openPrompt("effects")}, "effects" );
 
     // Pan
     private readonly _panMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _panArrows: EffectArrows = new EffectArrows();
     private readonly _panKnob: Knob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue: number, newValue: number) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false])
+    private readonly _panKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
     private readonly _panDropdown: HTMLButtonElement = button({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Pan) }, "▼");
-    private readonly _panKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
     /*private readonly _panSliderRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, div({},
         span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "pan "),
         div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._panSliderInputBox),
@@ -1035,20 +1035,42 @@ export class SongEditor {
     public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
     private readonly _echoMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _echoArrows: EffectArrows = new EffectArrows();
-    private readonly _echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEchoSustain(this.doc, oldValue, newValue));
+    private readonly _echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
     private readonly _echoSustainText = span({ class: "tip", onclick: () => this._openPrompt("echoSustain") }, "mix ");
     private readonly _echoSustainKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoSustainKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
     private readonly _echoSustainRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._echoSustainText), this._echoSustainKnob.container, this._echoSustainKnobInputBox);
-    private readonly _echoDelayKnob: Knob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEchoDelay(this.doc, oldValue, newValue), [1, (Config.echoDelayRange - 1 ) / 8, (Config.echoDelayRange - 1 ) / 4, (Config.echoDelayRange - 1 ) / 2.7, (Config.echoDelayRange - 1 ) / 2, (Config.echoDelayRange - 1 ) / 1.58, (Config.echoDelayRange - 1 ) / 1.33, (Config.echoDelayRange - 1 ) / 1.15, (Config.echoDelayRange - 1 )], [false, false, false, false, false, false, false, false, false])
+    private readonly _echoDelayKnob: Knob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEchoDelay(this.doc, oldValue, newValue), 
+        [
+            1, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 8, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 4, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 2.7, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 2, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.58, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.33, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.15, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 )
+        ], 
+        [
+            true, 
+            false, 
+            false, 
+            false, 
+            true, 
+            false, 
+            false, 
+            false, 
+            true
+        ])
     private readonly _echoDelayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoDelay") }, "delay ");
-    private readonly _echoDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoDelayKnobInputBox", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange), value: "0" });
+    private readonly _echoDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoDelayKnobInputBox", type: "number", step: "0.01", min: "0", /*max: String(Config.echoDelayRange), */value: "0" });
     private readonly _echoDelayRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
         span(this._echoDelayText),
         div(this.echoDelayNum),
     ), this._echoDelayKnob.container, this._echoDelayKnobInputBox);
     private readonly _echoFeedbackText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoFeedback") }, "cycles ");
-    private readonly _echoFeedbackKnob: Knob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEchoFeedback(this.doc, oldValue, newValue));
-    private readonly _echoFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.echoFeedbackRange, value: "0" });
+    private readonly _echoFeedbackKnob: Knob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEchoFeedback(this.doc, oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
+    private readonly _echoFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Number.MAX_SAFE_INTEGER, value: "0" });
     private readonly _echoFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span(this._echoFeedbackText)), this._echoFeedbackKnob.container, this._echoFeedbackKnobInputBox);
     private readonly _echoPreContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
     private readonly _echoTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title"}, this._echoMuteButton, "echo", this._echoArrows.container);
@@ -1159,13 +1181,14 @@ export class SongEditor {
     private readonly _pitchShiftMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _pitchShiftArrows: EffectArrows = new EffectArrows();
     //private readonly _pitchShiftSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.pitchShiftRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePitchShift(this.doc, oldValue, newValue), true);
-    private readonly _pitchShiftKnob: Knob = new Knob(0, Config.pitchShiftRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangePitchShift(this.doc, oldValue, newValue), [0, 7, 12, 19, 24], [false, true, false, true]);
+    private readonly _pitchShiftKnob: Knob = new Knob(0, Config.pitchShiftRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangePitchShift(this.doc, oldValue, newValue), [0, 7, 12, 19, 24], [true, false, true, false, true]);
+    private readonly _pitchShiftKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "-12", max: "12", value: "0" });
     //private readonly _pitchShiftTonicMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "50%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "100%" } })];
     //private readonly _pitchShiftFifthMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 7 / 24) + "%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 19 / 24) + "%" } })];
     //private readonly _pitchShiftMarkerContainer: HTMLDivElement = div({ style: "display: flex; position: relative;" }, this._pitchShiftKnob.container, div({ class: "pitchShiftMarkerContainer" }, this._pitchShiftTonicMarkers, this._pitchShiftFifthMarkers));
     private readonly _pitchShiftText = span({ class: "tip", onclick: () => this._openPrompt("pitchShift") }, "transpose");
-    private readonly _pitchShiftRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._pitchShiftText), this._pitchShiftKnob.container);
-    private readonly _pitchShiftPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._pitchShiftRow);
+    private readonly _pitchShiftRow: HTMLDivElement = div({ style: "margin-top: 0;", class: "selectRowKnob" }, span(this._pitchShiftText), this._pitchShiftKnob.container, this._pitchShiftKnobInputBox);
+    private readonly _pitchShiftPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column; align-items: right" }, this._pitchShiftRow);
     private readonly _pitchShiftTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._pitchShiftMuteButton, "pitch shift", this._pitchShiftArrows.container);
     private readonly _pitchShiftContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._pitchShiftTitle), this._pitchShiftPreContainer);
    
@@ -2093,7 +2116,7 @@ export class SongEditor {
         this._renderEffectOrder();
 
         // Pan
-        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value))))) });
+        //this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value ))))) });
         this._panTitle.addEventListener("click", () => this.collapseEffect("pan"));
         this._panMuteButton.addEventListener("click", () => {
             event.stopPropagation();
@@ -2212,6 +2235,10 @@ export class SongEditor {
 
         // Pitch shift
         this._pitchShiftTitle.addEventListener("click", () => this.collapseEffect("pitch shift"));
+        this._pitchShiftKnobInputBox.addEventListener("change", () => { this.doc.record(new ChangePitchShift(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pitchShift, Math.round(+this._pitchShiftKnobInputBox.value + 12))) });
+        this._pitchShiftKnobInputBox.addEventListener("keydown", (event: KeyboardEvent) => {
+            event.stopPropagation();
+        });
         this._pitchShiftMuteButton.addEventListener("click", () => {
             event.stopPropagation();
 
@@ -2368,26 +2395,34 @@ export class SongEditor {
         });
 
         // Echo
-        this._echoSustainKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangeEchoSustain(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoSustain, Math.min(100.0, Math.max(0.0, Math.round(+this._echoSustainKnobInputBox.value))))) });
-        this._echoDelayKnobInputBox.addEventListener("input", () => {
-            const instrument = this.doc.song.channels[this.doc.channel]
-                .instruments[this.doc.getCurrentInstrument()];
+        this._echoSustainKnobInputBox.addEventListener("change", () => { this.doc.record(new ChangeEchoSustain(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoSustain, Math.min(100.0, Math.max(0.0, Math.round(+this._echoSustainKnobInputBox.value))))) });
+        this._echoSustainKnobInputBox.addEventListener("keydown", (event: KeyboardEvent) => {
+            event.stopPropagation();
+        });
+        this._echoDelayKnobInputBox.addEventListener("change", () => {
+            const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
 
             const beats = Number(this._echoDelayKnobInputBox.value);
 
             if (!Number.isFinite(beats)) return;
 
-            const newValue = clamp(
-                0,
-                Config.echoDelayRange / Config.echoDelayStep,
-                Math.round(beats / Config.echoDelayStep),
-            );
+            const newValue = //clamp(
+                //0,
+                //Config.echoDelayRange / Config.echoDelayStep,
+                Math.round(beats / Config.echoDelayStep)
+            //);
 
             this.doc.record(
                 new ChangeEchoDelay(this.doc, instrument.echoDelay, newValue),
             );
         });
-        this._echoFeedbackKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangeEchoFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoFeedback, Math.min(100.0, Math.max(0.0, Math.round(+this._echoFeedbackKnobInputBox.value))))) });
+        this._echoDelayKnobInputBox.addEventListener("keydown", (event: KeyboardEvent) => {
+            event.stopPropagation();
+        });
+        this._echoFeedbackKnobInputBox.addEventListener("change", () => { this.doc.record(new ChangeEchoFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoFeedback, Math.round(+this._echoFeedbackKnobInputBox.value))) });
+        this._echoFeedbackKnobInputBox.addEventListener("keydown", (event: KeyboardEvent) => {
+            event.stopPropagation();
+        });
         this._echoTitle.addEventListener("click", () => this.collapseEffect("echo"));
         this._echoMuteButton.addEventListener("click", () => {
             event.stopPropagation();
@@ -2561,7 +2596,7 @@ export class SongEditor {
         sampleLoadEvents.addEventListener("sampleloaded", this._updateSampleLoadingBar.bind(this));
 
         this._instrumentVolumeSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeVolume(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].volume, Math.min(25.0, Math.max(-25.0, Math.round(+this._instrumentVolumeSliderInputBox.value))))) });
-        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value))))) });
+        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(50.0, Math.max(-50.0, Math.round(+this._panKnobInputBox.value + 50))))) });
         this._pwmSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangePulseWidth(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pulseWidth, Math.min(Config.pulseWidthRange, Math.max(1.0, Math.round(+this._pwmSliderInputBox.value))))) });
         this._detuneSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeDetune(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].detune, Math.min(Config.detuneMax - Config.detuneCenter, Math.max(Config.detuneMin - Config.detuneCenter, Math.round(+this._detuneSliderInputBox.value))))) });
 
@@ -2593,6 +2628,8 @@ export class SongEditor {
         (<Function>this._trackAndMuteContainer.addEventListener)("scroll", this._onTrackAreaScroll, { capture: false, passive: true });
 
         if (isMobile) {
+            // This is sorted out in style.ts.
+
             //const autoPlayOption: HTMLOptionElement = <HTMLOptionElement>this._optionsMenu.querySelector("[value=autoPlay]");
             //autoPlayOption.disabled = true;
             //autoPlayOption.setAttribute("hidden", "");
@@ -3224,6 +3261,12 @@ export class SongEditor {
                 return this._panKnob;
             case Config.modulators.dictionary["pitch shift"].index:
                 return this._pitchShiftKnob;
+            case Config.modulators.dictionary["echo delay"].index:
+                return this._echoDelayKnob;
+            case Config.modulators.dictionary["echo"].index:
+                return this._echoSustainKnob;
+            case Config.modulators.dictionary["echo feedback"].index:
+                return this._echoFeedbackKnob;
 
             default:
                 return null;
@@ -3240,7 +3283,7 @@ export class SongEditor {
         this._currentPromptName = promptName;
 
         if (this.prompt) {
-            if (this._wasPlaying && !(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomScalePrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt)) {
+            if (this._wasPlaying && !(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomScalePrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt)) {
                 this.doc.performance.play();
             }
             this._wasPlaying = false;
@@ -3365,7 +3408,7 @@ export class SongEditor {
             }
 
             if (this.prompt) {
-                if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt)) {
+                if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt)) {
                     this._wasPlaying = this.doc.synth.playing;
                     this.doc.performance.pause();
                 }
@@ -4187,6 +4230,7 @@ export class SongEditor {
                 this._pitchShiftContainer.style.display = "";
                 //this._pitchShiftSlider.updateValue(instrument.pitchShift);
                 //this._pitchShiftSlider.input.title = (instrument.pitchShift - Config.pitchShiftCenter) + " semitone(s)";
+                this._pitchShiftKnobInputBox.value = (instrument.pitchShift - 12).toString();
                 this._pitchShiftKnob.updateValue(instrument.pitchShift);
                 this._pitchShiftKnob.setTitle(((instrument.pitchShift - Config.pitchShiftCenter) + " semitone(s)").toString())
                 /*for (const marker of this._pitchShiftFifthMarkers) {
@@ -4478,7 +4522,7 @@ export class SongEditor {
             setSelectedValue(this._vibratoSelect, instrument.vibrato);
             setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
             setSelectedValue(this._chordSelect, instrument.chord);
-            this._panKnobInputBox.value = instrument.pan + "";
+            this._panKnobInputBox.value = instrument.pan - 50 + "";
             this._pwmSliderInputBox.value = instrument.pulseWidth + "";
             this._detuneSliderInputBox.value = (instrument.detune - Config.detuneCenter) + "";
             this.ringModHzNum.innerHTML = " (" + calculateRingModHertz(instrument.ringModulationHz / (Config.ringModHzRange - 1)) + ")";

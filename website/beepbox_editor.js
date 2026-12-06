@@ -1370,10 +1370,6 @@ var beepbox = (() => {
       ]);
     }
     static {
-      this.customUnisonIndex = 63;
-    }
-    static {
-      // not used
       this.effectNames = ["reverb", "chorus", "panning", "distortion", "bitcrusher", "note filter", "echo", "pitch shift", "detune", "vibrato", "transition type", "chord type", "note range", "ring mod", "granular", "flanger", "phaser"];
     }
     static {
@@ -3263,7 +3259,7 @@ var beepbox = (() => {
         {
           name: "echo feedback",
           pianoName: "Echo Feedback",
-          maxRawVol: _Config.echoDelayRange,
+          maxRawVol: _Config.echoFeedbackRange,
           newNoteVol: 0,
           forSong: false,
           convertRealFactor: 0,
@@ -19791,6 +19787,28 @@ li.select2-results__option[role=group] > strong:hover {
   __name(convertLegacyKeyToKeyAndOctave, "convertLegacyKeyToKeyAndOctave");
   var base64IntToCharCode = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 45, 95];
   var base64CharCodeToInt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 62, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 0, 0, 0, 0, 63, 0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 0, 0, 0, 0, 0];
+  function writeVLQ(buffer, value, scale = 1) {
+    value = Math.max(0, Math.floor(value) * scale);
+    while (value >= 32) {
+      buffer.push(base64IntToCharCode[value & 31 | 32]);
+      value = Math.floor(value / 32);
+    }
+    buffer.push(base64IntToCharCode[value & 31]);
+  }
+  __name(writeVLQ, "writeVLQ");
+  function readVLQ(str, cursor) {
+    let value = 0;
+    let multiplier = 1;
+    let chunk = 0;
+    do {
+      if (cursor >= str.length) break;
+      chunk = base64CharCodeToInt[str.charCodeAt(cursor++)] ?? 0;
+      value += (chunk & 31) * multiplier;
+      multiplier *= 32;
+    } while ((chunk & 32) !== 0);
+    return { value, cursor };
+  }
+  __name(readVLQ, "readVLQ");
   var BitFieldReader = class {
     constructor(source, startIndex, stopIndex) {
       this._bits = [];
@@ -23213,13 +23231,9 @@ li.select2-results__option[role=group] > strong:hover {
             buffer.push(base64IntToCharCode[instrument.chorusMuted ? 1 : 0]);
           }
           if (effectsIncludeEcho(instrument.effects)) {
-            buffer.push(
-              base64IntToCharCode[instrument.echoSustain >> 6],
-              base64IntToCharCode[instrument.echoSustain & 63],
-              base64IntToCharCode[instrument.echoDelay >> 6],
-              base64IntToCharCode[instrument.echoDelay & 63]
-            );
-            buffer.push(base64IntToCharCode[instrument.echoFeedback]);
+            writeVLQ(buffer, instrument.echoSustain);
+            writeVLQ(buffer, instrument.echoDelay);
+            writeVLQ(buffer, instrument.echoFeedback);
             buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
           }
           if (effectsIncludeFlanger(instrument.effects)) {
@@ -24857,17 +24871,25 @@ li.select2-results__option[role=group] > strong:hover {
                 if (!from41Box || from41Box && beforeFour) {
                   instrument.echoSustain = clamp(0, 8, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 12.5;
                 } else {
-                  instrument.echoSustain = clamp(0, Config.echoSustainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6 | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                  const sustain = readVLQ(compressed, charIndex);
+                  instrument.echoSustain = sustain.value;
+                  charIndex = sustain.cursor;
                 }
                 if (!from41Box || from41Box && beforeFour) {
-                  const legacyDelayTicks = (clamp(0, 23, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) + 1) * 8 - 1;
-                  const delayBeats = legacyDelayTicks / 120;
-                  instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, Math.round(delayBeats / Config.echoDelayStep));
+                  const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 10 + 10;
+                  const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
+                  instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep);
                 } else {
-                  instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6 | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                  const delay = readVLQ(compressed, charIndex);
+                  instrument.echoDelay = delay.value;
+                  charIndex = delay.cursor;
                 }
-                if (from41Box && !beforeFour) instrument.echoFeedback = clamp(0, Config.echoFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                if (from41Box && !beforeFour) instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                if (from41Box && !beforeFour) {
+                  const feedback = readVLQ(compressed, charIndex);
+                  instrument.echoFeedback = feedback.value;
+                  charIndex = feedback.cursor;
+                  instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                }
               }
               if (effectsIncludeFlanger(instrument.effects)) {
                 instrument.flangerDelay = clamp(0, Config.flangerDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
@@ -28444,7 +28466,7 @@ li.select2-results__option[role=group] > strong:hover {
         this.echoShelfA1 = Synth.tempFilterStartCoefficients.a[1];
         this.echoShelfB0 = Synth.tempFilterStartCoefficients.b[0];
         this.echoShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-        const echoCycles = instrument.echoFeedback;
+        const echoCycles = instrument.echoFeedback != 0 ? instrument.echoFeedback : NaN;
         this.echoFeedback = echoCycles <= 0 ? 0 : Math.pow(0.01, 1 / echoCycles);
         this.echoMuted = instrument.echoMuted;
       }
@@ -37142,8 +37164,8 @@ li.select2-results__option[role=group] > strong:hover {
             instrument.effects |= 1 << 3 /* distortion */;
             instrument.distortion = selectCurvedDistribution(1, Config.distortionRange - 1, Config.distortionRange - 1, 2);
             if (selectiveRandom.envelopes && Math.random() < 0.3) {
-              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound >= envelopeUpperBound) {
                 envelopeLowerBound = 0;
                 envelopeUpperBound = 1;
@@ -37191,8 +37213,8 @@ li.select2-results__option[role=group] > strong:hover {
             applyFilterPoints(instrument.noteFilter, [
               new PotentialFilterPoint(1, 0 /* lowPass */, midFreq, maxFreq, 8e3, -1)
             ]);
-            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
             if (envelopeLowerBound >= envelopeUpperBound) {
               envelopeLowerBound = 0;
               envelopeUpperBound = 1;
@@ -37230,8 +37252,8 @@ li.select2-results__option[role=group] > strong:hover {
             instrument.effects |= 1 << 4 /* bitcrusher */;
             instrument.bitcrusherFreq = selectCurvedDistribution(0, Config.bitcrusherFreqRange - 1, 0, 2);
             instrument.bitcrusherQuantization = selectCurvedDistribution(0, Config.bitcrusherQuantizationRange - 1, Config.bitcrusherQuantizationRange >> 1, 2);
-            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
             if (envelopeLowerBound >= envelopeUpperBound) {
               envelopeLowerBound = 0;
               envelopeUpperBound = 1;
@@ -37306,8 +37328,8 @@ li.select2-results__option[role=group] > strong:hover {
             instrument.effects |= 1 << 1 /* chorus */;
             instrument.chorus = selectCurvedDistribution(1, Config.chorusRange - 1, Config.chorusRange - 1, 1);
             if (selectiveRandom.envelopes && Math.random() < 0.1) {
-              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound >= envelopeUpperBound) {
                 envelopeLowerBound = 0;
                 envelopeUpperBound = 1;
@@ -37350,8 +37372,8 @@ li.select2-results__option[role=group] > strong:hover {
           if (instrument.echoSustain != 0 || instrument.echoDelay != 0) {
             instrument.effects |= 1 << 6 /* echo */;
             if (selectiveRandom.envelopes && Math.random() < 0.04) {
-              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound >= envelopeUpperBound) {
                 envelopeLowerBound = 0;
                 envelopeUpperBound = 1;
@@ -37392,8 +37414,8 @@ li.select2-results__option[role=group] > strong:hover {
               instrument.effects |= 1 << 13 /* ringModulation */;
               instrument.ringModWaveformIndex = 0;
               if (selectiveRandom.envelopes && Math.random() < 0.1) {
-                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                 if (envelopeLowerBound >= envelopeUpperBound) {
                   envelopeLowerBound = 0;
                   envelopeUpperBound = 1;
@@ -37429,8 +37451,8 @@ li.select2-results__option[role=group] > strong:hover {
                 );
               }
               if (selectiveRandom.envelopes && Math.random() < 0.3) {
-                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                 if (envelopeLowerBound >= envelopeUpperBound) {
                   envelopeLowerBound = 0;
                   envelopeUpperBound = 1;
@@ -37512,8 +37534,8 @@ li.select2-results__option[role=group] > strong:hover {
             instrument.effects |= 1 << 16 /* phaser */;
             instrument.phaserMix = selectCurvedDistribution(1, Config.phaserMixRange - 1, 1, 1);
             if (selectiveRandom.envelopes && Math.random() < 0.03) {
-              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound >= envelopeUpperBound) {
                 envelopeLowerBound = 0;
                 envelopeUpperBound = 1;
@@ -37591,8 +37613,8 @@ li.select2-results__option[role=group] > strong:hover {
               );
             }
             if (selectiveRandom.envelopes && Math.random() < 0.3) {
-              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound >= envelopeUpperBound) {
                 envelopeLowerBound = 0;
                 envelopeUpperBound = 1;
@@ -37628,8 +37650,8 @@ li.select2-results__option[role=group] > strong:hover {
             }
           }
           if (selectiveRandom.envelopes && Math.random() < 0.3) {
-            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
             if (envelopeLowerBound >= envelopeUpperBound) {
               envelopeLowerBound = 0;
               envelopeUpperBound = 1;
@@ -37664,8 +37686,8 @@ li.select2-results__option[role=group] > strong:hover {
               selectWeightedRandom([{ item: 0 /* sine */, weight: 8 }, { item: 2 /* triangle */, weight: 3 }, { item: 1 /* square */, weight: 1 }])
             );
             if (selectiveRandom.envelopes && Math.random() < 0.05) {
-              let envelopeLowerBound2 = selectCurvedDistribution(0, 20, 8, 5) / 10;
-              let envelopeUpperBound2 = selectCurvedDistribution(0, 20, 8, 5) / 10;
+              let envelopeLowerBound2 = selectCurvedDistribution(0, 20, 8, 5) / 100;
+              let envelopeUpperBound2 = selectCurvedDistribution(0, 20, 8, 5) / 100;
               if (envelopeLowerBound2 >= envelopeUpperBound2) {
                 envelopeLowerBound2 = 0;
                 envelopeUpperBound2 = 1;
@@ -37703,8 +37725,8 @@ li.select2-results__option[role=group] > strong:hover {
           }
         }
         if (selectiveRandom.envelopes && Math.random() < 0.2) {
-          let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-          let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+          let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+          let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
           if (envelopeLowerBound >= envelopeUpperBound) {
             envelopeLowerBound = 0;
             envelopeUpperBound = 1;
@@ -37914,8 +37936,8 @@ li.select2-results__option[role=group] > strong:hover {
                 instrument.operators[i].frequency = selectCurvedDistribution(3, Config.operatorFrequencies.length - 1, 0, 3);
                 instrument.operators[i].amplitude = Math.pow(Math.random(), 2) * Config.operatorAmplitudeMax | 0;
                 if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.4) {
-                  let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                  let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                  let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                  let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                   if (envelopeLowerBound >= envelopeUpperBound) {
                     envelopeLowerBound = 0;
                     envelopeUpperBound = 1;
@@ -37949,8 +37971,8 @@ li.select2-results__option[role=group] > strong:hover {
                   );
                 }
                 if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.15) {
-                  let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                  let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                  let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                  let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                   if (envelopeLowerBound >= envelopeUpperBound) {
                     envelopeLowerBound = 0;
                     envelopeUpperBound = 1;
@@ -38011,8 +38033,8 @@ li.select2-results__option[role=group] > strong:hover {
               }
               instrument.feedbackAmplitude = Math.pow(Math.random(), 3) * Config.operatorAmplitudeMax | 0;
               if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.4) {
-                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                 if (envelopeLowerBound >= envelopeUpperBound) {
                   envelopeLowerBound = 0;
                   envelopeUpperBound = 1;
@@ -51386,7 +51408,7 @@ You should be redirected to the song at:<br /><br />
       return 0;
     }
     updateSpeedDisplay(envelopeIndex) {
-      this._perEnvelopeSpeedDisplays[envelopeIndex].textContent = "Spd: x" + prettyNumber(
+      this._perEnvelopeSpeedDisplays[envelopeIndex].textContent = "spd x" + prettyNumber(
         this._doc.song.channels[this._doc.channel].instruments[this._doc.getCurrentInstrument()].envelopes[envelopeIndex].perEnvelopeSpeed
         /*this.convertIndexSpeed(this.perEnvelopeSpeedSliders[envelopeIndex].getValueBeforeProspectiveChange(), "speed")*/
       );
@@ -51414,8 +51436,8 @@ You should be redirected to the song at:<br /><br />
         const pitchStartNoteBox = HTML.input({ value: instrument.envelopes[envelopeIndex].pitchEnvelopeStart ? instrument.envelopes[envelopeIndex].pitchEnvelopeStart : 0, style: "width: 4em; font-size: 80%; ", id: "startNoteBox", type: "number", step: "1", min: "0", max: instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch });
         const pitchEndNoteSlider = HTML.input({ value: instrument.envelopes[envelopeIndex].pitchEnvelopeEnd ? instrument.envelopes[envelopeIndex].pitchEnvelopeEnd : instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch, style: "width: 113px; margin-left: 0px;", type: "range", min: "0", max: instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch, step: "1" });
         const pitchEndNoteBox = HTML.input({ value: instrument.envelopes[envelopeIndex].pitchEnvelopeEnd ? instrument.envelopes[envelopeIndex].pitchEnvelopeEnd : instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch, style: "width: 4em; font-size: 80%; ", id: "endNoteBox", type: "number", step: "1", min: "0", max: instrument.isNoiseInstrument ? Config.drumCount - 1 : Config.maxPitch });
-        const pitchStartNoteDisplay = HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchRange"), "onclick") }, "Start " + this._pitchToNote(parseInt(pitchStartNoteBox.value), instrument.isNoiseInstrument) + ": ");
-        const pitchEndNoteDisplay = HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchRange"), "onclick") }, "End " + this._pitchToNote(parseInt(pitchEndNoteBox.value), instrument.isNoiseInstrument) + ": ");
+        const pitchStartNoteDisplay = HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchRange"), "onclick") }, "Start " + this._pitchToNote(parseInt(pitchStartNoteBox.value), instrument.isNoiseInstrument) + " ");
+        const pitchEndNoteDisplay = HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchRange"), "onclick") }, "End " + this._pitchToNote(parseInt(pitchEndNoteBox.value), instrument.isNoiseInstrument) + " ");
         const pitchStartBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, pitchStartNoteDisplay, pitchStartNoteBox);
         const pitchEndBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, pitchEndNoteDisplay, pitchEndNoteBox);
         const pitchStartNoteWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, pitchStartBoxWrapper, pitchStartNoteSlider);
@@ -51426,8 +51448,8 @@ You should be redirected to the song at:<br /><br />
         const randomStepsSlider = HTML.input({ value: instrument.envelopes[envelopeIndex].steps, type: "range", min: 1, max: Config.randomEnvelopeStepsMax, step: 1, style: "width: 113px; margin-left: 0px;" });
         const randomSeedBox = HTML.input({ value: instrument.envelopes[envelopeIndex].seed, type: "number", min: 1, max: Config.randomEnvelopeSeedMax, step: 1, style: "width: 4em; font-size: 80%; " });
         const randomSeedSlider = HTML.input({ value: instrument.envelopes[envelopeIndex].seed, type: "range", min: 1, max: Config.randomEnvelopeSeedMax, step: 1, style: "width: 113px; margin-left: 0px;" });
-        const randomStepsBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSteps"), "onclick") }, "Steps: "), randomStepsBox);
-        const randomSeedBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSeed"), "onclick") }, "Seed: "), randomSeedBox);
+        const randomStepsBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSteps"), "onclick") }, "steps "), randomStepsBox);
+        const randomSeedBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSeed"), "onclick") }, "seed "), randomSeedBox);
         const randomStepsWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, randomStepsBoxWrapper, randomStepsSlider);
         const randomSeedWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, randomSeedBoxWrapper, randomSeedSlider);
         const randomTypeSelect = HTML.select({ style: "width: 115px;" });
@@ -51435,19 +51457,19 @@ You should be redirected to the song at:<br /><br />
         for (let waveform = 0; waveform < 4 /* length */; waveform++) {
           randomTypeSelect.appendChild(HTML.option({ value: waveform }, randomNames[waveform]));
         }
-        const randomTypeSelectWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 35px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomEnvelopeType"), "onclick") }, "Type: "), randomTypeSelect);
+        const randomTypeSelectWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 35px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomEnvelopeType"), "onclick") }, "type "), randomTypeSelect);
         const extraRandomSettingsGroup = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, randomTypeSelectWrapper, randomStepsWrapper, randomSeedWrapper);
         extraRandomSettingsGroup.style.display = "none";
         const waveformSelect = HTML.select({ style: "width: 115px;" });
         const LFOStepsBox = HTML.input({ value: instrument.envelopes[envelopeIndex].steps, type: "number", min: 1, max: Config.randomEnvelopeStepsMax, step: 1, style: "width: 4em; font-size: 80%; " });
         const LFOStepsSlider = HTML.input({ value: instrument.envelopes[envelopeIndex].steps, type: "range", min: 1, max: Config.randomEnvelopeStepsMax, step: 1, style: "width: 113px; margin-left: 0px;" });
-        const LFOStepsBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSteps"), "onclick") }, "Steps: "), LFOStepsBox);
+        const LFOStepsBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("randomSteps"), "onclick") }, "steps "), LFOStepsBox);
         const LFOStepsWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, LFOStepsBoxWrapper, LFOStepsSlider);
         const wavenames = ["sine", "square", "triangle", "sawtooth", "trapezoid", "stepped saw", "stepped tri"];
         for (let waveform = 0; waveform < 7 /* length */; waveform++) {
           waveformSelect.appendChild(HTML.option({ value: waveform }, wavenames[waveform]));
         }
-        const waveformWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 10px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("lfoEnvelopeWaveform"), "onclick") }, "Waveform: "), waveformSelect);
+        const waveformWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 10px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("lfoEnvelopeWaveform"), "onclick") }, "waveform "), waveformSelect);
         const extraLFOSettingsGroup = HTML.div({ class: "editor-controls", style: "margin-top: 3px; flex:1; display:flex; flex-direction: column; align-items:center; justify-content:right;" }, waveformWrapper, LFOStepsWrapper);
         extraLFOSettingsGroup.style.display = "none";
         const sequenceSelect = HTML.select({ style: "width: 80px; font-size: smaller;" });
@@ -51458,14 +51480,14 @@ You should be redirected to the song at:<br /><br />
           sequenceSelect.appendChild(HTML.option({ value: this._doc.song.sequences.length }, "new sequence"));
         }
         sequenceSelect.appendChild(HTML.option({ value: -1 }, "remove sequence"));
-        const editSequenceButton = HTML.button({ style: "margin-top: 3px; margin-left: 3px; height: 26px; font-size: smaller;", class: "button", title: "Edit Sequence", onclick: /* @__PURE__ */ __name(() => this._openPrompt("sequenceSettings", { "sequenceIndex": this._sequenceSelects[envelopeIndex].value, "envelopeIndex": envelopeIndex }), "onclick") }, "Edit");
-        const SequenceWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 10px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("sequenceEnvelope"), "onclick") }, "Sequence: "), sequenceSelect);
+        const editSequenceButton = HTML.button({ style: "margin-top: 3px; margin-left: 3px; height: 26px; font-size: smaller;", class: "button", title: "Edit Sequence", onclick: /* @__PURE__ */ __name(() => this._openPrompt("sequenceSettings", { "sequenceIndex": this._sequenceSelects[envelopeIndex].value, "envelopeIndex": envelopeIndex }), "onclick") }, "edit");
+        const SequenceWrapper = HTML.div({ class: "editor-controls selectContainer", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, HTML.span({ style: "font-size: smaller; margin-right: 10px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("sequenceEnvelope"), "onclick") }, "sequence "), sequenceSelect);
         const SequenceRow = HTML.div({ class: "editor-controls", style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, SequenceWrapper, editSequenceButton);
         const sequenceView = new SequenceEditor(this._doc, instrument.envelopes[envelopeIndex].waveform, false, 1);
         const extraSequenceSettingsGroup = HTML.div({ class: "editor-controls", id: "extraSequenceSettingsGroup", style: "margin-top: 3px; flex:1; display:flex; flex-direction: column; align-items:center; justify-content:center;" }, HTML.div({ style: "display: flex; flex-direction: row; align-items: center; justify-content: center; height: 60px" }, sequenceView.canvas), SequenceRow);
         extraSequenceSettingsGroup.style.display = "none";
         const perEnvelopeSpeedSlider = new Slider(HTML.input({ oninput: /* @__PURE__ */ __name(() => this.updateSpeedDisplay(envelopeIndex), "oninput"), style: "margin: 0; width: 113px", type: "range", min: 0, max: Config.perEnvelopeSpeedIndices.length - 1, value: _EnvelopeEditor.convertIndexSpeed(instrument.envelopes[envelopeIndex].perEnvelopeSpeed, "index"), step: "1" }), this._doc, (oldSpeed, newSpeed) => new ChangePerEnvelopeSpeed(this._doc, _EnvelopeEditor.convertIndexSpeed(oldSpeed, "speed"), _EnvelopeEditor.convertIndexSpeed(newSpeed, "speed"), envelopeIndex), false);
-        const perEnvelopeSpeedDisplay = HTML.span({ class: "tip", style: `width:58px; flex:1; height:1em; font-size: smaller; margin-left: 10px;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("perEnvelopeSpeed"), "onclick") }, "Spd: x" + prettyNumber(_EnvelopeEditor.convertIndexSpeed(perEnvelopeSpeedSlider.getValueBeforeProspectiveChange(), "speed")));
+        const perEnvelopeSpeedDisplay = HTML.span({ class: "tip", style: `width:58px; flex:1; height:1em; font-size: smaller; margin-left: 10px;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("perEnvelopeSpeed"), "onclick") }, "spd x" + prettyNumber(_EnvelopeEditor.convertIndexSpeed(perEnvelopeSpeedSlider.getValueBeforeProspectiveChange(), "speed ")));
         const perEnvelopeSpeedWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, perEnvelopeSpeedDisplay, perEnvelopeSpeedSlider.container);
         const perEnvelopeSpeedGroup = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, perEnvelopeSpeedWrapper);
         const lowerBoundBox = HTML.input({ class: "arrowsOnHover", value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
@@ -51478,16 +51500,16 @@ You should be redirected to the song at:<br /><br />
         const upperBoundWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, upperBoundBoxWrapper, upperBoundSlider.container);
         const invertBox = HTML.input({ "checked": instrument.envelopes[envelopeIndex].inverse, type: "checkbox", style: "width: 1em; padding: 0.5em;", id: "invertBox" });
         const discreteEnvelopeBox = HTML.input({ "checked": instrument.envelopes[envelopeIndex].discrete, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-        const checkboxWrapper = HTML.div({ style: "margin: 0.1em; align-items:center; justify-content:right;" }, HTML.span({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeInvert"), "onclick") }, "\u2023 Invert: "), invertBox, HTML.span({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("discreteEnvelope"), "onclick") }, "\u2023 discrete"), discreteEnvelopeBox);
+        const checkboxWrapper = HTML.div({ style: "margin: 0.1em; align-items:center; justify-content:right;" }, HTML.span({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeInvert"), "onclick") }, "\u2023 invert "), invertBox, HTML.span({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("discreteEnvelope"), "onclick") }, "\u2023 discrete"), discreteEnvelopeBox);
         const envelopeCopyButton = HTML.button({ style: "margin-left:0px; max-width:86px; width: 86px; height: 26px; padding-left: 22px", class: "copyButton", title: "Copy Envelope" }, [
-          "Copy Env",
+          "copy env",
           // Copy icon:
           SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "26px", height: "26px", viewBox: "-5 -21 26 26" }, [
             SVG.path({ d: "M 0 -15 L 1 -15 L 1 0 L 13 0 L 13 1 L 0 1 L 0 -15 z M 2 -1 L 2 -17 L 10 -17 L 14 -13 L 14 -1 z M 3 -2 L 13 -2 L 13 -12 L 9 -12 L 9 -16 L 3 -16 z", fill: "currentColor" })
           ])
         ]);
         const envelopePasteButton = HTML.button({ style: "margin-left:2px; max-width:89px; width: 89px; height: 26px; padding-left: 22px", class: "pasteButton", title: "Paste Envelope" }, [
-          "Paste Env",
+          "paste env",
           // Paste icon:
           SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "26px", height: "26px", viewBox: "0 0 26 26" }, [
             SVG.path({ d: "M 8 18 L 6 18 L 6 5 L 17 5 L 17 7 M 9 8 L 16 8 L 20 12 L 20 22 L 9 22 z", stroke: "currentColor", fill: "none" }),
@@ -63654,13 +63676,13 @@ You should be redirected to the song at:<br /><br />
       this._fadeInOutRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("fadeInOut"), "onclick") }, "fade"), this._fadeInOutEditor.container);
       // Effects
       //private readonly _effectsSelect: HTMLSelectElement = select(option({ selected: true, disabled: true, hidden: false })); // todo: "hidden" should be true but looks wrong on mac chrome, adds checkmark next to first visible option even though it's not selected. :(
-      this._effectsPromptButton = button31({ style: "width: 100%;", class: "effectsPrompt", type: "button", onclick: /* @__PURE__ */ __name(() => this._openPrompt("effects"), "onclick") }, "Effects");
+      this._effectsPromptButton = button31({ style: "width: 100%;", class: "effectsPrompt", type: "button", onclick: /* @__PURE__ */ __name(() => this._openPrompt("effects"), "onclick") }, "effects");
       // Pan
       this._panMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._panArrows = new EffectArrows();
       this._panKnob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue, newValue) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false]);
+      this._panKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
       this._panDropdown = button31({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(1 /* Pan */), "onclick") }, "\u25BC");
-      this._panKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
       /*private readonly _panSliderRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, div({},
           span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "pan "),
           div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._panSliderInputBox),
@@ -63786,21 +63808,60 @@ You should be redirected to the song at:<br /><br />
       this.echoDelayNum = div31({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
       this._echoMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._echoArrows = new EffectArrows();
-      this._echoSustainKnob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangeEchoSustain(this.doc, oldValue, newValue));
+      this._echoSustainKnob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
       this._echoSustainText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoSustain"), "onclick") }, "mix ");
       this._echoSustainKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoSustainKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
       this._echoSustainRow = div31({ class: "selectRowKnob" }, span10(this._echoSustainText), this._echoSustainKnob.container, this._echoSustainKnobInputBox);
-      this._echoDelayKnob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangeEchoDelay(this.doc, oldValue, newValue), [1, (Config.echoDelayRange - 1) / 8, (Config.echoDelayRange - 1) / 4, (Config.echoDelayRange - 1) / 2.7, (Config.echoDelayRange - 1) / 2, (Config.echoDelayRange - 1) / 1.58, (Config.echoDelayRange - 1) / 1.33, (Config.echoDelayRange - 1) / 1.15, Config.echoDelayRange - 1], [false, false, false, false, false, false, false, false, false]);
+      this._echoDelayKnob = new Knob(
+        0,
+        Config.echoDelayRange / Config.echoDelayStep - 1,
+        1,
+        0,
+        false,
+        this.doc,
+        (oldValue, newValue) => new ChangeEchoDelay(this.doc, oldValue, newValue),
+        [
+          1,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 8,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 4,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 2.7,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 2,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 1.58,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 1.33,
+          (Config.echoDelayRange / Config.echoDelayStep - 1) / 1.15,
+          Config.echoDelayRange / Config.echoDelayStep - 1
+        ],
+        [
+          true,
+          false,
+          false,
+          false,
+          true,
+          false,
+          false,
+          false,
+          true
+        ]
+      );
       this._echoDelayText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoDelay"), "onclick") }, "delay ");
-      this._echoDelayKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoDelayKnobInputBox", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange), value: "0" });
+      this._echoDelayKnobInputBox = input22({
+        class: "arrowsOnHover",
+        style: "width: 4em; font-size: 80%; margin-bottom: 2em",
+        id: "echoDelayKnobInputBox",
+        type: "number",
+        step: "0.01",
+        min: "0",
+        /*max: String(Config.echoDelayRange), */
+        value: "0"
+      });
       this._echoDelayRow = div31({ class: "selectRowKnob" }, div31(
         { style: "display:flex; flex-direction:column; align-items:center;" },
         span10(this._echoDelayText),
         div31(this.echoDelayNum)
       ), this._echoDelayKnob.container, this._echoDelayKnobInputBox);
       this._echoFeedbackText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoFeedback"), "onclick") }, "cycles ");
-      this._echoFeedbackKnob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEchoFeedback(this.doc, oldValue, newValue));
-      this._echoFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.echoFeedbackRange, value: "0" });
+      this._echoFeedbackKnob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEchoFeedback(this.doc, oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
+      this._echoFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Number.MAX_SAFE_INTEGER, value: "0" });
       this._echoFeedbackRow = div31({ class: "selectRowKnob" }, div31({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span10(this._echoFeedbackText)), this._echoFeedbackKnob.container, this._echoFeedbackKnobInputBox);
       this._echoPreContainer = div31({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
       this._echoTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._echoMuteButton, "echo", this._echoArrows.container);
@@ -63905,13 +63966,14 @@ You should be redirected to the song at:<br /><br />
       this._pitchShiftMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._pitchShiftArrows = new EffectArrows();
       //private readonly _pitchShiftSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.pitchShiftRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePitchShift(this.doc, oldValue, newValue), true);
-      this._pitchShiftKnob = new Knob(0, Config.pitchShiftRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangePitchShift(this.doc, oldValue, newValue), [0, 7, 12, 19, 24], [false, true, false, true]);
+      this._pitchShiftKnob = new Knob(0, Config.pitchShiftRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangePitchShift(this.doc, oldValue, newValue), [0, 7, 12, 19, 24], [true, false, true, false, true]);
+      this._pitchShiftKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "-12", max: "12", value: "0" });
       //private readonly _pitchShiftTonicMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "50%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "100%" } })];
       //private readonly _pitchShiftFifthMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 7 / 24) + "%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 19 / 24) + "%" } })];
       //private readonly _pitchShiftMarkerContainer: HTMLDivElement = div({ style: "display: flex; position: relative;" }, this._pitchShiftKnob.container, div({ class: "pitchShiftMarkerContainer" }, this._pitchShiftTonicMarkers, this._pitchShiftFifthMarkers));
       this._pitchShiftText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchShift"), "onclick") }, "transpose");
-      this._pitchShiftRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._pitchShiftText), this._pitchShiftKnob.container);
-      this._pitchShiftPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._pitchShiftRow);
+      this._pitchShiftRow = div31({ style: "margin-top: 0;", class: "selectRowKnob" }, span10(this._pitchShiftText), this._pitchShiftKnob.container, this._pitchShiftKnobInputBox);
+      this._pitchShiftPreContainer = div31({ style: "display: flex; flex-direction: column; align-items: right" }, this._pitchShiftRow);
       this._pitchShiftTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._pitchShiftMuteButton, "pitch shift", this._pitchShiftArrows.container);
       this._pitchShiftContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._pitchShiftTitle), this._pitchShiftPreContainer);
       this._detuneMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
@@ -65125,6 +65187,7 @@ You should be redirected to the song at:<br /><br />
           if (effectsIncludePitchShift(instrument.effects)) {
             this._pitchShiftRow.style.display = "";
             this._pitchShiftContainer.style.display = "";
+            this._pitchShiftKnobInputBox.value = (instrument.pitchShift - 12).toString();
             this._pitchShiftKnob.updateValue(instrument.pitchShift);
             this._pitchShiftKnob.setTitle((instrument.pitchShift - Config.pitchShiftCenter + " semitone(s)").toString());
             this._pitchShiftPreContainer.style.display = this._pitchShiftCollapsed ? "none" : "";
@@ -65382,7 +65445,7 @@ You should be redirected to the song at:<br /><br />
           setSelectedValue(this._vibratoSelect, instrument.vibrato);
           setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
           setSelectedValue(this._chordSelect, instrument.chord);
-          this._panKnobInputBox.value = instrument.pan + "";
+          this._panKnobInputBox.value = instrument.pan - 50 + "";
           this._pwmSliderInputBox.value = instrument.pulseWidth + "";
           this._detuneSliderInputBox.value = instrument.detune - Config.detuneCenter + "";
           this.ringModHzNum.innerHTML = " (" + calculateRingModHertz(instrument.ringModulationHz / (Config.ringModHzRange - 1)) + ")";
@@ -67642,9 +67705,6 @@ You should be redirected to the song at:<br /><br />
       this._trackArea.addEventListener("mousedown", this.refocusStage);
       this._setupEffectDragAndDrop();
       this._renderEffectOrder();
-      this._panKnobInputBox.addEventListener("input", () => {
-        this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100, Math.max(0, Math.round(+this._panKnobInputBox.value)))));
-      });
       this._panTitle.addEventListener("click", () => this.collapseEffect("pan"));
       this._panMuteButton.addEventListener("click", () => {
         event.stopPropagation();
@@ -67738,6 +67798,12 @@ You should be redirected to the song at:<br /><br />
         this.whenUpdated();
       });
       this._pitchShiftTitle.addEventListener("click", () => this.collapseEffect("pitch shift"));
+      this._pitchShiftKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangePitchShift(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pitchShift, Math.round(+this._pitchShiftKnobInputBox.value + 12)));
+      });
+      this._pitchShiftKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
       this._pitchShiftMuteButton.addEventListener("click", () => {
         event.stopPropagation();
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
@@ -67859,24 +67925,34 @@ You should be redirected to the song at:<br /><br />
         this._bitcrusherQuantizationText.classList.toggle("muted", instrument.bitcrusherMuted);
         this.whenUpdated();
       });
-      this._echoSustainKnobInputBox.addEventListener("input", () => {
+      this._echoSustainKnobInputBox.addEventListener("change", () => {
         this.doc.record(new ChangeEchoSustain(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoSustain, Math.min(100, Math.max(0, Math.round(+this._echoSustainKnobInputBox.value)))));
       });
-      this._echoDelayKnobInputBox.addEventListener("input", () => {
+      this._echoSustainKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._echoDelayKnobInputBox.addEventListener("change", () => {
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
         const beats = Number(this._echoDelayKnobInputBox.value);
         if (!Number.isFinite(beats)) return;
-        const newValue = clamp(
-          0,
-          Config.echoDelayRange / Config.echoDelayStep,
+        const newValue = (
+          //clamp(
+          //0,
+          //Config.echoDelayRange / Config.echoDelayStep,
           Math.round(beats / Config.echoDelayStep)
         );
         this.doc.record(
           new ChangeEchoDelay(this.doc, instrument.echoDelay, newValue)
         );
       });
-      this._echoFeedbackKnobInputBox.addEventListener("input", () => {
-        this.doc.record(new ChangeEchoFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoFeedback, Math.min(100, Math.max(0, Math.round(+this._echoFeedbackKnobInputBox.value)))));
+      this._echoDelayKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._echoFeedbackKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangeEchoFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].echoFeedback, Math.round(+this._echoFeedbackKnobInputBox.value)));
+      });
+      this._echoFeedbackKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
       });
       this._echoTitle.addEventListener("click", () => this.collapseEffect("echo"));
       this._echoMuteButton.addEventListener("click", () => {
@@ -68035,7 +68111,7 @@ You should be redirected to the song at:<br /><br />
         this.doc.record(new ChangeVolume(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].volume, Math.min(25, Math.max(-25, Math.round(+this._instrumentVolumeSliderInputBox.value)))));
       });
       this._panKnobInputBox.addEventListener("input", () => {
-        this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100, Math.max(0, Math.round(+this._panKnobInputBox.value)))));
+        this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(50, Math.max(-50, Math.round(+this._panKnobInputBox.value + 50)))));
       });
       this._pwmSliderInputBox.addEventListener("input", () => {
         this.doc.record(new ChangePulseWidth(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pulseWidth, Math.min(Config.pulseWidthRange, Math.max(1, Math.round(+this._pwmSliderInputBox.value)))));
@@ -68592,6 +68668,12 @@ You should be redirected to the song at:<br /><br />
           return this._panKnob;
         case Config.modulators.dictionary["pitch shift"].index:
           return this._pitchShiftKnob;
+        case Config.modulators.dictionary["echo delay"].index:
+          return this._echoDelayKnob;
+        case Config.modulators.dictionary["echo"].index:
+          return this._echoSustainKnob;
+        case Config.modulators.dictionary["echo feedback"].index:
+          return this._echoFeedbackKnob;
         default:
           return null;
       }
@@ -68604,7 +68686,7 @@ You should be redirected to the song at:<br /><br />
       if (this._currentPromptName == promptName) return;
       this._currentPromptName = promptName;
       if (this.prompt) {
-        if (this._wasPlaying && !(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomScalePrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt)) {
+        if (this._wasPlaying && !(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomScalePrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt)) {
           this.doc.performance.play();
         }
         this._wasPlaying = false;
@@ -68727,7 +68809,7 @@ You should be redirected to the song at:<br /><br />
             break;
         }
         if (this.prompt) {
-          if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt)) {
+          if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt)) {
             this._wasPlaying = this.doc.synth.playing;
             this.doc.performance.pause();
           }

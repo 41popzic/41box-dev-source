@@ -19,9 +19,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
 SOFTWARE.
 */
-//who up 41ing their box yooo -popzic
-// shut up popzic - popzic
-//whar :< -popzic
+
 export interface Dictionary<T> {
     [K: string]: T;
 }
@@ -1310,8 +1308,6 @@ export class Config {
         //for modbox; voices = riffapp, spread = intervals, offset = offsets, expression = volume, and sign = signs
     ]);
     
-    public static readonly customUnisonIndex: number = 63; // not used
-
     public static readonly effectNames: ReadonlyArray<string> = ["reverb", "chorus", "panning", "distortion", "bitcrusher", "note filter", "echo", "pitch shift", "detune", "vibrato", "transition type", "chord type", "note range", "ring mod", "granular", "flanger", "phaser"];
     public static readonly effectOrder: ReadonlyArray<EffectType> = [EffectType.panning, EffectType.transition, EffectType.chord,EffectType.pitchShift, EffectType.detune, EffectType.vibrato, EffectType.noteFilter, EffectType.granular, EffectType.distortion, EffectType.bitcrusher, EffectType.chorus, EffectType.echo, EffectType.reverb, EffectType.ringModulation, EffectType.noteRange, EffectType.phaser, EffectType.flanger, ];
     // ^ Not to be confused with instrument.effectOrder, which is the visual/synth property.
@@ -2042,7 +2038,7 @@ export class Config {
             promptName: "Phaser Feedback", promptDesc: [ "This setting controls the phaser feedback of your insturment, just like the phaser feedback slider.", "At $LO, your instrument will have no phaser feedback. At $HI, it will be at maximum.", "[OVERWRITING] [$LO - $HI]"], maxIndex: 0, },     
         { name: "phaser stages", pianoName: "Phaser Stages", maxRawVol: Config.phaserMaxStages, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: EffectType.phaser,
             promptName: "Phaser Stages", promptDesc: [ "This setting controls the number of phaser stages in your insturment, just like the phaser stages slider.", "At $LO, your instrument will have no phaser stages. At $HI, it will be at maximum.", "[OVERWRITING] [$LO - $HI]"], maxIndex: 0, },                       
-        { name: "echo feedback", pianoName: "Echo Feedback", maxRawVol: Config.echoDelayRange, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: EffectType.echo, maxIndex: 0,
+        { name: "echo feedback", pianoName: "Echo Feedback", maxRawVol: Config.echoFeedbackRange, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: EffectType.echo, maxIndex: 0,
             promptName: "Instrument Echo Feedback", promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo delay, and this increases up to 2 beats of delay at $HI.", "[OVERWRITING] [$LO - $HI] [~beats ÷12]" ]}, 
         
     ]);
@@ -2440,7 +2436,7 @@ export function effectsIncludePhaser(effects: number): boolean {
 export function effectsIncludeFlanger(effects: number): boolean {
     return (effects & (1 << EffectType.flanger)) != 0;
 }
-export function effectsIncludeEffect(effects: number, effect: EffectType): boolean {
+export function effectsIncludeEffect(effects: number, effect: EffectType): boolean { // Used in EffectsPrompt.ts
     return (effects & (1 << effect)) != 0;
 }
 export function calculateRingModHertz(sliderHz: number, sliderHzOffset: number = 0): number {

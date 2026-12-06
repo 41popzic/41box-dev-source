@@ -1125,8 +1125,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     instrument.effects |= 1 << EffectType.distortion;
                     instrument.distortion = selectCurvedDistribution(1, Config.distortionRange - 1, Config.distortionRange - 1, 2);
                     if (selectiveRandom.envelopes && Math.random() < 0.3) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1161,8 +1161,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     applyFilterPoints(instrument.noteFilter, [
                         new PotentialFilterPoint(1.0, FilterType.lowPass, midFreq, maxFreq, 8000.0, -1),
                     ]);
-                    let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                    let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                    let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                    let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                     if (envelopeLowerBound >= envelopeUpperBound) {
                         envelopeLowerBound = 0;
                         envelopeUpperBound = 1;
@@ -1187,8 +1187,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     instrument.effects |= 1 << EffectType.bitcrusher;
                     instrument.bitcrusherFreq = selectCurvedDistribution(0, Config.bitcrusherFreqRange - 1, 0, 2);
                     instrument.bitcrusherQuantization = selectCurvedDistribution(0, Config.bitcrusherQuantizationRange - 1, Config.bitcrusherQuantizationRange >> 1, 2);
-                    let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                    let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                    let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                    let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                     if (envelopeLowerBound >= envelopeUpperBound) {
                         envelopeLowerBound = 0;
                         envelopeUpperBound = 1;
@@ -1237,8 +1237,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     instrument.effects |= 1 << EffectType.chorus;
                     instrument.chorus = selectCurvedDistribution(1, Config.chorusRange - 1, Config.chorusRange - 1, 1);
                     if (selectiveRandom.envelopes && Math.random() < 0.1) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1268,8 +1268,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     if (instrument.echoSustain != 0 || instrument.echoDelay != 0) {
                         instrument.effects |= 1 << EffectType.echo;
                         if (selectiveRandom.envelopes && Math.random() < 0.04) {
-                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                             if (envelopeLowerBound >= envelopeUpperBound) {
                                 envelopeLowerBound = 0;
                                 envelopeUpperBound = 1;
@@ -1298,8 +1298,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                         instrument.ringModWaveformIndex = 0;
 
                         if (selectiveRandom.envelopes && Math.random() < 0.1) {
-                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                             if (envelopeLowerBound >= envelopeUpperBound) {
                                 envelopeLowerBound = 0;
                                 envelopeUpperBound = 1;
@@ -1323,8 +1323,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                         }
 
                         if (selectiveRandom.envelopes && Math.random() < 0.3) {
-                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                             if (envelopeLowerBound >= envelopeUpperBound) {
                                 envelopeLowerBound = 0;
                                 envelopeUpperBound = 1;
@@ -1380,8 +1380,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     instrument.effects |= 1 << EffectType.phaser;
                     instrument.phaserMix = selectCurvedDistribution(1, Config.phaserMixRange - 1, 1, 1);
                     if (selectiveRandom.envelopes && Math.random() < 0.03) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1435,8 +1435,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     }
 
                     if (selectiveRandom.envelopes && Math.random() < 0.3) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1460,8 +1460,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                 }
             
                     if (selectiveRandom.envelopes && Math.random() < 0.3) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1484,8 +1484,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                             selectWeightedRandom([{ item: LFOEnvelopeTypes.sine, weight: 8 }, { item: LFOEnvelopeTypes.triangle, weight: 3 }, { item: LFOEnvelopeTypes.square, weight: 1 }]));
 
                         if (selectiveRandom.envelopes && Math.random() < 0.05) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;
@@ -1510,8 +1510,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                 }
             }
             if (selectiveRandom.envelopes && Math.random() < 0.2) {
-                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                 if (envelopeLowerBound >= envelopeUpperBound) {
                     envelopeLowerBound = 0;
                     envelopeUpperBound = 1;
@@ -1699,8 +1699,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                         instrument.operators[i].frequency = selectCurvedDistribution(3, Config.operatorFrequencies.length - 1, 0, 3);
                         instrument.operators[i].amplitude = (Math.pow(Math.random(), 2) * Config.operatorAmplitudeMax) | 0;
                         if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.4) {
-                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                             if (envelopeLowerBound >= envelopeUpperBound) {
                                 envelopeLowerBound = 0;
                                 envelopeUpperBound = 1;
@@ -1721,8 +1721,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                                 selectWeightedRandom([{ item: LFOEnvelopeTypes.sine, weight: 8 }, { item: LFOEnvelopeTypes.triangle, weight: 4 }, { item: LFOEnvelopeTypes.sawtooth, weight: 2 }, { item: LFOEnvelopeTypes.square, weight: 1 }]));
                         }
                         if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.15) {
-                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                            let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                            let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                             if (envelopeLowerBound >= envelopeUpperBound) {
                                 envelopeLowerBound = 0;
                                 envelopeUpperBound = 1;
@@ -1769,8 +1769,8 @@ export class ChangeRandomGeneratedInstrument extends Change {
                     }
                     instrument.feedbackAmplitude = (Math.pow(Math.random(), 3) * Config.operatorAmplitudeMax) | 0;
                     if (selectiveRandom.envelopes && instrument.envelopeCount < Config.maxEnvelopeCount && Math.random() < 0.4) {
-                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
-                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 10;
+                        let envelopeLowerBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
+                        let envelopeUpperBound = selectCurvedDistribution(0, 20, 8, 5) / 100;
                         if (envelopeLowerBound >= envelopeUpperBound) {
                             envelopeLowerBound = 0;
                             envelopeUpperBound = 1;

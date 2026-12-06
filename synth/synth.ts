@@ -319,6 +319,28 @@ const enum SongTagCode {
 const base64IntToCharCode: ReadonlyArray<number> = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 45, 95];
 const base64CharCodeToInt: ReadonlyArray<number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 62, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 0, 0, 0, 0, 63, 0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 0, 0, 0, 0, 0]; // 62 could be represented by either "-" or "." for historical reasons. New songs should use "-".
 
+function writeVLQ(buffer: number[], value: number, scale: number = 1): void {
+    value = Math.max(0, Math.floor(value) * scale); // Just in case there are some decimal values.
+    while (value >= 0x20) {
+        buffer.push(base64IntToCharCode[(value & 0x1f) | 0x20]);
+        value = Math.floor(value / 32);
+    }
+    buffer.push(base64IntToCharCode[value & 0x1f]);
+}
+
+function readVLQ(str: string, cursor: number): { value: number, cursor: number } {
+    let value: number = 0;
+    let multiplier: number = 1;
+    let chunk: number = 0;
+    do {
+        if (cursor >= str.length) break; // This prevents an infinite loop on cut off urls.
+        chunk = base64CharCodeToInt[str.charCodeAt(cursor++)] ?? 0;
+        value += (chunk & 0x1f) * multiplier;
+        multiplier *= 32;
+    } while ((chunk & 0x20) !== 0);
+    return { value, cursor };
+}
+
 class BitFieldReader {
     private _bits: number[] = [];
     private _readIndex: number = 0;
@@ -4248,12 +4270,9 @@ export class Song {
                     buffer.push(base64IntToCharCode[instrument.chorusMuted ? 1 : 0]);
                 }
                 if (effectsIncludeEcho(instrument.effects)) {
-                    buffer.push(
-                            base64IntToCharCode[instrument.echoSustain >> 6],
-                            base64IntToCharCode[instrument.echoSustain & 0x3f],
-                            base64IntToCharCode[instrument.echoDelay >> 6],
-                            base64IntToCharCode[instrument.echoDelay & 0x3F]);
-                    buffer.push(base64IntToCharCode[instrument.echoFeedback]);
+                    writeVLQ(buffer, instrument.echoSustain);
+                    writeVLQ(buffer, instrument.echoDelay);
+                    writeVLQ(buffer, instrument.echoFeedback);
                     buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
                 }
                 if (effectsIncludeFlanger(instrument.effects)) {
@@ -6135,17 +6154,25 @@ export class Song {
                         if (!from41Box || (from41Box && beforeFour)) { // (!from41Box || beforeFour)
                             instrument.echoSustain = clamp(0, 8, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 12.5;
                         } else {
-                            instrument.echoSustain = clamp(0, Config.echoSustainRange, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            const sustain = readVLQ(compressed, charIndex);
+                            instrument.echoSustain = sustain.value;
+                            charIndex = sustain.cursor;
                         }
                         if (!from41Box || (from41Box && beforeFour)) {
-                            const legacyDelayTicks = (clamp(0, 23, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) + 1) * 8 - 1;
-                            const delayBeats = legacyDelayTicks / 120;
-                            instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, Math.round(delayBeats / Config.echoDelayStep));
+                            const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 10 + 10;
+                            const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
+                            instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep);
                         } else {
-                            instrument.echoDelay = clamp(0, Config.echoDelayRange / Config.echoDelayStep, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            const delay = readVLQ(compressed, charIndex);
+                            instrument.echoDelay = delay.value;
+                            charIndex = delay.cursor;
                         }
-                        if (from41Box && !beforeFour) instrument.echoFeedback = clamp(0, Config.echoFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if (from41Box && !beforeFour) instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        if (from41Box && !beforeFour) {
+                           const feedback = readVLQ(compressed, charIndex);
+                            instrument.echoFeedback = feedback.value;
+                            charIndex = feedback.cursor;
+                            instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
                     }
                     if (effectsIncludeFlanger(instrument.effects)) {
                         instrument.flangerDelay = clamp(0, Config.flangerDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
@@ -10217,7 +10244,7 @@ class InstrumentState {
             this.echoShelfB0 = Synth.tempFilterStartCoefficients.b[0];
             this.echoShelfB1 = Synth.tempFilterStartCoefficients.b[1];
             
-            const echoCycles = instrument.echoFeedback;
+            const echoCycles = instrument.echoFeedback != 0 ? instrument.echoFeedback : NaN; // I shouldn't use NaN here but why not. If it works it works
             this.echoFeedback = echoCycles <= 0 ? 0 : Math.pow(0.01, 1 / echoCycles);
             this.echoMuted = instrument.echoMuted;
         }
