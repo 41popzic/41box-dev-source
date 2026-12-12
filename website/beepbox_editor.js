@@ -619,7 +619,11 @@ var beepbox = (() => {
     }
     static {
       // Gets stuck on the increment below the max
-      this.echoDelayStepTicks = 5;
+      this.oldEchoDelayStepTicks = 40;
+    }
+    static {
+      // Old but still used in synth.ts.
+      this.oldEchoDelayRange = 24;
     }
     static {
       // Old
@@ -671,29 +675,23 @@ var beepbox = (() => {
     }
     static {
       // The delay between dry and wet
-      this.reverbDelayStepTicks = _Config.echoDelayStepTicks;
+      this.reverbDelayStepTicks = _Config.oldEchoDelayStepTicks;
     }
     static {
       // Todo: Make reverb delay beat-based too.
-      this.flangerDelayRange = 24;
+      this.flangerDelayRange = 1e3;
     }
     static {
-      this.flangerDepthRange = 32;
+      this.flangerFeedbackRange = 100;
     }
     static {
-      this.flangerRateRange = 57;
+      this.flangerMixRange = 100;
     }
     static {
-      this.flangerFeedbackRange = 32;
+      this.phaserMixRange = 100 + 1;
     }
     static {
-      this.flangerMixRange = 51;
-    }
-    static {
-      this.phaserMixRange = 32;
-    }
-    static {
-      this.phaserFeedbackRange = 32;
+      this.phaserFeedbackRange = 100 + 1;
     }
     static {
       this.phaserFreqRange = 32;
@@ -2443,16 +2441,9 @@ var beepbox = (() => {
         { name: "phaserMix", computeIndex: 58 /* phaserMix */, displayName: "phaser", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
         { name: "phaserFeedback", computeIndex: 59 /* phaserFeedback */, displayName: "phaser feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
         { name: "phaserStages", computeIndex: 60 /* phaserStages */, displayName: "phaser stages", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
-        { name: "echoFeedback", computeIndex: 61 /* echoFeedback */, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 6 /* echo */, compatibleInstruments: null }
-        // Controlling filter gain is less obvious and intuitive than controlling filter freq, so to avoid confusion I've disabled it for now...
-        //{name: "noteFilterGain",         computeIndex:       EnvelopeComputeIndex.noteFilterGain0,        displayName: "n. filter # vol",  /*perNote:  true,*/ interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: EffectType.noteFilter, compatibleInstruments: null},
-        /*
-        {name: "eqFilterAllFreqs",       computeIndex: InstrumentAutomationIndex.eqFilterAllFreqs,       displayName: "eq filter freqs",  perNote: false, interleave: false, isFilter:  true, range: null,                               maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "eqFilterFreq",           computeIndex: InstrumentAutomationIndex.eqFilterFreq0,          displayName: "eq filter # freq", perNote: false, interleave:  true, isFilter:  true, range: Config.filterFreqRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "eqFilterGain",           computeIndex: InstrumentAutomationIndex.eqFilterGain0,          displayName: "eq filter # vol",  perNote: false, interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "mixVolume",              computeIndex: InstrumentAutomationIndex.mixVolume,              displayName: "mix volume",       perNote: false, interleave: false, isFilter: false, range: Config.volumeRange,                 maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "envelope#",              computeIndex: null,                                             displayName: "envelope",         perNote: false, interleave: false, isFilter: false, range: Config.defaultAutomationRange,      maxCount: Config.maxEnvelopeCount, effect: null, compatibleInstruments: null}, // maxCount special case for envelopes to be allowed to target earlier ones.
-        */
+        { name: "echoFeedback", computeIndex: 61 /* echoFeedback */, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 6 /* echo */, compatibleInstruments: null },
+        { name: "flangerDelay", computeIndex: 62 /* flangerDelay */, displayName: "flanger delay", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 15 /* flanger */, compatibleInstruments: null }
+        // Note filter things here deleted until further notice. -41popzic
       ]);
     }
     static {
@@ -3266,7 +3257,19 @@ var beepbox = (() => {
           associatedEffect: 6 /* echo */,
           maxIndex: 0,
           promptName: "Instrument Echo Feedback",
-          promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo delay, and this increases up to 2 beats of delay at $HI.", "[OVERWRITING] [$LO - $HI] [~beats \xF712]"]
+          promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo feedback, and this increases up to the maximum feedback at $HI.", "[OVERWRITING] [$LO - $HI]"]
+        },
+        {
+          name: "flanger delay",
+          pianoName: "Flanger Delay",
+          maxRawVol: _Config.flangerDelayRange - 1,
+          newNoteVol: Math.ceil((_Config.flangerDelayRange - 1) / 2),
+          forSong: false,
+          convertRealFactor: 0,
+          associatedEffect: 15 /* flanger */,
+          maxIndex: 0,
+          promptName: "Flanger Delay",
+          promptDesc: ["This setting controls the flanger delay of your instrument, just like the flanger delay slider.", "At $LO, the delay will be low. At $HI, the delay will be high.", "[OVERWRITING] [$LO - $HI]"]
         }
       ]);
     }
@@ -3476,122 +3479,6 @@ var beepbox = (() => {
     return combinedAmplitude;
   }
   __name(drawNoiseSpectrum, "drawNoiseSpectrum");
-  var flangerRateValues = [
-    0,
-    // 1
-    78125e-7,
-    // 2
-    0.015625,
-    // 3
-    0.03125,
-    // 4
-    0.046875,
-    // 5
-    0.0625,
-    // 6
-    0.09375,
-    // 7
-    0.125,
-    // 8
-    0.1667,
-    // 9
-    0.2,
-    // 10
-    0.25,
-    // 11
-    0.33,
-    // 12
-    0.4,
-    // 13
-    0.5,
-    // 14
-    0.66,
-    // 15
-    0.75,
-    // 16
-    0.8,
-    // 17
-    0.9,
-    // 18
-    1,
-    // 19
-    1.1,
-    // 20
-    1.2,
-    // 21
-    1.3,
-    // 22
-    1.4,
-    // 23
-    1.5,
-    // 24
-    1.6,
-    // 25
-    1.7,
-    // 26
-    1.8,
-    // 27
-    1.9,
-    // 28
-    2,
-    // 29
-    2.1,
-    // 30
-    2.2,
-    // 31
-    2.3,
-    // 32
-    2.4,
-    // 33
-    2.5,
-    // 34
-    2.6,
-    // 35
-    2.7,
-    // 36
-    2.8,
-    // 37
-    2.9,
-    // 38
-    3,
-    // 39
-    3.1,
-    // 40
-    3.2,
-    // 41
-    3.3,
-    // 42
-    3.4,
-    // 43
-    3.5,
-    // 44
-    3.6,
-    // 45
-    3.7,
-    // 46
-    3.8,
-    // 47
-    3.9,
-    // 48
-    4,
-    // 49
-    4.15,
-    // 50
-    4.3,
-    // 51
-    4.5,
-    // 52
-    4.8,
-    // 53
-    5,
-    // 54
-    5.5,
-    // 55
-    6,
-    // 56
-    8
-    // 57
-  ];
   function getArpeggioPitchIndex(pitchCount, useFastTwoNoteArp, arpeggio) {
     let arpeggioPattern = Config.arpeggioPatterns[pitchCount - 1];
     if (arpeggioPattern != null) {
@@ -19607,8 +19494,8 @@ li.select2-results__option[role=group] > strong:hover {
   var PRIME32_4 = 668265263;
   var PRIME32_5 = 374761393;
   var encoder;
-  function xxHash32(input23, seed = 0) {
-    const buffer = typeof input23 === "string" ? (encoder ??= new TextEncoder()).encode(input23) : input23;
+  function xxHash32(input24, seed = 0) {
+    const buffer = typeof input24 === "string" ? (encoder ??= new TextEncoder()).encode(input24) : input24;
     const b = buffer;
     let acc = seed + PRIME32_5 & 4294967295;
     let offset = 0;
@@ -21104,8 +20991,6 @@ li.select2-results__option[role=group] > strong:hover {
       this.phaserStages = 2;
       this.phaserMuted = false;
       this.flangerDelay = 0;
-      this.flangerDepth = 0;
-      this.flangerRate = 0;
       this.flangerFeedback = 0;
       this.flangerMix = 0;
       this.flangerMuted = false;
@@ -21243,8 +21128,6 @@ li.select2-results__option[role=group] > strong:hover {
       this.phaserMix = Config.phaserMixRange - 1;
       this.phaserMuted = false;
       this.flangerDelay = 8;
-      this.flangerDepth = 12;
-      this.flangerRate = 3;
       this.flangerFeedback = 13;
       this.flangerMix = 26;
       this.flangerMuted = false;
@@ -21616,14 +21499,12 @@ li.select2-results__option[role=group] > strong:hover {
       }
       if (effectsIncludeEcho(this.effects)) {
         instrumentObject["echoSustain"] = Math.round(100 * this.echoSustain / (Config.echoSustainRange - 1));
-        instrumentObject["echoDelayBeats"] = Math.round(1e3 * (this.echoDelay + 1) * Config.echoDelayStepTicks / (Config.ticksPerPart * Config.partsPerBeat)) / 1e3;
+        instrumentObject["echoDelayBeats"] = this.echoDelay;
         instrumentObject["echoFeedback"] = Math.round(100 * this.echoFeedback / (Config.echoFeedbackRange - 1));
         instrumentObject["echoMuted"] = this.echoMuted;
       }
       if (effectsIncludeFlanger(this.effects)) {
         instrumentObject["flangerDelay"] = this.flangerDelay;
-        instrumentObject["flangerDepth"] = this.flangerDepth;
-        instrumentObject["flangerRate"] = this.flangerRate;
         instrumentObject["flangerFeedback"] = this.flangerFeedback;
         instrumentObject["flangerMix"] = Math.round(100 * this.flangerMix / (Config.flangerMixRange - 1));
         instrumentObject["flangerMuted"] = this.flangerMuted;
@@ -22052,7 +21933,11 @@ li.select2-results__option[role=group] > strong:hover {
         this.echoSustain = clamp(0, Config.echoSustainRange, Math.round((Config.echoSustainRange - 1) * (instrumentObject["echoSustain"] | 0) / 100));
       }
       if (instrumentObject["echoDelayBeats"] != void 0) {
-        this.echoDelay = clamp(0, Config.echoDelayRange, Math.round(+instrumentObject["echoDelayBeats"] * (Config.ticksPerPart * Config.partsPerBeat) / Config.echoDelayStepTicks - 1));
+        if (format !== "41box") {
+          this.echoDelay = instrumentObject["echoDelayBeats"] * 100;
+        } else {
+          this.echoDelay = instrumentObject["echoDelayBeats"];
+        }
       }
       if (instrumentObject["echoMuted"] != void 0) {
         this.echoMuted = instrumentObject["echoMuted"];
@@ -22062,12 +21947,6 @@ li.select2-results__option[role=group] > strong:hover {
       }
       if (instrumentObject["flangerDelay"] != void 0) {
         this.flangerDelay = clamp(0, Config.flangerDelayRange, instrumentObject["flangerDelay"] | 0);
-      }
-      if (instrumentObject["flangerDepth"] != void 0) {
-        this.flangerDepth = clamp(0, Config.flangerDepthRange, instrumentObject["flangerDepth"] | 0);
-      }
-      if (instrumentObject["flangerRate"] != void 0) {
-        this.flangerRate = clamp(0, Config.flangerRateRange, instrumentObject["flangerRate"] | 0);
       }
       if (instrumentObject["flangerFeedback"] != void 0) {
         this.flangerFeedback = clamp(0, Config.flangerFeedbackRange, instrumentObject["flangerFeedback"] | 0);
@@ -22695,6 +22574,7 @@ li.select2-results__option[role=group] > strong:hover {
           if (!Config.modulators[currentIndex].forSong && instrument.modInstruments[modCount] < this.channels[instrument.modChannels[modCount]].instruments.length) {
             let chorusIndex = Config.modulators.dictionary["chorus"].index;
             let flangerMixIndex = Config.modulators.dictionary["flanger mix"].index;
+            let flangerDelayIndex = Config.modulators.dictionary["flanger delay"].index;
             let reverbMixIndex = Config.modulators.dictionary["reverb"].index;
             let panningIndex = Config.modulators.dictionary["pan"].index;
             let panDelayIndex = Config.modulators.dictionary["pan delay"].index;
@@ -22721,87 +22601,91 @@ li.select2-results__option[role=group] > strong:hover {
             let perEnvLowerIndex = Config.modulators.dictionary["individual envelope lower bound"].index;
             let perEnvUpperIndex = Config.modulators.dictionary["individual envelope upper bound"].index;
             let instrumentIndex = instrument.modInstruments[modCount];
+            let mod2 = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex];
             switch (currentIndex) {
               case chorusIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].chorus - Config.modulators[chorusIndex].convertRealFactor;
+                vol = mod2.chorus - Config.modulators[chorusIndex].convertRealFactor;
                 break;
               case reverbMixIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].reverb - Config.modulators[reverbMixIndex].convertRealFactor;
+                vol = mod2.reverb - Config.modulators[reverbMixIndex].convertRealFactor;
                 break;
               case panningIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pan - Config.modulators[panningIndex].convertRealFactor;
+                vol = mod2.pan - Config.modulators[panningIndex].convertRealFactor;
                 break;
               case panDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].panDelay - Config.modulators[panDelayIndex].convertRealFactor;
+                vol = mod2.panDelay - Config.modulators[panDelayIndex].convertRealFactor;
                 break;
               case distortionIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].distortion - Config.modulators[distortionIndex].convertRealFactor;
+                vol = mod2.distortion - Config.modulators[distortionIndex].convertRealFactor;
                 break;
               case detuneIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].detune;
+                vol = mod2.detune;
                 break;
               case vibratoDepthIndex:
-                vol = Math.round(this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
+                vol = Math.round(mod2.vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
                 break;
               case vibratoSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
+                vol = mod2.vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
                 break;
               case vibratoDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
+                vol = mod2.vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
                 break;
               case arpSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
+                vol = mod2.arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
                 break;
               case bitCrushIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
+                vol = mod2.bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
                 break;
               case freqCrushIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
+                vol = mod2.bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
                 break;
               case echoIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoSustain - Config.modulators[echoIndex].convertRealFactor;
-                break;
-              case flangerMixIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                vol = mod2.echoSustain - Config.modulators[echoIndex].convertRealFactor;
                 break;
               case echoDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
+                vol = mod2.echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
                 break;
               case echoFeedbackIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                vol = mod2.echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                break;
+              case flangerMixIndex:
+                vol = mod2.flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                break;
+              case flangerDelayIndex:
+                vol = mod2.flangerDelay - Config.modulators[flangerDelayIndex].convertRealFactor;
                 break;
               case pitchShiftIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pitchShift;
+                vol = mod2.pitchShift;
                 break;
               case ringModIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulation - Config.modulators[ringModIndex].convertRealFactor;
+                vol = mod2.ringModulation - Config.modulators[ringModIndex].convertRealFactor;
                 break;
               case ringModHertzIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
+                vol = mod2.ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
                 break;
               case granularIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].granular - Config.modulators[granularIndex].convertRealFactor;
+                vol = mod2.granular - Config.modulators[granularIndex].convertRealFactor;
                 break;
               case grainAmountIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
+                vol = mod2.grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
                 break;
               case grainSizeIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
+                vol = mod2.grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
                 break;
               case grainRangeIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
+                vol = mod2.grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
                 break;
               case envSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
+                vol = mod2.envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
                 break;
               case perEnvSpeedIndex:
-                vol = Config.perEnvelopeSpeedToIndices[this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
+                vol = Config.perEnvelopeSpeedToIndices[mod2.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
                 break;
               case perEnvLowerIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
+                vol = mod2.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
                 break;
               case perEnvUpperIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
+                vol = mod2.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
                 break;
             }
           }
@@ -23237,11 +23121,9 @@ li.select2-results__option[role=group] > strong:hover {
             buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
           }
           if (effectsIncludeFlanger(instrument.effects)) {
-            buffer.push(base64IntToCharCode[instrument.flangerDelay]);
-            buffer.push(base64IntToCharCode[instrument.flangerDepth]);
-            buffer.push(base64IntToCharCode[instrument.flangerRate]);
-            buffer.push(base64IntToCharCode[instrument.flangerFeedback]);
-            buffer.push(base64IntToCharCode[instrument.flangerMix]);
+            writeVLQ(buffer, instrument.flangerMix);
+            writeVLQ(buffer, instrument.flangerDelay);
+            writeVLQ(buffer, instrument.flangerFeedback);
             buffer.push(base64IntToCharCode[instrument.flangerMuted ? 1 : 0]);
           }
           if (effectsIncludeReverb(instrument.effects)) {
@@ -23273,9 +23155,9 @@ li.select2-results__option[role=group] > strong:hover {
           }
           if (effectsIncludePhaser(instrument.effects)) {
             buffer.push(base64IntToCharCode[instrument.phaserFreq]);
-            buffer.push(base64IntToCharCode[instrument.phaserFeedback]);
+            writeVLQ(buffer, instrument.phaserFeedback);
             buffer.push(base64IntToCharCode[instrument.phaserStages]);
-            buffer.push(base64IntToCharCode[instrument.phaserMix]);
+            writeVLQ(buffer, instrument.phaserMix);
             buffer.push(base64IntToCharCode[instrument.phaserMuted ? 1 : 0]);
           }
           for (const effect of instrument.effectOrder) {
@@ -24892,12 +24774,18 @@ li.select2-results__option[role=group] > strong:hover {
                 }
               }
               if (effectsIncludeFlanger(instrument.effects)) {
-                instrument.flangerDelay = clamp(0, Config.flangerDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerDepth = clamp(0, Config.flangerDepthRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerRate = clamp(0, Config.flangerRateRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerFeedback = clamp(0, Config.flangerFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerMix = clamp(0, Config.flangerMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                if (from41Box && !beforeFour) instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                if (from41Box && !beforeFour) {
+                  const mix = readVLQ(compressed, charIndex);
+                  instrument.flangerMix = mix.value;
+                  charIndex = mix.cursor;
+                  const delay = readVLQ(compressed, charIndex);
+                  instrument.flangerDelay = delay.value;
+                  charIndex = delay.cursor;
+                  const feedback = readVLQ(compressed, charIndex);
+                  instrument.flangerFeedback = feedback.value;
+                  charIndex = feedback.cursor;
+                  instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                }
               }
               if (effectsIncludeReverb(instrument.effects)) {
                 if (fromBeepBox) {
@@ -24935,9 +24823,13 @@ li.select2-results__option[role=group] > strong:hover {
               }
               if (effectsIncludePhaser(instrument.effects) && !beforeFour) {
                 instrument.phaserFreq = clamp(0, Config.phaserFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.phaserFeedback = clamp(0, Config.phaserFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                const feedback = readVLQ(compressed, charIndex);
+                instrument.phaserFeedback = feedback.value;
+                charIndex = feedback.cursor;
                 instrument.phaserStages = clamp(0, Config.phaserMaxStages + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.phaserMix = clamp(0, Config.phaserMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                const mix = readVLQ(compressed, charIndex);
+                instrument.phaserMix = mix.value;
+                charIndex = mix.cursor;
                 if (from41Box && !beforeFour) instrument.phaserMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
               }
               if (from41Box && !beforeFour) {
@@ -26932,7 +26824,7 @@ li.select2-results__option[role=group] > strong:hover {
       this._modifiedEnvelopeIndices = [];
       this._modifiedEnvelopeCount = 0;
       this.lowpassCutoffDecayVolumeCompensation = 1;
-      const length = 62 /* length */;
+      const length = 63 /* length */;
       for (let i = 0; i < length; i++) {
         this.envelopeStarts[i] = 1;
         this.envelopeEnds[i] = 1;
@@ -27812,11 +27704,9 @@ li.select2-results__option[role=group] > strong:hover {
       this.flangerDelayLineL = null;
       this.flangerDelayLineR = null;
       this.flangerDelayPos = 0;
-      this.flangerPhase = 0;
-      this.flangerDepth = 4e-3;
-      this.flangerDelay = 1e-3;
-      this.flangerRate = 0.25;
-      this.flangerFeedback = 1;
+      this.flangerDelay = 0;
+      this.flangerDelayDelta = 0;
+      this.flangerFeedback = 0;
       this.flangerMix = 0;
       this.flangerMixDelta = 0;
       this.flangerMuted = false;
@@ -27922,7 +27812,7 @@ li.select2-results__option[role=group] > strong:hover {
     }
     allocateEchoBuffers(samplesPerTick, echoDelay) {
       const safeEchoDelaySteps = Math.max(Config.echoDelayRange >> 1, echoDelay + 1);
-      const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.echoDelayStepTicks * samplesPerTick);
+      const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.oldEchoDelayStepTicks * samplesPerTick);
       const safeEchoDelayBufferSize = baseEchoDelayBufferSize * 2;
       if (this.echoDelayLineL == null || this.echoDelayLineR == null) {
         this.echoDelayLineL = new Float32Array(safeEchoDelayBufferSize);
@@ -27995,7 +27885,6 @@ li.select2-results__option[role=group] > strong:hover {
       if (this.phaserSamplesR != null) for (let i = 0; i < this.phaserSamplesR.length; i++) this.phaserSamplesR[i] = 0;
       if (this.phaserPrevInputsR != null) for (let i = 0; i < this.phaserPrevInputsR.length; i++) this.phaserPrevInputsR[i] = 0;
       this.flangerDelayPos = 0;
-      this.flangerPhase = 0;
       if (this.flangerDelayLineL != null) {
         for (let i = 0; i < this.flangerDelayLineL.length; i++) {
           this.flangerDelayLineL[i] = 0;
@@ -28354,32 +28243,32 @@ li.select2-results__option[role=group] > strong:hover {
       if (usesFlanger) {
         const flangerMixEnvelopeStart = envelopeStarts[56 /* flangerMix */];
         const flangerMixEnvelopeEnd = envelopeEnds[56 /* flangerMix */];
+        const flangerDelayEnvelopeStart = envelopeStarts[62 /* flangerDelay */];
+        const flangerDelayEnvelopeEnd = envelopeEnds[62 /* flangerDelay */];
         let useFlangerMixStart = instrument.flangerMix;
         let useFlangerMixEnd = instrument.flangerMix;
+        let useFlangerDelayStart = instrument.flangerDelay;
+        let useFlangerDelayEnd = instrument.flangerDelay;
         if (synth.isModActive(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex)) {
-          useFlangerMixStart = synth.getModValue(
-            Config.modulators.dictionary["flanger mix"].index,
-            channelIndex,
-            instrumentIndex,
-            false
-          );
-          useFlangerMixEnd = synth.getModValue(
-            Config.modulators.dictionary["flanger mix"].index,
-            channelIndex,
-            instrumentIndex,
-            true
-          );
+          useFlangerMixStart = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, false);
+          useFlangerMixEnd = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, true);
         }
-        const flangerMixStart = Math.min(
-          1,
-          flangerMixEnvelopeStart * useFlangerMixStart / (Config.flangerMixRange - 1)
-        );
-        const flangerMixEnd = Math.min(
-          1,
-          flangerMixEnvelopeEnd * useFlangerMixEnd / (Config.flangerMixRange - 1)
-        );
+        if (synth.isModActive(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex)) {
+          useFlangerDelayStart = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, false);
+          useFlangerDelayEnd = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, true);
+        }
+        const flangerMixStart = Math.min(1, flangerMixEnvelopeStart * useFlangerMixStart / (Config.flangerMixRange - 1));
+        const flangerMixEnd = Math.min(1, flangerMixEnvelopeEnd * useFlangerMixEnd / (Config.flangerMixRange - 1));
+        const flangerDelayStart = flangerDelayEnvelopeStart * useFlangerDelayStart / (Config.flangerDelayRange - 1);
+        const flangerDelayEnd = flangerDelayEnvelopeEnd * useFlangerDelayEnd / (Config.flangerDelayRange - 1);
         this.flangerMix = flangerMixStart;
         this.flangerMixDelta = (flangerMixEnd - flangerMixStart) / roundedSamplesPerTick;
+        this.flangerDelay = flangerDelayStart * 0.08;
+        this.flangerDelayDelta = (flangerDelayEnd - flangerDelayStart) / roundedSamplesPerTick * 0.08;
+        if (instrument.flangerDelay === 0) {
+          this.flangerMix = 0;
+        }
+        this.flangerMuted = instrument.flangerMuted;
       }
       if (usesRingModulation) {
         let useRingModStart = instrument.ringModulation;
@@ -28531,9 +28420,6 @@ li.select2-results__option[role=group] > strong:hover {
         this.phaserMuted = instrument.phaserMuted;
       }
       if (usesFlanger) {
-        this.flangerDelay = instrument.flangerDelay / (Config.flangerDelayRange - 1) * 0.01;
-        this.flangerDepth = instrument.flangerDepth;
-        this.flangerRate = instrument.flangerRate;
         this.flangerFeedback = instrument.flangerFeedback;
         this.flangerMuted = instrument.flangerMuted;
       }
@@ -32948,75 +32834,56 @@ li.select2-results__option[role=group] > strong:hover {
                     const flangerMask = synth.flangerDelayBufferMask >>> 0;
                     const flangerDelayLineL = instrumentState.flangerDelayLineL;
                     const flangerDelayLineR = instrumentState.flangerDelayLineR;
+
                     instrumentState.flangerDelayLineDirty = true;
 
                     let flangerDelayPos = instrumentState.flangerDelayPos & flangerMask;
-                    let flangerPhase = instrumentState.flangerPhase;
+
                     let flangerMix = +instrumentState.flangerMix;
                     const flangerMixDelta = +instrumentState.flangerMixDelta;
-                    let flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685; // Couldn't find any other way to limit the feedback.
 
-                    const flangerBaseDelay = synth.samplesPerSecond * instrumentState.flangerDelay;
+                    let flangerDelay = +instrumentState.flangerDelay;
+                    const flangerDelayDelta = +instrumentState.flangerDelayDelta;
 
-                    const flangerDepth = synth.samplesPerSecond * (instrumentState.flangerDepth / (Config.flangerDepthRange - 1)) * 0.01;
-                    
-                    const flangerRateIndex = Math.round(instrumentState.flangerRate / (Config.flangerRateRange - 1) * (${flangerRateValues.length} - 1));
-                    const flangerRate = ${JSON.stringify(flangerRateValues)}[flangerRateIndex];
-                    const flangerSamplesPerBeat = synth.getSamplesPerTick() * Config.partsPerBeat * Config.ticksPerPart;
-
-                    const flangerRateHz = flangerRate * synth.samplesPerSecond / flangerSamplesPerBeat;
-
-                    const flangerPhaseIncrement = Math.PI * 2.0 * flangerRateHz / synth.samplesPerSecond;
+                    const flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685;
                 `,
           sampleStage: `
-                    const flangerDelay = flangerBaseDelay + flangerDepth * (0.5 + 0.5 * Math.sin(flangerPhase));
+                    const flangerDelaySamples = synth.samplesPerSecond * flangerDelay;
+                    
+                    const flangerReadPosition = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadFloor = Math.floor(flangerReadPosition);
+                    const flangerReadFraction = flangerReadPosition - flangerReadFloor;
 
-                    const flangerDelaySamples = flangerDelay;
-                    const flangerDelayIndex = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadIndexA = flangerReadFloor & flangerMask;
+                    const flangerReadIndexB = (flangerReadFloor + 1) & flangerMask;
 
-                    const flangerDelayIndexFloor = Math.floor(flangerDelayIndex);
-                    const flangerDelayRatio = flangerDelayIndex - flangerDelayIndexFloor;
+                    const flangerTapL =
+                        flangerDelayLineL[flangerReadIndexA] +
+                        (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerDelayIndexInt = flangerDelayIndexFloor;
+                    const flangerTapR =
+                        flangerDelayLineR[flangerReadIndexA] +
+                        (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerTapLA = flangerDelayLineL[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapLB = flangerDelayLineL[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapRA = flangerDelayLineR[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapRB = flangerDelayLineR[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapL = flangerTapLA + (flangerTapLB - flangerTapLA) * flangerDelayRatio;
-
-                    const flangerTapR = flangerTapRA + (flangerTapRB - flangerTapRA) * flangerDelayRatio;
-
-                    flangerDelayLineL[flangerDelayPos] =
-                        sampleL + flangerTapL * flangerFeedback;
-
-                    flangerDelayLineR[flangerDelayPos] =
-                        sampleR + flangerTapR * flangerFeedback;
+                    flangerDelayLineL[flangerDelayPos] = sampleL + flangerTapL * flangerFeedback;
+                    flangerDelayLineR[flangerDelayPos] = sampleR + flangerTapR * flangerFeedback;
 
                     const dryGain = Math.cos(flangerMix * Math.PI * 0.5);
                     const wetGain = Math.sin(flangerMix * Math.PI * 0.5);
 
                     sampleL = sampleL * dryGain + flangerTapL * wetGain;
                     sampleR = sampleR * dryGain + flangerTapR * wetGain;
-                    
-                    flangerMix += flangerMixDelta;
-                    
-                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;  
 
-                    flangerPhase += flangerPhaseIncrement;
-                    if (flangerPhase >= Math.PI * 2.0) {
-                        flangerPhase -= Math.PI * 2.0;
-                    }
+                    flangerMix += flangerMixDelta;
+                    flangerDelay += flangerDelayDelta;
+
+                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;
                 `,
           saveStage: `
                     Synth.sanitizeDelayLine(flangerDelayLineL, flangerDelayPos, flangerMask);
                     Synth.sanitizeDelayLine(flangerDelayLineR, flangerDelayPos, flangerMask);
+
                     instrumentState.flangerDelayPos = flangerDelayPos;
-                    instrumentState.flangerPhase = flangerPhase;
                 `
         },
         [6 /* echo */]: {
@@ -34336,7 +34203,7 @@ li.select2-results__option[role=group] > strong:hover {
         delayLine[index] = 0;
       }
     }
-    static applyFilters(sample, input1, input23, filterCount, filters) {
+    static applyFilters(sample, input1, input24, filterCount, filters) {
       for (let i = 0; i < filterCount; i++) {
         const filter = filters[i];
         const output1 = filter.output1;
@@ -34346,7 +34213,7 @@ li.select2-results__option[role=group] > strong:hover {
         const b0 = filter.b0;
         const b1 = filter.b1;
         const b2 = filter.b2;
-        sample = b0 * sample + b1 * input1 + b2 * input23 - a1 * output1 - a22 * output2;
+        sample = b0 * sample + b1 * input1 + b2 * input24 - a1 * output1 - a22 * output2;
         filter.a1 = a1 + filter.a1Delta;
         filter.a2 = a22 + filter.a2Delta;
         if (filter.useMultiplicativeInputCoefficients) {
@@ -34360,7 +34227,7 @@ li.select2-results__option[role=group] > strong:hover {
         }
         filter.output2 = output1;
         filter.output1 = sample;
-        input23 = output2;
+        input24 = output2;
         input1 = output1;
       }
       return sample;
@@ -41330,28 +41197,7 @@ li.select2-results__option[role=group] > strong:hover {
     constructor(doc, oldValue, newValue) {
       super(doc);
       this._instrument.flangerDelay = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeFlangerDepth = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeFlangerDepth");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.flangerDepth = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeFlangerRate = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeFlangerRate");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.flangerRate = newValue;
+      doc.synth.unsetMod(Config.modulators.dictionary["flanger delay"].index, doc.channel, doc.getCurrentInstrument());
       doc.notifier.changed();
       if (oldValue != newValue) this._didSomething();
     }
@@ -42759,14 +42605,14 @@ li.select2-results__option[role=group] > strong:hover {
             const isWhiteKey = Config.keys[pitchNameIndex].isWhiteKey;
             this._pianoKeys[j].style.background = isWhiteKey ? ColorConfig.whitePianoKey : ColorConfig.blackPianoKey;
             this._pianoLabels[j].style.display = "";
-            const label7 = this._pianoLabels[j];
+            const label8 = this._pianoLabels[j];
             if (j % 12 == 0) {
-              label7.style.transform = "translate(-5px, 0px)";
+              label8.style.transform = "translate(-5px, 0px)";
             } else {
-              label7.style.transform = "translate(0px, 0px)";
+              label8.style.transform = "translate(0px, 0px)";
             }
-            label7.style.color = Config.keys[pitchNameIndex].isWhiteKey ? ColorConfig.blackPianoKey : ColorConfig.whitePianoKey;
-            label7.textContent = _Piano.getPitchName(pitchNameIndex, j, this._doc.getBaseVisibleOctave(this._doc.channel) + this._doc.song.octave);
+            label8.style.color = Config.keys[pitchNameIndex].isWhiteKey ? ColorConfig.blackPianoKey : ColorConfig.whitePianoKey;
+            label8.textContent = _Piano.getPitchName(pitchNameIndex, j, this._doc.getBaseVisibleOctave(this._doc.channel) + this._doc.song.octave);
           }
         } else if (isMod) {
           let firstRow = "";
@@ -45180,25 +45026,25 @@ li.select2-results__option[role=group] > strong:hover {
       this._fileName.value = newValue;
     }
     static _validateFileName(event2, use) {
-      let input23;
+      let input24;
       if (event2 != null) {
-        input23 = event2.target;
+        input24 = event2.target;
       } else if (use != void 0) {
-        input23 = use;
+        input24 = use;
       } else {
         return;
       }
       const deleteChars = /[\+\*\$\?\|\{\}\\\/<>#%!`&'"=:@]/gi;
-      if (deleteChars.test(input23.value)) {
-        let cursorPos = input23.selectionStart;
-        input23.value = input23.value.replace(deleteChars, "");
+      if (deleteChars.test(input24.value)) {
+        let cursorPos = input24.selectionStart;
+        input24.value = input24.value.replace(deleteChars, "");
         cursorPos--;
-        input23.setSelectionRange(cursorPos, cursorPos);
+        input24.setSelectionRange(cursorPos, cursorPos);
       }
     }
     static _validateNumber(event2) {
-      const input23 = event2.target;
-      input23.value = Math.floor(Math.max(Number(input23.min), Math.min(Number(input23.max), Number(input23.value)))) + "";
+      const input24 = event2.target;
+      input24.value = Math.floor(Math.max(Number(input24.min), Math.min(Number(input24.max), Number(input24.value)))) + "";
     }
     _synthesize() {
       if (this.outputStarted == false) {
@@ -46052,11 +45898,11 @@ You should be redirected to the song at:<br /><br />
       return false;
     }
     static _validateNumber(event2) {
-      const input23 = event2.target;
-      input23.value = String(_BeatsPerBarPrompt._validate(input23));
+      const input24 = event2.target;
+      input24.value = String(_BeatsPerBarPrompt._validate(input24));
     }
-    static _validate(input23) {
-      return Math.floor(Math.max(Number(input23.min), Math.min(Number(input23.max), Number(input23.value))));
+    static _validate(input24) {
+      return Math.floor(Math.max(Number(input24.min), Math.min(Number(input24.max), Number(input24.value))));
     }
     _predictFutureLength() {
       const futureDoc = new SongDocument();
@@ -46160,8 +46006,8 @@ You should be redirected to the song at:<br /><br />
         }
       }, "_whenKeyPressed");
       this._validateNumber = /* @__PURE__ */ __name((event2) => {
-        const input23 = event2.target;
-        input23.value = String(_ChannelSettingsPrompt._validate(input23));
+        const input24 = event2.target;
+        input24.value = String(_ChannelSettingsPrompt._validate(input24));
       }, "_validateNumber");
       this._saveChanges = /* @__PURE__ */ __name(() => {
         const group = new ChangeGroup();
@@ -46210,8 +46056,8 @@ You should be redirected to the song at:<br /><br />
       }
       return false;
     }
-    static _validate(input23) {
-      return Math.floor(Math.max(Number(input23.min), Math.min(Number(input23.max), Number(input23.value))));
+    static _validate(input24) {
+      return Math.floor(Math.max(Number(input24.min), Math.min(Number(input24.max), Number(input24.value))));
     }
   };
 
@@ -47463,20 +47309,20 @@ You should be redirected to the song at:<br /><br />
       __name(this, "InstrumentExportPrompt");
     }
     static _validateFileName(event2, use) {
-      let input23;
+      let input24;
       if (event2 != null) {
-        input23 = event2.target;
+        input24 = event2.target;
       } else if (use != void 0) {
-        input23 = use;
+        input24 = use;
       } else {
         return;
       }
       const deleteChars = /[\+\*\$\?\|\{\}\\\/<>#%!`&'"=:@]/gi;
-      if (deleteChars.test(input23.value)) {
-        let cursorPos = input23.selectionStart;
-        input23.value = input23.value.replace(deleteChars, "");
+      if (deleteChars.test(input24.value)) {
+        let cursorPos = input24.selectionStart;
+        input24.value = input24.value.replace(deleteChars, "");
         cursorPos--;
-        input23.setSelectionRange(cursorPos, cursorPos);
+        input24.setSelectionRange(cursorPos, cursorPos);
       }
     }
   };
@@ -47688,6 +47534,7 @@ You should be redirected to the song at:<br /><br />
       }, "_confirm");
       this._close = /* @__PURE__ */ __name(() => {
         this._doc.prompt = null;
+        this._doc.undo();
       }, "_close");
       this.cleanUp = /* @__PURE__ */ __name(() => {
       }, "cleanUp");
@@ -49273,8 +49120,8 @@ You should be redirected to the song at:<br /><br />
   // editor/HTMLWrapper.ts
   var { span: span2 } = HTML;
   var InputBox = class {
-    constructor(input23, _doc, _getChange) {
-      this.input = input23;
+    constructor(input24, _doc, _getChange) {
+      this.input = input24;
       this._doc = _doc;
       this._getChange = _getChange;
       this._change = null;
@@ -49290,8 +49137,8 @@ You should be redirected to the song at:<br /><br />
         this._doc.record(this._change);
         this._change = null;
       }, "_whenChange");
-      input23.addEventListener("input", this._whenInput);
-      input23.addEventListener("change", this._whenChange);
+      input24.addEventListener("input", this._whenInput);
+      input24.addEventListener("change", this._whenChange);
     }
     static {
       __name(this, "InputBox");
@@ -49302,8 +49149,8 @@ You should be redirected to the song at:<br /><br />
     }
   };
   var Slider = class {
-    constructor(input23, _doc, _getChange, midTick) {
-      this.input = input23;
+    constructor(input24, _doc, _getChange, midTick) {
+      this.input = input24;
       this._doc = _doc;
       this._getChange = _getChange;
       this._change = null;
@@ -49323,9 +49170,9 @@ You should be redirected to the song at:<br /><br />
           this._change = null;
         }
       }, "_whenChange");
-      this.container = midTick ? span2({ class: "midTick", style: "position: sticky; width: 61.5%;" }, input23) : span2({ style: "position: sticky;" }, input23);
-      input23.addEventListener("input", this._whenInput);
-      input23.addEventListener("change", this._whenChange);
+      this.container = midTick ? span2({ class: "midTick", style: "position: sticky; width: 61.5%;" }, input24) : span2({ style: "position: sticky;" }, input24);
+      input24.addEventListener("input", this._whenInput);
+      input24.addEventListener("change", this._whenChange);
     }
     static {
       __name(this, "Slider");
@@ -49506,7 +49353,8 @@ You should be redirected to the song at:<br /><br />
         if (!this._dragging) return;
         const delta = this._lastY - event2.clientY;
         this._lastY = event2.clientY;
-        this.setValue(this._value + delta * this._step);
+        const sensitivity = (this._max - this._min) / 75;
+        this.setValue(this._value + delta * sensitivity);
       }, "_whenPointerMove");
       this._whenPointerUp = /* @__PURE__ */ __name(() => {
         this._dragging = false;
@@ -50559,6 +50407,46 @@ You should be redirected to the song at:<br /><br />
     }
   };
 
+  // editor/InstrumentSettingsPrompt.ts
+  var { div: div11, button: button11, input: input9, label: label4, h2: h211 } = HTML;
+  var InstrumentSettingsPrompt = class {
+    constructor(_doc) {
+      this._doc = _doc;
+      this._okayButton = button11({ class: "okayButton", style: "width: 45%;" }, "Okay");
+      this._cancelButton = button11({ class: "cancelButton" });
+      this._effects = [];
+      this.container = div11(
+        { class: "prompt noSelection recordingSetupPrompt", style: "width: 600px; max-height: 90%; display: flex; flex-direction: column; overflow: visible;" },
+        h211("Edit Instrument"),
+        this._cancelButton,
+        this._okayButton
+      );
+      this._confirm = /* @__PURE__ */ __name(() => {
+        for (const effect of this._effects) {
+          const newValue = effect.checkbox.checked;
+          if (newValue !== effect.enabled) {
+            this._doc.record(
+              new ChangeToggleEffects(this._doc, effect.flag, null)
+            );
+          }
+        }
+        this._doc.notifier.changed();
+        this._close();
+      }, "_confirm");
+      this._close = /* @__PURE__ */ __name(() => {
+        this._doc.prompt = null;
+        this._doc.undo();
+      }, "_close");
+      this.cleanUp = /* @__PURE__ */ __name(() => {
+      }, "cleanUp");
+      this._okayButton.addEventListener("click", this._confirm);
+      this._cancelButton.addEventListener("click", this._confirm);
+    }
+    static {
+      __name(this, "InstrumentSettingsPrompt");
+    }
+  };
+
   // editor/ChannelRow.ts
   var Box = class {
     constructor(channel, color) {
@@ -50711,18 +50599,18 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/LayoutPrompt.ts
-  var { button: button11, label: label4, div: div11, form, h2: h211, input: input9 } = HTML;
+  var { button: button12, label: label5, div: div12, form, h2: h212, input: input10 } = HTML;
   var LayoutPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
-      this._fileInput = input9({ type: "file", accept: ".json,application/json,.mid,.midi,audio/midi,audio/x-midi" });
-      this._okayButton = button11({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._cancelButton = button11({ class: "cancelButton" });
+      this._fileInput = input10({ type: "file", accept: ".json,application/json,.mid,.midi,audio/midi,audio/x-midi" });
+      this._okayButton = button12({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._cancelButton = button12({ class: "cancelButton" });
       this._form = form(
         { style: "display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;" },
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "small" }),
+          input10({ type: "radio", name: "layout", value: "small" }),
           SVG(`					<svg viewBox="-4 -1 28 22">
 						<rect x="0" y="0" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="11" height="10" fill="currentColor"/>
@@ -50730,11 +50618,11 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="13" width="11" height="5" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Small")
+          div12("Small")
         ),
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "long" }),
+          input10({ type: "radio", name: "layout", value: "long" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -50743,11 +50631,11 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="13" width="22" height="5" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Long")
+          div12("Long")
         ),
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "tall" }),
+          input10({ type: "radio", name: "layout", value: "tall" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="11" y="2" width="8" height="16" fill="currentColor"/>
@@ -50755,7 +50643,7 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="2" width="8" height="16" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Tall")
+          div12("Tall")
         ),
         /*label({ class: "layout-option" },
                 input({ type: "radio", name: "layout", value: "tall wide" }),
@@ -50769,9 +50657,9 @@ You should be redirected to the song at:<br /><br />
         `),
                 div("Tall Wide (41)"),
             ),*/
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "wide" }),
+          input10({ type: "radio", name: "layout", value: "wide" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="4" height="16" fill="currentColor"/>
@@ -50780,11 +50668,11 @@ You should be redirected to the song at:<br /><br />
 						<rect x="7" y="2" width="10" height="16" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Wide (JB)")
+          div12("Wide (JB)")
         ),
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "wide long" }),
+          input10({ type: "radio", name: "layout", value: "wide long" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -50793,11 +50681,11 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="13" width="12" height="5" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Wide Long (AB)")
+          div12("Wide Long (AB)")
         ),
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "flipped long" }),
+          input10({ type: "radio", name: "layout", value: "flipped long" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="22" height="2" fill="currentColor"/>
@@ -50806,11 +50694,11 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="14" width="22" height="4" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Flipped Long (AB)")
+          div12("Flipped Long (AB)")
         ),
-        label4(
+        label5(
           { class: "layout-option" },
-          input9({ type: "radio", name: "layout", value: "focused long" }),
+          input10({ type: "radio", name: "layout", value: "focused long" }),
           SVG(`					<svg viewBox="-1 -1 28 22">
 						<rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 						<rect x="2" y="2" width="17" height="10" fill="currentColor"/>
@@ -50818,14 +50706,14 @@ You should be redirected to the song at:<br /><br />
 						<rect x="2" y="13" width="17" height="5" fill="currentColor"/>
 					</svg>
 				`),
-          div11("Focused long (AB)")
+          div12("Focused long (AB)")
         )
       );
-      this.container = div11(
+      this.container = div12(
         { class: "prompt noSelection", style: "width: 300px;" },
-        h211("Layout"),
+        h212("Layout"),
         this._form,
-        div11(
+        div12(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -50988,11 +50876,11 @@ You should be redirected to the song at:<br /><br />
       if (this.sequence.interpolated) {
         for (let i = 0; i < this.sequence.length; i++) {
           const h = this.sequence.values[i] / this.sequence.height * this.canvasHeight;
-          const h230 = i + 1 == this.sequence.length ? !this.sequence.looped ? h : this.sequence.values[0] / this.sequence.height * this.canvasHeight : this.sequence.values[i + 1] / this.sequence.height * this.canvasHeight;
+          const h231 = i + 1 == this.sequence.length ? !this.sequence.looped ? h : this.sequence.values[0] / this.sequence.height * this.canvasHeight : this.sequence.values[i + 1] / this.sequence.height * this.canvasHeight;
           ctx.beginPath();
           ctx.moveTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight);
           ctx.lineTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h);
-          ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight - h230);
+          ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight - h231);
           ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight);
           ctx.closePath();
           ctx.fill();
@@ -51492,8 +51380,8 @@ You should be redirected to the song at:<br /><br />
         const perEnvelopeSpeedGroup = HTML.div({ class: "editor-controls", style: "flex-direction:column; align-items:center;" }, perEnvelopeSpeedWrapper);
         const lowerBoundBox = HTML.input({ class: "arrowsOnHover", value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
         const upperBoundBox = HTML.input({ class: "arrowsOnHover", value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "number", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 4em; font-size: 80%; " });
-        const lowerBoundSlider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound, newBound) => new ChangeEnvelopeLowerBound(this._doc, oldBound, newBound, envelopeIndex), false);
-        const upperBoundSlider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound, newBound) => new ChangeEnvelopeUpperBound(this._doc, oldBound, newBound, envelopeIndex), false);
+        const lowerBoundSlider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeLowerBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound, newBound) => new ChangeEnvelopeLowerBound(this._doc, oldBound, newBound, envelopeIndex), true);
+        const upperBoundSlider = new Slider(HTML.input({ value: instrument.envelopes[envelopeIndex].perEnvelopeUpperBound, type: "range", min: Config.perEnvelopeBoundMin, max: Config.perEnvelopeBoundMax, step: 0.01, style: "width: 113px; margin-left: 0px;" }), this._doc, (oldBound, newBound) => new ChangeEnvelopeUpperBound(this._doc, oldBound, newBound, envelopeIndex), true);
         const lowerBoundBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeRange"), "onclick") }, "low bnd "), lowerBoundBox);
         const upperBoundBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span({ class: "tip", style: `width:68px; flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeRange"), "onclick") }, "upp bnd "), upperBoundBox);
         const lowerBoundWrapper = HTML.div({ style: "margin-top: 3px; flex:1; display:flex; flex-direction: row; align-items:center; justify-content:right;" }, lowerBoundBoxWrapper, lowerBoundSlider.container);
@@ -51775,7 +51663,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/LimiterPrompt.ts
-  var { button: button12, div: div12, h2: h212, input: input10 } = HTML;
+  var { button: button13, div: div13, h2: h213, input: input11 } = HTML;
   var LimiterCanvas = class {
     constructor(lim) {
       this._editorWidth = 200;
@@ -51925,102 +51813,102 @@ You should be redirected to the song at:<br /><br />
       this._doc = _doc;
       this._songEditor = _songEditor;
       this.limiterCanvas = new LimiterCanvas(this);
-      this._playButton = button12({ style: "width: 55%;", type: "button" });
-      this.limitDecaySlider = input10({ title: "limit decay", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "1", max: "30", value: "4", step: "1" });
-      this.limitRiseSlider = input10({ title: "limit rise", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "2000", max: "10000", value: "4000", step: "250" });
-      this.compressionThresholdSlider = input10({ title: "compressor threshold", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "1.1", value: "1", step: "0.05" });
-      this.limitThresholdSlider = input10({ title: "limiter threshold", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "2", value: "1", step: "0.05" });
-      this.compressionRatioSlider = input10({ title: "compressor ratio", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "20", value: "10", step: "1" });
-      this.limitRatioSlider = input10({ title: "limiter ratio", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "20", value: "10", step: "1" });
-      this.masterGainSlider = input10({ title: "master gain", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "5", value: "1", step: "0.02" });
+      this._playButton = button13({ style: "width: 55%;", type: "button" });
+      this.limitDecaySlider = input11({ title: "limit decay", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "1", max: "30", value: "4", step: "1" });
+      this.limitRiseSlider = input11({ title: "limit rise", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "2000", max: "10000", value: "4000", step: "250" });
+      this.compressionThresholdSlider = input11({ title: "compressor threshold", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "1.1", value: "1", step: "0.05" });
+      this.limitThresholdSlider = input11({ title: "limiter threshold", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "2", value: "1", step: "0.05" });
+      this.compressionRatioSlider = input11({ title: "compressor ratio", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "20", value: "10", step: "1" });
+      this.limitRatioSlider = input11({ title: "limiter ratio", style: `width: 100%; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "20", value: "10", step: "1" });
+      this.masterGainSlider = input11({ title: "master gain", style: `width: 5em; flex-grow: 1; margin: 0;`, type: "range", min: "0", max: "5", value: "1", step: "0.02" });
       this.inVolumeHistoricTimer = 0;
       this.inVolumeHistoricCap = 0;
       this.outVolumeHistoricTimer = 0;
       this.outVolumeHistoricCap = 0;
-      this._cancelButton = button12({ class: "cancelButton" });
-      this._okayButton = button12({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._resetButton = button12({ style: "width:45%;" }, "Reset");
-      this.container = div12(
+      this._cancelButton = button13({ class: "cancelButton" });
+      this._okayButton = button13({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._resetButton = button13({ style: "width:45%;" }, "Reset");
+      this.container = div13(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h212("Limiter Options"),
-        div12(
+        h213("Limiter Options"),
+        div13(
           { style: "display: flex; width: 55%; align-self: center; flex-direction: row; align-items: center; justify-content: center;" },
           this._playButton
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; justify-content: center;" },
           this.limiterCanvas.container
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; margin-top: 1.5em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 25%; margin-right: 4.5%; color: ${ColorConfig.primaryText};` },
             ""
           ),
-          div12(
+          div13(
             { style: `text-align: center; width: 33%; margin-right: 4.5%; color: ${ColorConfig.textSelection};` },
             "Boost"
           ),
-          div12(
+          div13(
             { style: `text-align: center; width: 33%; margin-right: 0%; color: ${ColorConfig.linkAccent};` },
             "Cutoff"
           )
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; margin-top: 0.5em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 25%; margin-right: 4.5%; color: ${ColorConfig.primaryText};` },
             "Threshold:"
           ),
-          div12(
+          div13(
             { style: `width: 33%; margin-right: 4.5%;` },
             this.compressionThresholdSlider
           ),
-          div12(
+          div13(
             { style: `width: 33%; margin-right: 0%;` },
             this.limitThresholdSlider
           )
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 25%; margin-right: 4.5%; color: ${ColorConfig.primaryText};` },
             "Ratio:"
           ),
-          div12(
+          div13(
             { style: `width: 33%; margin-right: 4.5%;` },
             this.compressionRatioSlider
           ),
-          div12(
+          div13(
             { style: `width: 33%; margin-right: 0%;` },
             this.limitRatioSlider
           )
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 8.5em; margin-right: 1em; color: ${ColorConfig.primaryText};` },
             "Limit Decay:"
           ),
           this.limitDecaySlider
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 8.5em; margin-right: 1em; color: ${ColorConfig.primaryText};` },
             "Limit Rise:"
           ),
           this.limitRiseSlider
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div12(
+          div13(
             { style: `text-align: right; width: 8.5em; margin-right: 1em; color: ${ColorConfig.primaryText};` },
             "Master Gain:"
           ),
           this.masterGainSlider
         ),
-        div12(
+        div13(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton,
           this._resetButton
@@ -52182,14 +52070,14 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/CustomScalePrompt.ts
-  var { button: button13, div: div13, h2: h213, p: p3 } = HTML;
+  var { button: button14, div: div14, h2: h214, p: p3 } = HTML;
   var CustomScalePrompt = class _CustomScalePrompt {
     constructor(_doc) {
       this._doc = _doc;
       this._flags = [];
       this._scaleFlags = [];
-      this._cancelButton = button13({ class: "cancelButton" });
-      this._okayButton = button13({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._cancelButton = button14({ class: "cancelButton" });
+      this._okayButton = button14({ class: "okayButton", style: "width:45%;" }, "Okay");
       this._editorWidth = 240;
       this._editorHeight = 100;
       this._keys = [];
@@ -52284,15 +52172,15 @@ You should be redirected to the song at:<br /><br />
       );
       this._okayButton.addEventListener("click", this._saveChanges);
       this._cancelButton.addEventListener("click", this._close);
-      this.container = div13(
+      this.container = div14(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h213("Custom Scale"),
+        h214("Custom Scale"),
         p3(`Here, you can make your own scale to use in your song. Press the keys below to toggle which notes of an octave are in the scale. For this to work, you'll need to have the "Custom" scale selected.`),
-        div13(
+        div14(
           { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end;" },
           this._svg
         ),
-        div13(
+        div14(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -52678,24 +52566,24 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/MoveNotesSidewaysPrompt.ts
-  var { button: button14, div: div14, span: span4, h2: h214, input: input11, br: br4, select: select5, option: option5 } = HTML;
+  var { button: button15, div: div15, span: span4, h2: h215, input: input12, br: br4, select: select5, option: option5 } = HTML;
   var MoveNotesSidewaysPrompt = class _MoveNotesSidewaysPrompt {
     constructor(_doc) {
       this._doc = _doc;
-      this._beatsStepper = input11({ style: "width: 3em; margin-left: 1em;", type: "number", step: "0.01", value: "0" });
+      this._beatsStepper = input12({ style: "width: 3em; margin-left: 1em;", type: "number", step: "0.01", value: "0" });
       this._conversionStrategySelect = select5(
         { style: "width: 100%;" },
         option5({ value: "overflow" }, "Overflow notes across bars."),
         option5({ value: "wrapAround" }, "Wrap notes around within bars.")
       );
-      this._cancelButton = button14({ class: "cancelButton" });
-      this._okayButton = button14({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this.container = div14(
+      this._cancelButton = button15({ class: "cancelButton" });
+      this._okayButton = button15({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this.container = div15(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h214("Move Notes Sideways"),
-        div14(
+        h215("Move Notes Sideways"),
+        div15(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div14(
+          div15(
             { style: "text-align: right;" },
             "Beats to move:",
             br4(),
@@ -52703,11 +52591,11 @@ You should be redirected to the song at:<br /><br />
           ),
           this._beatsStepper
         ),
-        div14(
+        div15(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div14({ class: "selectContainer", style: "width: 100%;" }, this._conversionStrategySelect)
+          div15({ class: "selectContainer", style: "width: 100%;" }, this._conversionStrategySelect)
         ),
-        div14(
+        div15(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -52749,11 +52637,11 @@ You should be redirected to the song at:<br /><br />
       __name(this, "MoveNotesSidewaysPrompt");
     }
     static _validateNumber(event2) {
-      const input23 = event2.target;
-      let value = +input23.value;
+      const input24 = event2.target;
+      let value = +input24.value;
       value = Math.round(value * Config.partsPerBeat) / Config.partsPerBeat;
       value = Math.round(value * 100) / 100;
-      input23.value = Math.max(+input23.min, Math.min(+input23.max, value)) + "";
+      input24.value = Math.max(+input24.min, Math.min(+input24.max, value)) + "";
     }
   };
 
@@ -53749,18 +53637,18 @@ You should be redirected to the song at:<br /><br />
       this._patternBorderLeft = SVG.line({ x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden" });
       this._patternBorderRight = SVG.line({ x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden" });
       this._validateModDragLabelInput = /* @__PURE__ */ __name((event2) => {
-        const label7 = event2.target;
-        let converted = Number(label7.innerText);
+        const label8 = event2.target;
+        let converted = Number(label8.innerText);
         if (!isNaN(converted) && converted >= 0 && converted < this._modDragLowerBound)
           return;
-        if (label7.innerText != "" && label7.innerText != "-") {
+        if (label8.innerText != "" && label8.innerText != "-") {
           if (isNaN(converted)) {
             converted = this._modDragLowerBound;
-            label7.innerText = "" + this._modDragLowerBound;
+            label8.innerText = "" + this._modDragLowerBound;
           }
           let presValue = Math.floor(Math.max(Number(this._modDragLowerBound), Math.min(Number(this._modDragUpperBound), converted)));
-          if (label7.innerText != presValue + "")
-            label7.innerText = presValue + "";
+          if (label8.innerText != presValue + "")
+            label8.innerText = presValue + "";
           let xOffset = +(presValue >= 10) + +(presValue >= 100) + +(presValue < 0) + +(presValue <= -10);
           this._modDragValueLabelLeft = +prettyNumber(Math.max(Math.min(this._editorWidth - 10 - xOffset * 8, this._partWidth * (this._modDragNote.start + this._modDragPin.time) - 4 - xOffset * 4), 2));
           this.modDragValueLabel.style.setProperty("left", "" + this._modDragValueLabelLeft + "px");
@@ -54070,10 +53958,10 @@ You should be redirected to the song at:<br /><br />
         return Math.round(Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat);
       }
     }
-    _snapToMinDivision(input23) {
+    _snapToMinDivision(input24) {
       const stepsPerBeat = Config.rhythms[this._doc.song.rhythm].stepsPerBeat;
       const step = Math.round(
-        input23 * stepsPerBeat / Config.partsPerBeat
+        input24 * stepsPerBeat / Config.partsPerBeat
       );
       return Math.round(
         step * Config.partsPerBeat / stepsPerBeat
@@ -56258,13 +56146,13 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SelectiveRandomPastePrompt.ts
-  var { button: button15, div: div15, h2: h215, p: p4, input: input12, span: span5 } = HTML;
+  var { button: button16, div: div16, h2: h216, p: p4, input: input13, span: span5 } = HTML;
   var SelectiveRandomPastePrompt = class {
     constructor(_doc, _isRandom) {
       this._doc = _doc;
       this._isRandom = _isRandom;
-      this._cancelButton = button15({ class: "cancelButton" });
-      this._okayButton = button15({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._cancelButton = button16({ class: "cancelButton" });
+      this._okayButton = button16({ class: "okayButton", style: "width:45%;" }, "Okay");
       this._close = /* @__PURE__ */ __name(() => {
         this._doc.undo();
       }, "_close");
@@ -56296,37 +56184,37 @@ You should be redirected to the song at:<br /><br />
       }, "_saveChanges");
       if (this._isRandom) this.SpecificRandomPasteSettings = this._doc.prefs.selectiveRandom;
       else this.SpecificRandomPasteSettings = this._doc.prefs.selectivePaste;
-      this._instrumentTypeCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.instrumentType, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._eqFilterCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.eqFilter, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._fadeCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.fade, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._instrumentTypeSettingsCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.instrumentTypeSettings, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._unisonCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.unison, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._effectsCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.effects, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._envelopesCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.envelopes, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._instrumentPatternsCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.instrumentPatterns, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
-      this._allInstrumentsCheckbox = input12({ "checked": this.SpecificRandomPasteSettings.allInstruments, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._instrumentTypeCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.instrumentType, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._eqFilterCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.eqFilter, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._fadeCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.fade, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._instrumentTypeSettingsCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.instrumentTypeSettings, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._unisonCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.unison, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._effectsCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.effects, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._envelopesCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.envelopes, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._instrumentPatternsCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.instrumentPatterns, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
+      this._allInstrumentsCheckbox = input13({ "checked": this.SpecificRandomPasteSettings.allInstruments, type: "checkbox", style: "width: 1em; padding: 0.5em;" });
       this._okayButton.addEventListener("click", this._saveChanges);
       this._cancelButton.addEventListener("click", this._close);
-      this.container = div15(
+      this.container = div16(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h215(this._isRandom ? "Customize Specific Random" : "Customize Specific Paste"),
+        h216(this._isRandom ? "Customize Specific Random" : "Customize Specific Paste"),
         p4((this._isRandom ? "When generating a random instrument with Alt + R" : "When pasting an instrument with Alt + V") + ", you can choose which parameters you want " + (this._isRandom ? "randomized" : "pasted") + " here."),
-        div15(
+        div16(
           { style: "align-items: center; display: flex; flex-direction: row;" },
-          div15(
+          div16(
             { style: "display: flex; flex-direction: column; align-items: flex-start;" },
-            div15(span5("Instrument Type: "), this._instrumentTypeCheckbox),
-            div15(span5("EQ Filter: "), this._eqFilterCheckbox),
-            div15(span5("Fade: "), this._fadeCheckbox),
-            div15(span5("Instrument Type Settings: "), this._instrumentTypeSettingsCheckbox),
-            div15(span5("Unison: "), this._unisonCheckbox),
-            div15(span5("Effects: "), this._effectsCheckbox),
-            div15(span5("Envelopes: "), this._envelopesCheckbox),
-            this._isRandom || !this._doc.song.patternInstruments ? "" : div15(span5("Instrument Patterns: "), this._instrumentPatternsCheckbox),
-            this._isRandom || !this._doc.song.patternInstruments && !this._doc.song.layeredInstruments ? "" : div15(span5("All Instruments: "), this._allInstrumentsCheckbox)
+            div16(span5("Instrument Type: "), this._instrumentTypeCheckbox),
+            div16(span5("EQ Filter: "), this._eqFilterCheckbox),
+            div16(span5("Fade: "), this._fadeCheckbox),
+            div16(span5("Instrument Type Settings: "), this._instrumentTypeSettingsCheckbox),
+            div16(span5("Unison: "), this._unisonCheckbox),
+            div16(span5("Effects: "), this._effectsCheckbox),
+            div16(span5("Envelopes: "), this._envelopesCheckbox),
+            this._isRandom || !this._doc.song.patternInstruments ? "" : div16(span5("Instrument Patterns: "), this._instrumentPatternsCheckbox),
+            this._isRandom || !this._doc.song.patternInstruments && !this._doc.song.layeredInstruments ? "" : div16(span5("All Instruments: "), this._allInstrumentsCheckbox)
           )
         ),
-        div15(
+        div16(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -56340,30 +56228,30 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SongDurationPrompt.ts
-  var { button: button16, div: div16, span: span6, h2: h216, input: input13, br: br5, select: select6, option: option6 } = HTML;
+  var { button: button17, div: div17, span: span6, h2: h217, input: input14, br: br5, select: select6, option: option6 } = HTML;
   var SongDurationPrompt = class _SongDurationPrompt {
     constructor(_doc) {
       this._doc = _doc;
-      this._computedSamplesLabel = div16({ style: "width: 10em;" }, new Text("0:00"));
-      this._barsStepper = input13({ style: "width: 3em; margin-left: 1em;", type: "number", step: "1" });
+      this._computedSamplesLabel = div17({ style: "width: 10em;" }, new Text("0:00"));
+      this._barsStepper = input14({ style: "width: 3em; margin-left: 1em;", type: "number", step: "1" });
       this._positionSelect = select6(
         { style: "width: 100%;" },
         option6({ value: "end" }, "Apply change at end of song."),
         option6({ value: "beginning" }, "Apply change at beginning of song.")
       );
-      this._cancelButton = button16({ class: "cancelButton" });
-      this._okayButton = button16({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this.container = div16(
+      this._cancelButton = button17({ class: "cancelButton" });
+      this._okayButton = button17({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this.container = div17(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h216("Song Length"),
-        div16(
+        h217("Song Length"),
+        div17(
           { style: "display: flex; flex-direction: row; align-items: center; justify-content: space-between;" },
           "Length:",
           this._computedSamplesLabel
         ),
-        div16(
+        div17(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div16(
+          div17(
             { style: "display: inline-block; text-align: right;" },
             "Bars per song:",
             br5(),
@@ -56371,11 +56259,11 @@ You should be redirected to the song at:<br /><br />
           ),
           this._barsStepper
         ),
-        div16(
+        div17(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div16({ class: "selectContainer", style: "width: 100%;" }, this._positionSelect)
+          div17({ class: "selectContainer", style: "width: 100%;" }, this._positionSelect)
         ),
-        div16(
+        div17(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -56437,11 +56325,11 @@ You should be redirected to the song at:<br /><br />
       return false;
     }
     static _validateNumber(event2) {
-      const input23 = event2.target;
-      input23.value = String(_SongDurationPrompt._validate(input23));
+      const input24 = event2.target;
+      input24.value = String(_SongDurationPrompt._validate(input24));
     }
-    static _validate(input23) {
-      return Math.floor(Math.max(Number(input23.min), Math.min(Number(input23.max), Number(input23.value))));
+    static _validate(input24) {
+      return Math.floor(Math.max(Number(input24.min), Math.min(Number(input24.max), Number(input24.value))));
     }
     _predictFutureLength() {
       const futureDoc = new SongDocument();
@@ -56452,7 +56340,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SustainPrompt.ts
-  var { button: button17, div: div17, h2: h217, p: p5, select: select7, option: option7 } = HTML;
+  var { button: button18, div: div18, h2: h218, p: p5, select: select7, option: option7 } = HTML;
   var SustainPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
@@ -56461,21 +56349,21 @@ You should be redirected to the song at:<br /><br />
         option7({ value: "acoustic" }, "(A) Acoustic"),
         option7({ value: "bright" }, "(B) Bright")
       );
-      this._cancelButton = button17({ class: "cancelButton" });
-      this._okayButton = button17({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this.container = div17(
+      this._cancelButton = button18({ class: "cancelButton" });
+      this._okayButton = button18({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this.container = div18(
         { class: "prompt", style: "width: 300px;" },
-        div17(
-          h217("String Sustain"),
+        div18(
+          h218("String Sustain"),
           p5("This setting controls how quickly the picked string vibration decays."),
           p5(`Unlike most of BeepBox's instrument synthesizer features, a picked string cannot change frequency suddenly while maintaining its decay. If a tone's pitch changes suddenly (e.g. if the chord type is set to "arpeggio" or the transition type is set to "continues") then the string will be re-picked and start decaying from the beginning again, even if the envelopes don't otherwise restart.`)
         ),
-        div17(
+        div18(
           { style: { display: Config.enableAcousticSustain ? void 0 : "none" } },
           p5('BeepBox comes with two slightly different sustain designs. You can select one here and press "Okay" to confirm it.'),
-          div17({ class: "selectContainer", style: "width: 100%;" }, this._typeSelect)
+          div18({ class: "selectContainer", style: "width: 100%;" }, this._typeSelect)
         ),
-        div17(
+        div18(
           { style: { display: Config.enableAcousticSustain ? "flex" : "none", "flex-direction": "row-reverse", "justify-content": "space-between" } },
           this._okayButton
         ),
@@ -56517,16 +56405,16 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SongRecoveryPrompt.ts
-  var { button: button18, div: div18, h2: h218, p: p6, select: select8, option: option8, iframe } = HTML;
+  var { button: button19, div: div19, h2: h219, p: p6, select: select8, option: option8, iframe } = HTML;
   var SongRecoveryPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
-      this._songContainer = div18();
-      this._cancelButton = button18({ class: "cancelButton" });
-      this.container = div18(
+      this._songContainer = div19();
+      this._cancelButton = button19({ class: "cancelButton" });
+      this.container = div19(
         { class: "prompt", style: "width: 300px;" },
-        h218("Song Recovery"),
-        div18(
+        h219("Song Recovery"),
+        div19(
           { style: "max-height: 385px; overflow-y: auto;" },
           p6("This is a TEMPORARY list of songs you have recently modified. Please keep your own backups of songs you care about! SONGS THAT USE SAMPLES WILL TAKE A WHILE TO LOAD, so be patient!"),
           this._songContainer,
@@ -56552,7 +56440,7 @@ You should be redirected to the song at:<br /><br />
         }
         const player = iframe({ style: "width: 100%; height: 60px; border: none; display: block;" });
         player.src = "player/" + (OFFLINE ? "index.html" : "") + "#song=" + window.localStorage.getItem(versionToKey(song.versions[0]));
-        const container = div18({ style: "margin: 4px 0;" }, div18({ class: "selectContainer", style: "width: 100%; margin: 2px 0;" }, versionMenu), player);
+        const container = div19({ style: "margin: 4px 0;" }, div19({ class: "selectContainer", style: "width: 100%; margin: 2px 0;" }, versionMenu), player);
         this._songContainer.appendChild(container);
         versionMenu.addEventListener("change", () => {
           const version = song.versions[versionMenu.selectedIndex];
@@ -56567,7 +56455,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/RecordingSetupPrompt.ts
-  var { button: button19, label: label5, div: div19, p: p7, a, h2: h219, input: input14, select: select9, option: option9 } = HTML;
+  var { button: button20, label: label6, div: div20, p: p7, a, h2: h220, input: input15, select: select9, option: option9 } = HTML;
   var RecordingSetupPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
@@ -56591,77 +56479,77 @@ You should be redirected to the song at:<br /><br />
         option9({ value: "-1" }, "before"),
         option9({ value: "1" }, "after")
       );
-      this._keyboardLayoutPreview = div19({ style: "display: grid; row-gap: 4px; margin: 4px auto; font-size: 10px;" });
-      this._enableMidi = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showRecordButton = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._snapRecordedNotesToRhythm = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._ignorePerformedNotesNotInScale = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._metronomeCountIn = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._metronomeWhileRecording = input14({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._okayButton = button19({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._cancelButton = button19({ class: "cancelButton" });
-      this.container = div19(
+      this._keyboardLayoutPreview = div20({ style: "display: grid; row-gap: 4px; margin: 4px auto; font-size: 10px;" });
+      this._enableMidi = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showRecordButton = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._snapRecordedNotesToRhythm = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._ignorePerformedNotesNotInScale = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._metronomeCountIn = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._metronomeWhileRecording = input15({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._okayButton = button20({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._cancelButton = button20({ class: "cancelButton" });
+      this.container = div20(
         { class: "prompt noSelection recordingSetupPrompt", style: "width: 600px; text-align: right; max-height: 90%;" },
-        h219({ style: "align-self: center;" }, "Note Recording Setup"),
-        div19(
+        h220({ style: "align-self: center;" }, "Note Recording Setup"),
+        div20(
           { style: "display: grid; overflow-y: auto; overflow-x: hidden; flex-shrink: 1;" },
           p7("UltraBox can record notes as you perform them. You can start recording by pressing Ctrl+Space (or " + EditorConfig.ctrlSymbol + "P)."),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
             "Add \u25CF record button next to \u25B6 play button:",
             this._showRecordButton
           ),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
             "Snap recorded notes to the song's rhythm:",
             this._snapRecordedNotesToRhythm
           ),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
             "Ignore notes not in the song's scale:",
             this._ignorePerformedNotesNotInScale
           ),
           p7("While recording, you can perform notes on your keyboard!"),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em; justify-content: center;" },
             "Keyboard layout:",
-            div19({ class: "selectContainer", style: "width: 50%; margin-left: 1em;" }, this._keyboardLayout)
+            div20({ class: "selectContainer", style: "width: 50%; margin-left: 1em;" }, this._keyboardLayout)
           ),
           this._keyboardLayoutPreview,
           p7("When not recording, you can use the computer keyboard either for shortcuts (like C and V for copy and paste) or for performing notes, depending on this mode:"),
-          label5(
+          label6(
             { style: "display: flex; margin-top: 0.5em; margin-bottom: 0.5em; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
-            div19({ class: "selectContainer", style: "width: 50%;" }, this._keyboardMode)
+            div20({ class: "selectContainer", style: "width: 50%;" }, this._keyboardMode)
           ),
           p7("Performing music takes practice! Try slowing the tempo and using this metronome to help you keep a rhythm."),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
             "Hear metronome while recording:",
             this._metronomeWhileRecording
           ),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: center;" },
             "Count-in 1 bar of metronome before recording:",
             this._metronomeCountIn
           ),
           p7("If you have a ", a({ href: "https://caniuse.com/midi", target: "_blank" }, "compatible browser"), " on a device connected to a MIDI keyboard, you can use it to perform notes in UltraBox! (Or you could buy ", a({ href: "https://imitone.com/", target: "_blank" }, "Imitone"), " or ", a({ href: "https://vochlea.com/", target: "_blank" }, "Dubler"), " to hum notes into a microphone while wearing headphones!)"),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; margin-top: 0.5em; height: 2em; justify-content: center;" },
             "Enable MIDI performance:",
             this._enableMidi
           ),
           p7("The range of pitches available to play via your computer keyboard is affected by the octave scrollbar of the currently selected channel."),
           p7("If you set the channel offset below to 'before' or 'after', notes below the middle octave in the view will be 'bass' notes, and placed in the channel before or after the viewed one. Using this, you can play bass and lead at the same time!"),
-          label5(
+          label6(
             { style: "display: flex; flex-direction: row; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em; justify-content: center;" },
             "Bass Offset:",
-            div19({ class: "selectContainer", style: "width: 50%; margin-left: 1em;" }, this._bassOffset)
+            div20({ class: "selectContainer", style: "width: 50%; margin-left: 1em;" }, this._bassOffset)
           ),
           p7("Once you enable the setting, the keyboard layout above will darken to denote the new bass notes. The notes will be recorded with independent timing and this works with MIDI devices, too. Be aware that the octave offset of both used channels will impact how high/low the bass/lead are relative to one another."),
           p7('Recorded notes often overlap such that one note ends after the next note already started. In UltraBox, these notes get split into multiple notes which may sound different when re-played than they did when you were recording. To fix the sound, you can either manually clean up the notes in the pattern editor, or you could try enabling the "transition type" effect on the instrument and setting it to "continue".'),
-          div19({ style: `width: 100%; height: 80px; background: linear-gradient(rgba(0,0,0,0), ${ColorConfig.editorBackground}); position: sticky; bottom: 0; pointer-events: none;` })
+          div20({ style: `width: 100%; height: 80px; background: linear-gradient(rgba(0,0,0,0), ${ColorConfig.editorBackground}); position: sticky; bottom: 0; pointer-events: none;` })
         ),
-        div19(
+        div20(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -56700,12 +56588,12 @@ You should be redirected to the song at:<br /><br />
         const rowLengths = [12, 12, 11, 10];
         const scale = this._doc.song.scale == Config.scales.dictionary["Custom"].index ? this._doc.song.scaleCustom : Config.scales[this._doc.song.scale].flags;
         for (let rowIndex = 0; rowIndex < 4; rowIndex++) {
-          const row = div19({ style: "display: flex;" });
+          const row = div20({ style: "display: flex;" });
           this._keyboardLayoutPreview.appendChild(row);
-          const spacer = div19({ style: "width: " + rowIndex * 12 + "px; height: 20px; flex-shrink: 0;" });
+          const spacer = div20({ style: "width: " + rowIndex * 12 + "px; height: 20px; flex-shrink: 0;" });
           row.appendChild(spacer);
           for (let colIndex = 0; colIndex < rowLengths[rowIndex]; colIndex++) {
-            const key = div19({ style: `width: 20px; height: 20px; margin: 0 2px; box-sizing: border-box; flex-shrink: 0; display: flex; justify-content: center; align-items: center;` });
+            const key = div20({ style: `width: 20px; height: 20px; margin: 0 2px; box-sizing: border-box; flex-shrink: 0; display: flex; justify-content: center; align-items: center;` });
             row.appendChild(key);
             const pitch = KeyboardLayout.keyPosToPitch(this._doc, colIndex, 3 - rowIndex, this._keyboardLayout.value);
             if (pitch != null) {
@@ -57192,7 +57080,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/CustomThemePrompt.ts
-  var { button: button20, div: div20, h2: h220, input: input15, p: p8, a: a2 } = HTML;
+  var { button: button21, div: div21, h2: h221, input: input16, p: p8, a: a2 } = HTML;
   var doReload = false;
   var CustomThemePrompt = class {
     // private readonly lastTheme: string | null = window.localStorage.getItem("colorTheme")
@@ -57201,9 +57089,9 @@ You should be redirected to the song at:<br /><br />
       this._pattern = _pattern;
       this._pattern2 = _pattern2;
       this._pattern3 = _pattern3;
-      this._fileInput = input15({ type: "file", accept: "image/*", text: "choose editor background image" });
-      this._fileInput2 = input15({ type: "file", accept: "image/*", text: "choose website background image" });
-      this._colorInput = input15({
+      this._fileInput = input16({ type: "file", accept: "image/*", text: "choose editor background image" });
+      this._fileInput2 = input16({ type: "file", accept: "image/*", text: "choose website background image" });
+      this._colorInput = input16({
         type: "text",
         value: localStorage.getItem("customColors") || `:root {
 			--page-margin: #14051a;
@@ -57318,22 +57206,22 @@ You should be redirected to the song at:<br /><br />
 			--oscilloscope-line-L: var(--secondary-text);
 }`
       });
-      this._cancelButton = button20({ class: "cancelButton" });
-      this._okayButton = button20({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._resetButton = button20({ style: "height: auto; min-height: var(--button-size);" }, "Reset to defaults");
-      this.container = div20(
+      this._cancelButton = button21({ class: "cancelButton" });
+      this._okayButton = button21({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._resetButton = button21({ style: "height: auto; min-height: var(--button-size);" }, "Reset to defaults");
+      this.container = div21(
         { class: "prompt noSelection", style: "width: 300px;" },
-        h220("Import"),
+        h221("Import"),
         p8(
           { style: "text-align: left; margin: 0.5em 0;" },
           "You can upload images to create a custom theme. The first image will become the editor background, and the second image will be tiled across the webpage."
         ),
-        div20(
+        div21(
           { style: "text-align: left; margin-top: 0.5em; margin-bottom: 0.5em;" },
           "You can find a list of custom themes made by other users on the ",
           a2({ target: "_blank", href: "https://docs.google.com/spreadsheets/d/1dGjEcLgJrPwzBExPmwA9pbE_KVQ3jNrnTBrd46d2IKo/edit" }, "custom theme sheet.")
         ),
-        div20(),
+        div21(),
         p8(
           { style: "text-align: left; margin: 0;" },
           "Editor Background Image:",
@@ -57344,17 +57232,17 @@ You should be redirected to the song at:<br /><br />
           "Website Background Image:",
           this._fileInput2
         ),
-        div20(),
+        div21(),
         p8(
           { style: "text-align: left; margin: 0;" },
           "Replace the text below with your custom theme data to load it:"
         ),
         this._colorInput,
-        div20(
+        div21(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._resetButton
         ),
-        div20(
+        div21(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -57568,22 +57456,22 @@ You should be redirected to the song at:<br /><br />
 
   // editor/ThemePrompt.ts
   var {
-    button: button21,
-    div: div21,
-    h2: h221
+    button: button22,
+    div: div22,
+    h2: h222
     /*select, option, optgroup*/
   } = HTML;
   var ThemePrompt = class {
     constructor(_doc) {
       this._doc = _doc;
       this._themeList = this._makeThemeList();
-      this._themeButtonText = div21(
+      this._themeButtonText = div22(
         {
           class: "themeButtonText"
         },
         "41Box Classic"
       );
-      this._themeButton = button21(
+      this._themeButton = button22(
         {
           class: "themeDropdownButton",
           style: `
@@ -57596,7 +57484,7 @@ You should be redirected to the song at:<br /><br />
 			`
         },
         this._themeButtonText,
-        div21(
+        div22(
           {
             class: "themeButtonArrows",
             style: `
@@ -57609,11 +57497,11 @@ You should be redirected to the song at:<br /><br />
 					margin-right:0px;
 				`
           },
-          div21("\u25B2"),
-          div21("\u25BC")
+          div22("\u25B2"),
+          div22("\u25BC")
         )
       );
-      this._themeMenu = div21(
+      this._themeMenu = div22(
         {
           class: "themeDropdownMenu",
           style: `
@@ -57637,16 +57525,16 @@ You should be redirected to the song at:<br /><br />
       );
       this._previewFrame = null;
       this._dropdownOpen = false;
-      this._cancelButton = button21({ class: "cancelButton" });
-      this._okayButton = button21({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this.container = div21(
+      this._cancelButton = button22({ class: "cancelButton" });
+      this._okayButton = button22({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this.container = div22(
         { class: "prompt noSelection", style: "width: 220px;" },
-        h221("Set Theme"),
-        div21(
+        h222("Set Theme"),
+        div22(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div21({ style: "position:relative; width:100%;" }, this._themeButton, this._themeMenu)
+          div22({ style: "position:relative; width:100%;" }, this._themeButton, this._themeMenu)
         ),
-        div21(
+        div22(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -57734,7 +57622,7 @@ You should be redirected to the song at:<br /><br />
 			`
           },
           arrow,
-          div21({ style: "margin-left:6px;" }, group.group)
+          div22({ style: "margin-left:6px;" }, group.group)
         );
         heading.addEventListener("mouseenter", () => {
           heading.style.background = "rgba(70, 120, 255, 0.5)";
@@ -57808,12 +57696,12 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/TipPrompt.ts
-  var { button: button22, div: div22, p: p9, h2: h222, h3 } = HTML;
+  var { button: button23, div: div23, p: p9, h2: h223, h3 } = HTML;
   var TipPrompt = class {
     constructor(_doc, type) {
       this._doc = _doc;
-      this._closeButton = button22({ class: "cancelButton" });
-      this._okayButton = button22({ class: "okayButton", style: "width:45%; margin-left: auto; margin-top: 0em;" }, "Okay");
+      this._closeButton = button23({ class: "cancelButton" });
+      this._okayButton = button23({ class: "okayButton", style: "width:45%; margin-left: auto; margin-top: 0em;" }, "Okay");
       this._close = /* @__PURE__ */ __name(() => {
         this._doc.undo();
       }, "_close");
@@ -57824,8 +57712,8 @@ You should be redirected to the song at:<br /><br />
       switch (type) {
         case "scale":
           {
-            message = div22(
-              h222("Scale"),
+            message = div23(
+              h223("Scale"),
               p9("This setting limits the available pitches for adding notes. You may think that there's no point in limiting your choices, but the set of pitches you use has a strong influence on the mood and feel of your song, and these scales serve as guides to help you choose appropriate pitches. Don't worry, you can change the scale at any time, so you're not locked into it. Try making little melodies using all the available pitches of a scale to get a sense for how it sounds."),
               p9('The most common scales are major and minor. Assuming your song uses all pitches in the scale and especially "tonic" pitches (the purple rows in the pattern editor) then major scales tend to sound more playful or optimistic, whereas minor scales sound more serious or sad.')
             );
@@ -57833,8 +57721,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "key":
           {
-            message = div22(
-              h222("Song Key"),
+            message = div23(
+              h223("Song Key"),
               p9('This setting can shift the frequency of every note in your entire song up or down, keeping the "tonic" pitches (the brown rows in the pattern editor) aligned with the selected "key" pitch.'),
               p9(`If you've already placed some notes but they don't emphasize "tonic" pitches then the selected key isn't very meaningful. You can select the "Detect Key" option in the key menu to automatically align the most emphasized notes with "tonic" pitches.`)
             );
@@ -57842,8 +57730,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "key_octave":
           {
-            message = div22(
-              h222("Octave"),
+            message = div23(
+              h223("Octave"),
               p9('This setting can shift the "key" by an octave, allowing you to use a B- or C+ key.'),
               p9(`This goes from ${Config.octaveMin} to ${Config.octaveMax}.`)
             );
@@ -57851,48 +57739,48 @@ You should be redirected to the song at:<br /><br />
           break;
         case "tempo":
           {
-            message = div22(
-              h222("Song Tempo"),
+            message = div23(
+              h223("Song Tempo"),
               p9('This setting controls the speed of your song, measured in beats-per-minute. A "beat" is the duration of the little gray rectangles in the pattern editor. (In conventional music notation, a "quarter note" is usually equivalent to "beat".)')
             );
           }
           break;
         case "reverb":
           {
-            message = div22(
-              h222("Reverb"),
+            message = div23(
+              h223("Reverb"),
               p9(`Reverb is like a continuous echo effect. A little bit helps instruments sound more natural. Adding a lot of reverb can add sense of depth or mystery, but too much reverb can kinda "smear" sounds so that it's harder to distinguish notes or instruments, especially for lower "bass" notes.`)
             );
           }
           break;
         case "reverbMix":
           {
-            message = div22(
-              h222("Reverb Mix"),
+            message = div23(
+              h223("Reverb Mix"),
               p9("This setting controls the wet/dry mix of the reverb effect.")
             );
           }
           break;
         case "reverbDelay":
           {
-            message = div22(
-              h222("Reverb Delay"),
+            message = div23(
+              h223("Reverb Delay"),
               p9("This setting controls the delay of the reverb effect.")
             );
           }
           break;
         case "reverbShelf":
           {
-            message = div22(
-              h222("Reverb Shelf"),
+            message = div23(
+              h223("Reverb Shelf"),
               p9("This setting controls the shelf of the reverb effect.")
             );
           }
           break;
         case "rhythm":
           {
-            message = div22(
-              h222("Subgrid"),
+            message = div23(
+              h223("Subgrid"),
               p9("This setting determines how beats are divided. The pattern editor helps you align notes to an independent grid based on this setting."),
               p9(`If you've already placed some notes but they don't align with the subgrid, you can either select the "Quantize All Notes" option or the "Quantize Selected Patterns" to align your notes with the current subgrid value.`)
             );
@@ -57900,8 +57788,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "instrumentIndex":
           {
-            message = div22(
-              h222("Instrument Number"),
+            message = div23(
+              h223("Instrument Number"),
               p9(`In the "Channel Settings" option from 41Box's "Edit" menu, there are a few ways to enable multiple instruments per channel.`),
               p9("First, you could enable multiple simultaneous instruments per channel. All of the channel's instruments will play all of the notes in the channel at the same time, and you can click an instrument number to view and edit its settings."),
               p9("Second, you could enable different instruments per pattern. Only one of the instruments will play at any given time, but you can click the instrument number to change which instrument is used for the currently selected pattern(s)."),
@@ -57912,8 +57800,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "instrumentVolume":
           {
-            message = div22(
-              h222("Instrument Volume"),
+            message = div23(
+              h223("Instrument Volume"),
               p9("This setting controls the volume of the selected instrument without affecting the volume of the other instruments. This allows you to balance the loudness of each instrument relative to each other."),
               p9("Please be careful when using volume settings above 0. This indicates amplification and too much of that can trip the audio limiter built into this tool. This can lead to your song sounding muffled if overused. But when used carefully, amplification can be a powerful tool!")
             );
@@ -57921,8 +57809,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "pan":
           {
-            message = div22(
-              h222("Instrument Panning"),
+            message = div23(
+              h223("Instrument Panning"),
               p9("If you're listening through headphones or some other stereo sound system, this controls the position of the instrument and where the sound is coming from, ranging from left to right."),
               p9("As a suggestion, composers often put lead melodies, drums, and basses in the center, and spread other instruments toward either side. If too many instruments seem like they're coming from the same place, it can feel crowded and harder to distinguish individual sounds, especially if they cover a similar pitch range.")
             );
@@ -57930,8 +57818,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "panDelay":
           {
-            message = div22(
-              h222("Stereo Delay"),
+            message = div23(
+              h223("Stereo Delay"),
               p9("When panning, a slight delay is often added between the left and right ear to help make a sound feel more 'directional'. For example, in the real world your left ear will hear a sound coming from the left just slightly before the right ear."),
               p9("This setting controls how much delay is added. When this is set to minimum, panning only affects the volume of the left/right ear without changing the delay. This can help to get a more 'uniform' feeling sound, which can be desirable for making 8-bit music.")
             );
@@ -57939,40 +57827,40 @@ You should be redirected to the song at:<br /><br />
           break;
         case "arpeggioSpeed":
           {
-            message = div22(
-              h222("Arpeggio Speed"),
+            message = div23(
+              h223("Arpeggio Speed"),
               p9("This setting affects how fast your chord will 'arpeggiate', or cycle between notes. With a fast arpeggio speed it will sound rapid-fire, with a slow speed you can hear each note one after another.")
             );
           }
           break;
         case "twoNoteArpeggio":
           {
-            message = div22(
-              h222("Faster Two-Note Arpeggio"),
+            message = div23(
+              h223("Faster Two-Note Arpeggio"),
               p9("This setting makes arpeggios with only two notes in them happen twice as fast. Arpeggios with more notes in them are unaffected.")
             );
           }
           break;
         case "monophonic":
           {
-            message = div22(
-              h222("Monophonic Note"),
+            message = div23(
+              h223("Monophonic Note"),
               p9(`This setting controls which note of the chord your instrument will play. `)
             );
           }
           break;
         case "strumSpeedSlider":
           {
-            message = div22(
-              h222("Strum Speed"),
+            message = div23(
+              h223("Strum Speed"),
               p9("This setting controls the speed of the strum, which means how long it takes for each note to play consecutively.")
             );
           }
           break;
         case "detune":
           {
-            message = div22(
-              h222("Detune"),
+            message = div23(
+              h223("Detune"),
               p9("This setting can be used to finely control the pitch of your instrument. It is in units of 'cents', 100 of which equal a pitch shift of one semitone."),
               p9("Careful; you can quickly get very dissonant sounding songs by using this setting.")
             );
@@ -57980,8 +57868,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "instrumentType":
           {
-            message = div22(
-              h222("Instrument Type"),
+            message = div23(
+              h223("Instrument Type"),
               p9("41Box comes with many instrument presets, try them out! You can also create your own custom instruments!"),
               p9("There are also options for generating random instruments towards the top of the instrument type menu and for copying and pasting instrument settings in preferences.")
             );
@@ -57989,8 +57877,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "eqFilter":
           {
-            message = div22(
-              h222("EQ Filter"),
+            message = div23(
+              h223("EQ Filter"),
               p9("Filters are a way of emphasizing or diminishing different parts of a sound. Musical notes have a fundamental (base) frequency, but the sound of a musical note also has parts at higher frequencies and filters can adjust the volume of each of these parts based on their frequency."),
               p9("Click in the filter editor to insert, delete, or drag a filter control point. The horizontal position of the point determines which frequencies it affects, and the vertical position determines how the volume is affected at that frequency."),
               p9('Insert a new point on the left side of the filter editor to add a "high-pass" filter point, which additionally reduces the volume of lower frequencies, or insert a new point on the right side to add a "low-pass" filter point which reduces the volume of higher frequencies.'),
@@ -58000,8 +57888,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "noteFilter":
           {
-            message = div22(
-              h222("Note Filter"),
+            message = div23(
+              h223("Note Filter"),
               p9("Note filters are mostly the same as EQ filters, but have a different purpose. EQ filters are for overall adjustments, whereas note filters are for dynamic control and can be moved with envelopes. Note filters also change how the distortion effect sounds."),
               p9("Filters are a way of emphasizing or diminishing different parts of a sound. Musical notes have a fundamental (base) frequency, but the sound of a musical note also has parts at higher frequencies and filters can adjust the volume of each of these parts based on their frequency."),
               p9("Click in the filter editor to insert, delete, or drag a filter control point. The horizontal position of the point determines which frequencies it affects, and the vertical position determines how the volume is affected at that frequency."),
@@ -58011,8 +57899,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "fadeInOut":
           {
-            message = div22(
-              h222("Fade In/Out"),
+            message = div23(
+              h223("Fade In/Out"),
               p9("This setting controls how long it takes for notes to reach full volume at the beginning or decay to silence at the end."),
               p9("An instant fade-in sounds like instruments that are played by hitting or plucking, whereas slower fade-ins sound like instruments that are played by blowing air."),
               p9("You can also make the fade-out start before the note ends to leave a gap before the next note starts, or after the note ends to allow the sound of the end of the note to overlap with the start of the next note.")
@@ -58021,8 +57909,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "transition":
           {
-            message = div22(
-              h222("Transition"),
+            message = div23(
+              h223("Transition"),
               p9("Usually, when one note ends at the same time another begins, the old note will fade out and the new note will fade in based on the fade in/out settings, but this setting can override that, connecting the end of one note to the beginning of the next."),
               p9(`The "interrupt" transition makes the wave suddenly change from the old note's frequency to the new note's frequency without any fading, but still restarts envelopes at the beginning of the new note. The "continue" transition is similar but it doesn't even restart envelopes, and can be used to make each of the notes in a chord start or stop at different times!`),
               p9(`The "slide" transition makes the pitch shift quickly but not instantaneously from the old note's frequency to the new note's frequency, and softly restarts envelopes. The "slide in pattern" transition is the same except it doesn't connect the last note in a pattern to the first note in the next pattern.`)
@@ -58031,32 +57919,32 @@ You should be redirected to the song at:<br /><br />
           break;
         case "slideSpeedSlider":
           {
-            message = div22(
-              h222("Slide Speed"),
+            message = div23(
+              h223("Slide Speed"),
               p9("This setting controls the speed of the slide transition, which means how long it takes to slide from one note to the other.")
             );
           }
           break;
         case "chipWave":
           {
-            message = div22(
-              h222("Chip Wave"),
+            message = div23(
+              h223("Chip Wave"),
               p9("41Box comes with some sound waves based on classic electronic sound chips, as well as several unique waves. This is the basic source of the sound of the instrument, which is modified by the other instrument settings.")
             );
           }
           break;
         case "chipNoise":
           {
-            message = div22(
-              h222("Noise"),
+            message = div23(
+              h223("Noise"),
               p9("41Box comes with several basic noise sounds. These do not have any distinct musical pitch, and can be used like drums to create beats and emphasize your song's rhythm.")
             );
           }
           break;
         case "supersawDynamism":
           {
-            message = div22(
-              h222("Supersaw Dynamism"),
+            message = div23(
+              h223("Supersaw Dynamism"),
               p9("A supersaw is a combination of many sawtooth waves, and this setting controls the contribution of extra sawtooth waves."),
               p9('At the low end of the slider, only the first wave is contributing to the sound, which sounds like an ordinary static sawtooth wave. At the maximum setting, all of the waves are contributing equally and the resulting tone can randomly shift depending on how the waves line up with each other, similar to the "unison" and "chorus" settings.')
             );
@@ -58064,8 +57952,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "supersawSpread":
           {
-            message = div22(
-              h222("Supersaw Spread"),
+            message = div23(
+              h223("Supersaw Spread"),
               p9("A supersaw is a combination of many sawtooth waves, and this setting controls the distance between their frequencies. The dynamism setting must be used for the extra waves to have any effect."),
               p9('At the low end of the spread slider, all of the voices have the same frequency but random phase, resulting in a different sound every time a note starts. In the middle, the waves all have slightly different frequencies that shift in and out of phase over time similar to the "unison" and "chorus" settings, creating a classic supersaw sound. At the extreme end, the frequencies are so far apart they sound dissonant.')
             );
@@ -58073,8 +57961,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "supersawShape":
           {
-            message = div22(
-              h222("Supersaw Shape"),
+            message = div23(
+              h223("Supersaw Shape"),
               p9("This supersaw instrument includes an option to change the shape of the waves from sawtooth waves to pulse waves. Use this setting to morph between the two shapes."),
               p9("When a pulse wave shape is used, you can also control the pulse width with a separate setting.")
             );
@@ -58082,16 +57970,16 @@ You should be redirected to the song at:<br /><br />
           break;
         case "pulseWidth":
           {
-            message = div22(
-              h222("Pulse Wave Width"),
+            message = div23(
+              h223("Pulse Wave Width"),
               p9("This setting controls the shape and sound of a pulse wave. At the minimum width, it sounds light and buzzy. At the maximum width, it is shaped like a classic square wave.")
             );
           }
           break;
         case "unison":
           {
-            message = div22(
-              h222("Unison"),
+            message = div23(
+              h223("Unison"),
               p9("This instrument can play multiple identical waves at different frequencies. When two waves play at slightly different frequencies, they move in and out of phase with each other over time as different parts of the waves line up. This creates a dynamic, shifting sound. Pianos are a common example of this kind of sound, because each piano key strikes multiple strings that are tuned to slightly different frequencies."),
               p9('The distance between two frequencies is called an "interval", and this setting controls how large it is. If the interval is too wide, then the waves may sound out-of-tune and "dissonant". However, if the interval is even larger, then the two frequencies can even be distinct pitches.'),
               p9("Adding more than two waves amplifies these effects. ")
@@ -58100,8 +57988,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "chords":
           {
-            message = div22(
-              h222("Chords"),
+            message = div23(
+              h223("Chords"),
               p9("When multiple different notes occur at the same time, this is called a chord. Chords can be created in 41Box's pattern editor by adding notes above or below another note."),
               p9('This setting determines how chords are played. The standard option is "simultaneous" which starts playing all of the pitches in a chord at the same instant. The "strum" option is similar, but plays the notes starting at slightly different times. The "arpeggio" option is used in "chiptune" style music and plays a single tone that rapidly alternates between all of the pitches in the chord. The "monophonic" option allows you to have only one tone in a chord play at a time. '),
               p9('Some 41Box instruments have an option called "custom interval" which uses the chord notes to control the interval between the waves of a single tone. This can create strange sound effects when combined with FM modulators.')
@@ -58110,48 +57998,48 @@ You should be redirected to the song at:<br /><br />
           break;
         case "vibrato":
           {
-            message = div22(
-              h222("Vibrato"),
+            message = div23(
+              h223("Vibrato"),
               p9("This setting causes the frequency of a note to wobble slightly. Singers and violinists often use vibrato.")
             );
           }
           break;
         case "vibratoDepth":
           {
-            message = div22(
-              h222("Vibrato Depth"),
+            message = div23(
+              h223("Vibrato Depth"),
               p9("This setting affects the depth of your instrument's vibrato, making the wobbling effect sound stronger or weaker.")
             );
           }
           break;
         case "vibratoDelay":
           {
-            message = div22(
-              h222("Vibrato Delay"),
+            message = div23(
+              h223("Vibrato Delay"),
               p9("This setting changes when vibrato starts to kick in after a note is played. Vibrato is most common for long held notes and less common in short notes, so this can help you achieve that effect.")
             );
           }
           break;
         case "vibratoSpeed":
           {
-            message = div22(
-              h222("Vibrato Speed"),
+            message = div23(
+              h223("Vibrato Speed"),
               p9("This setting determines how fast the vibrato's up-and-down wobble effect will happen for your instrument.")
             );
           }
           break;
         case "vibratoType":
           {
-            message = div22(
-              h222("Vibrato Type"),
+            message = div23(
+              h223("Vibrato Type"),
               p9("This determines the way vibrato causes your instrument's pitch to wobble. The normal type is smooth up and down, the shaky type is chaotic.")
             );
           }
           break;
         case "algorithm":
           {
-            message = div22(
-              h222("FM Algorithm"),
+            message = div23(
+              h223("FM Algorithm"),
               p9("FM Synthesis is a mysterious but powerful technique for crafting sounds, popularized by Yamaha keyboards and the Sega Genesis/Mega Drive. It may seem confusing, but try playing around with the options until you get a feel for it, or check out some of the preset examples!"),
               p9("This FM synthesizer uses up to four waves, numbered 1, 2, 3, and 4. Each wave may have its own frequency and volume."),
               p9('There are two kinds of waves: "carrier" waves play a tone out loud, but "modulator" waves distort other waves instead. Wave 1 is always a carrier and plays a tone, but other waves may distort it. The "Algorithm" setting determines which waves are modulators, and which other waves those modulators distort. For example, "1\u21902" means that wave 2 modulates wave 1, and wave 1 plays out loud.')
@@ -58160,24 +58048,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "feedbackType":
           {
-            message = div22(
-              h222("Feedback Type"),
+            message = div23(
+              h223("Feedback Type"),
               p9("Modulators distort in one direction (like 1\u21902), but you can also use the feedback setting to make any wave distort in the opposite direction (1\u21922), or even itself (1\u27F2).")
             );
           }
           break;
         case "feedbackVolume":
           {
-            message = div22(
-              h222("Feedback Distortion"),
+            message = div23(
+              h223("Feedback Distortion"),
               p9("This setting controls the amount of feedback distortion based on the feedback type setting.")
             );
           }
           break;
         case "operatorFrequency":
           {
-            message = div22(
-              h222("Operator Frequency"),
+            message = div23(
+              h223("Operator Frequency"),
               p9('This setting controls the frequency of an individual FM wave, relative to the fundamental frequency of the note. The multiplier 1\xD7 is the same as the fundamental frequency, whereas 2x would be an octave (12 semitones) above it. The frequencies with a "~" are slightly detuned and shift in and out of phase over time compared to the other frequencies.'),
               p9('Try different combinations of a "carrier" wave and a "modulator" wave with different frequencies to get a feel for how they sound together.')
             );
@@ -58185,16 +58073,16 @@ You should be redirected to the song at:<br /><br />
           break;
         case "operatorVolume":
           {
-            message = div22(
-              h222("Operator Volume"),
+            message = div23(
+              h223("Operator Volume"),
               p9('This setting controls the volume of "carrier" waves, or the amount of distortion that "modulator" waves apply to other waves.')
             );
           }
           break;
         case "spectrum":
           {
-            message = div22(
-              h222("Spectrum"),
+            message = div23(
+              h223("Spectrum"),
               p9("This setting allows you to draw your own noise spectrum! This is good for making drum sounds."),
               p9("If you only use certain frequencies and a soft fade in/out, it's also possible to make howling wind sounds or even musical wind instruments."),
               p9("The left side of the spectrum editor controls the noise energy at lower frequencies, and the right side controls higher frequencies.")
@@ -58203,8 +58091,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "harmonics":
           {
-            message = div22(
-              h222("Harmonics"),
+            message = div23(
+              h223("Harmonics"),
               p9("This setting allows you to design your own sound wave! Most musical waves are actually a combination of sine waves at certain frequencies, and this lets you control the volume of each sine wave individually."),
               p9("The left side of the harmonics editor controls the sine wave volumes at lower frequencies, and the right side controls higher frequencies.")
             );
@@ -58212,24 +58100,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "effects":
           {
-            message = div22(
-              h222("Effects"),
+            message = div23(
+              h223("Effects"),
               p9("41Box has many different kinds of special effects you can add to instruments. You can turn on multiple effects at once, and they can be configured individually. Try them all out!")
             );
           }
           break;
         case "drumsetEnvelope":
           {
-            message = div22(
-              h222("Drumset Envelope"),
+            message = div23(
+              h223("Drumset Envelope"),
               p9("This drumset comes with a low-pass filter, and this setting can dynamically change the low-pass filter frequency over time. Each row in the pattern editor can have a different envelope shape.")
             );
           }
           break;
         case "drumsetSpectrum":
           {
-            message = div22(
-              h222("Drumset Spectrum"),
+            message = div23(
+              h223("Drumset Spectrum"),
               p9("This setting allows you to draw your own noise spectrum! This is good for making drumsets. Each row in the pattern editor gets its own spectrum."),
               p9("The left side of the spectrum editor controls the noise energy at lower frequencies, and the right side controls higher frequencies.")
             );
@@ -58237,48 +58125,48 @@ You should be redirected to the song at:<br /><br />
           break;
         case "chorus":
           {
-            message = div22(
-              h222("Chorus"),
+            message = div23(
+              h223("Chorus"),
               p9("The chorus effect combines multiple copies of the instrument's sound and adds a bit of vibrato to simulate an ensemble of instruments or voices. Drag the slider to control how much chorus is added.")
             );
           }
           break;
         case "chorusMix":
           {
-            message = div22(
-              h222("Chorus Mix"),
+            message = div23(
+              h223("Chorus Mix"),
               p9("This setting controls the wet/dry mix of the Chorus effect.")
             );
           }
           break;
         case "echo":
           {
-            message = div22(
-              h222("Echo"),
+            message = div23(
+              h223("Echo"),
               p9("The echo effect repeats the instrument's sound after a delay, and each echo is a little bit quieter than the last.")
             );
           }
           break;
         case "echoSustain":
           {
-            message = div22(
-              h222("Echo Volume"),
+            message = div23(
+              h223("Echo Volume"),
               p9("This setting controls the volume of each echo.")
             );
           }
           break;
         case "echoDelay":
           {
-            message = div22(
-              h222("Echo Delay"),
+            message = div23(
+              h223("Echo Delay"),
               p9("This setting controls the length of each echo delay.")
             );
           }
           break;
         case "pitchShift":
           {
-            message = div22(
-              h222("Pitch Shift"),
+            message = div23(
+              h223("Pitch Shift"),
               p9("This setting makes instruments play higher or lower pitches than the ones displayed in the pattern editor. Be careful that you don't confuse yourself!"),
               p9("You can combine this with envelopes to bend pitch over time, or play multiple simultaneous instruments with different pitch shifts for interesting layered sounds."),
               p9('The intervals created by this setting are in "just intonation" which means they stay in phase with the original pitch instead of shifting in and out of phase over time. If you want the shifting, add the detune effect!')
@@ -58293,8 +58181,8 @@ You should be redirected to the song at:<br /><br />
         // } break;
         case "distortion":
           {
-            message = div22(
-              h222("Distortion"),
+            message = div23(
+              h223("Distortion"),
               p9("This is the famous electric guitar effect! However, there are some things to be aware of."),
               p9(`First, most chords don't sound right when combined with heavy distortion. The only chords commonly used with distorted electric guitars are "power chords" which consist of a root note, a "fifth" note above that, and/or any octaves of those two notes.`),
               p9("Second, the distortion sound depends a lot on filtering. In particular, I recommend enabling the note filter effect, and adding both high-pass and low-pass points to the note filter. (Note filters are applied first, then distortion which transforms the sound based on that filtering, then the EQ filter is applied last.)"),
@@ -58304,24 +58192,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "distortionMix":
           {
-            message = div22(
-              h222("Distortion Mix"),
+            message = div23(
+              h223("Distortion Mix"),
               p9("This setting controls the wet/dry mix of the distortion effect.")
             );
           }
           break;
         case "bitcrusherQuantization":
           {
-            message = div22(
-              h222("Bitcrusher Quantization"),
+            message = div23(
+              h223("Bitcrusher Quantization"),
               p9(`This effect makes stuff sounds harsher, artificial, and "low quality", which is great if that's what you're going for!`)
             );
           }
           break;
         case "bitcrusherFreq":
           {
-            message = div22(
-              h222("Frequency Quantization"),
+            message = div23(
+              h223("Frequency Quantization"),
               p9("The bitcrusher effect comes with an additional frequency quantization effect! This is a fun one to play with, especially when combined with the note filter effect."),
               p9("Every other notch on this slider is aligned with the currently selected key of the song, and the in-between notches are aligned with the tritones of the key.")
             );
@@ -58329,8 +58217,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "envelopes":
           {
-            message = div22(
-              h222("Envelopes"),
+            message = div23(
+              h223("Envelopes"),
               p9("Envelopes are a way to dynamically adjust various other settings over time, usually based on how long the note lasts. Press the + button to add an envelope, then use the menus below to select which setting to control and the curve of the envelope. Try different combinations to see how they sound!"),
               p9('Most envelope curves restart from the beginning every time a new note plays. The "note size" option is based on the note width as drawn in the pattern editor while the "pitch" option is based on the pitch of the note played. The "random" envelope type deterministically produces a random result based on either the time or pitch of a note.'),
               p9("Envelope curves move in the range from 0 to 1 (or vice versa), where 0 means as quiet as possible and 1 is the same as the corresponding position selected in the instrument settings above. If multiple envelopes are targetting the same setting, they are multiplied before applying to the setting.")
@@ -58339,16 +58227,16 @@ You should be redirected to the song at:<br /><br />
           break;
         case "discreteEnvelope":
           {
-            message = div22(
-              h222("Use Discrete Envelopes?"),
+            message = div23(
+              h223("Use Discrete Envelopes?"),
               p9("Envelopes are usually interpolated, meaning they change continuously and smoothly. This setting, when ticked, makes envelopes not interpolate. It's a small difference, but can be helpful for some chip noises, and it's most noticeable with the 'blip' transitions.")
             );
           }
           break;
         case "envelopeSpeed":
           {
-            message = div22(
-              h222("Envelope Speed"),
+            message = div23(
+              h223("Envelope Speed"),
               p9("This setting controls the speed of ALL envelopes for the instrument. Each envelope 'plays' at a certain speed, and this slider can scale it to play faster or slower. You can use this to fine-tune your tremolo or how fast something decays to get just the right effect."),
               p9("Note that, while this setting is limited in the sense that it controls all envelopes at once, you can still achieve a variety of outcomes by trying combinations of modes of each envelope type, which typically differ only in speed.")
             );
@@ -58356,8 +58244,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "perEnvelopeSpeed":
           {
-            message = div22(
-              h222("Individual Envelope Speed"),
+            message = div23(
+              h223("Individual Envelope Speed"),
               p9("This setting is applied per envelope rather than all of them simultaneously, unlike the envelope speed in the top dropdown."),
               p9("This controls the speed of this envelope as a multiplier of the global envelope speed and the envelope curve"),
               p9("The speed of an envelope changes how fast its runs. In BeepBox, this is equivalent to the numbers beside each envelope type's name."),
@@ -58368,7 +58256,7 @@ You should be redirected to the song at:<br /><br />
           break;
         case "usedInstrument":
           {
-            message = div22(
+            message = div23(
               h3("'Is this instrument used somewhere else?'"),
               p9("This indicator will light up when the instrument you're currently looking at is used in another place in your song (outside the selection)."),
               p9("This can be useful when you're not sure if you've used the instrument before and making edits carelessly could change other parts of the song.")
@@ -58377,7 +58265,7 @@ You should be redirected to the song at:<br /><br />
           break;
         case "usedPattern":
           {
-            message = div22(
+            message = div23(
               h3("'Is this pattern used somewhere else?'"),
               p9("This indicator will light up when the pattern you're currently looking at is used in another place in your song (outside the selection)."),
               p9("This can be useful when you're not sure if you've used the pattern before and making edits carelessly could change other parts of the song.")
@@ -58386,8 +58274,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "modChannel":
           {
-            message = div22(
-              h222("Modulator Channel"),
+            message = div23(
+              h223("Modulator Channel"),
               p9("Modulators can be used to change settings in your song automatically over time. This technique is also known as automation."),
               p9("This setting controls which channel the modulators will take effect for. If you choose 'Song', you can change song-wide settings too!")
             );
@@ -58395,8 +58283,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "modInstrument":
           {
-            message = div22(
-              h222("Modulator Instrument"),
+            message = div23(
+              h223("Modulator Instrument"),
               p9("Modulators can be used to change settings in your song automatically over time. This technique is also known as automation."),
               p9("This setting controls which instrument your modulator will apply to within the given channel you've chosen."),
               p9("If you choose 'all', every instrument in the channel will be affected. If you choose 'active', just the current ones used in this pattern will be instead."),
@@ -58406,8 +58294,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "modSet":
           {
-            message = div22(
-              h222("Modulator Setting"),
+            message = div23(
+              h223("Modulator Setting"),
               p9("This is the parameter that you want to change with this modulator. For example, if you set this to 'Tempo', you can speed up or slow down your song by laying notes in the pattern editor."),
               p9("Note that you'll see different options if your channel is set to 'Song' versus a channel number. With 'Song', you'll see song-wide settings such as tempo. With a channel, you'll see specific instrument settings. Adding more effects to the instrument causes modulators for them to be available, so be sure to experiment!"),
               p9("Most modulators behave as you'd expect and work just as if you were moving their associated slider. Click the '?' when you have a setting selected to get more info about it!")
@@ -58416,8 +58304,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "modFilter":
           {
-            message = div22(
-              h222("Filter Target"),
+            message = div23(
+              h223("Filter Target"),
               p9("This setting specifies which parameter of your targeted filter you would like to change."),
               p9("With the 'morph' setting, the note value for your modulator represents the number of a subfilter to 'morph' into over time. For example, dragging a note from 0 to 7 will morph from your main filter to the 7th subfilter. To change how your subfilters are set up, click the '+' button on the target filter."),
               p9("With a Dot setting, you can fine-tune the exact location of every dot on your filter graph. Note that this is extremely intensive if you want to modulate all dots - a morph is better in that case - but this can come in handy for small adjustments.")
@@ -58426,24 +58314,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "transitionBar":
           {
-            message = div22(
-              h222("Tie Notes Over Bars"),
+            message = div23(
+              h223("Tie Notes Over Bars"),
               p9("With this option ticked, notes won't transition across bars if you put notes with the same pitches at the start of the next bar. Instead they will 'tie over' and sound like one long note.")
             );
           }
           break;
         case "clicklessTransition":
           {
-            message = div22(
-              h222("Clickless Transition"),
+            message = div23(
+              h223("Clickless Transition"),
               p9("Sometimes, seamless and other transition types can make audible 'clicks' when changing between notes. Ticking this option will cause those clicks to be silenced as much as possible.")
             );
           }
           break;
         case "aliases":
           {
-            message = div22(
-              h222("Aliasing"),
+            message = div23(
+              h223("Aliasing"),
               p9("41Box applies a technique called 'anti-aliasing' to instruments normally to help them sound cleaner even at high frequencies and low sample rates."),
               p9("When this setting is ticked that technique is disabled, so you may hear strange audio artifacts especially at high pitches and when bending notes. However, this can lend a grungy sound to an instrument that could be desirable.")
             );
@@ -58451,8 +58339,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "operatorWaveform":
           {
-            message = div22(
-              h222("Operator Waveform"),
+            message = div23(
+              h223("Operator Waveform"),
               p9("This setting controls the what kind of sound wave an individual FM wave uses."),
               p9("By defualt the FM synth uses sinewaves.")
             );
@@ -58460,8 +58348,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "filterType":
           {
-            message = div22(
-              h222("Filter Type"),
+            message = div23(
+              h223("Filter Type"),
               p9("Toggling these buttons lets you choose between a simple filter interface with two sliders, or the more advanced filter graph."),
               p9("The two-slider version controls a single low-pass filter and was used in legacy versions. It is not as powerful, but if you feel overwhelmed you can start with this."),
               p9("Note that switching from the simple interface to the advanced interface will convert your current settings, so you can also use it as a basis for later tweaking.")
@@ -58470,8 +58358,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "filterCutoff":
           {
-            message = div22(
-              h222("Low-Pass Filter Cutoff Frequency"),
+            message = div23(
+              h223("Low-Pass Filter Cutoff Frequency"),
               p9('The lowest setting feels "muffled" or "dark", and the highest setting feels "harsh" or "bright".'),
               p9("Most sounds include a range of frequencies from low to high. 41Box instruments have a filter that allows the lowest frequencies to pass through at full volume, but can reduce the volume of the higher frequencies that are above a cutoff frequency. This setting controls the cutoff frequency and thus the range of higher frequencies that are reduced."),
               p9("This cutoff setting also determines which frequency resonates when the resonance peak setting is used.")
@@ -58480,8 +58368,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "filterResonance":
           {
-            message = div22(
-              h222("Low-Pass Filter Resonance Peak"),
+            message = div23(
+              h223("Low-Pass Filter Resonance Peak"),
               p9("Increasing this setting emphasizes a narrow range of frequencies, based on the position of the filter cutoff setting. This can be used to imitate the resonant bodies of acoustic instruments and other interesting effects."),
               p9("The filter preserves the volume of frequencies that are below the cutoff frequency, and reduces the volume of frequencies that are above the cutoff. If this setting is used, the filter also increases the volume of frequencies that are near the cutoff.")
             );
@@ -58489,70 +58377,70 @@ You should be redirected to the song at:<br /><br />
           break;
         case "loopControls":
           {
-            message = div22(h222("Loop Controls"), p9("This enables the use of parameters that control how a chip wave should repeat."));
+            message = div23(h223("Loop Controls"), p9("This enables the use of parameters that control how a chip wave should repeat."));
           }
           break;
         case "loopMode":
           {
-            message = div22(h222("Loop Mode"), p9("This sets the way the chip wave loops when its ends are reached."), p9('The "Loop" mode is the default: when the end of the loop is reached, it will jump back to the starting point of the loop.'), p9('The "Ping-Pong" mode starts playing the chip wave backwards when the end of the loop is reached. Once it reaches the start of the loop, it will start playing forwards again, endlessly going back and forth.'), p9(`The "Play Once" mode stops the chip wave once the end is reached (or the start of the loop, if it's playing backwards).`), p9(`The "Play Loop Once" mode stops the chip wave once the end of the loop is reached (or the start of the loop, if it's playing backwards).`));
+            message = div23(h223("Loop Mode"), p9("This sets the way the chip wave loops when its ends are reached."), p9('The "Loop" mode is the default: when the end of the loop is reached, it will jump back to the starting point of the loop.'), p9('The "Ping-Pong" mode starts playing the chip wave backwards when the end of the loop is reached. Once it reaches the start of the loop, it will start playing forwards again, endlessly going back and forth.'), p9(`The "Play Once" mode stops the chip wave once the end is reached (or the start of the loop, if it's playing backwards).`), p9(`The "Play Loop Once" mode stops the chip wave once the end of the loop is reached (or the start of the loop, if it's playing backwards).`));
           }
           break;
         case "loopStart":
           {
-            message = div22(h222("Loop Start Point"), p9(`This specifies where the loop region of the chip wave starts. It's measured in "samples", or rather, it refers to a point on a waveform.`), p9('Be careful with tiny loop sizes (especially combined with high pitches), they may re-introduce aliasing even if the "Aliasing" checkbox is unchecked.'));
+            message = div23(h223("Loop Start Point"), p9(`This specifies where the loop region of the chip wave starts. It's measured in "samples", or rather, it refers to a point on a waveform.`), p9('Be careful with tiny loop sizes (especially combined with high pitches), they may re-introduce aliasing even if the "Aliasing" checkbox is unchecked.'));
           }
           break;
         case "loopEnd":
           {
-            message = div22(h222("Loop End Point"), p9(`This specifies where the loop region of the chip wave ends. It's measured in "samples", or rather, it refers to a point on a waveform.`), p9("The button next to the input box sets this to end of the chip wave."), p9('Be careful with tiny loop sizes (especially combined with high pitches), they may re-introduce aliasing even if the "Aliasing" checkbox is unchecked.'));
+            message = div23(h223("Loop End Point"), p9(`This specifies where the loop region of the chip wave ends. It's measured in "samples", or rather, it refers to a point on a waveform.`), p9("The button next to the input box sets this to end of the chip wave."), p9('Be careful with tiny loop sizes (especially combined with high pitches), they may re-introduce aliasing even if the "Aliasing" checkbox is unchecked.'));
           }
           break;
         case "offset":
           {
-            message = div22(h222("Offset"), p9(`This specifies where the chip wave should start playing from. You can use this to chop up a large sample, to say, turn a drum loop into a drum kit! It's measured in "samples", or rather, it refers to a point on a waveform.`));
+            message = div23(h223("Offset"), p9(`This specifies where the chip wave should start playing from. You can use this to chop up a large sample, to say, turn a drum loop into a drum kit! It's measured in "samples", or rather, it refers to a point on a waveform.`));
           }
           break;
         case "backwards":
           {
-            message = div22(h222("Backwards"), p9("When set, the chip wave will start playing backwards. After checking this, you may want to adjust the offset to start from a different point that makes sense for this mode."));
+            message = div23(h223("Backwards"), p9("When set, the chip wave will start playing backwards. After checking this, you may want to adjust the offset to start from a different point that makes sense for this mode."));
           }
           break;
         case "decimalOffset":
           {
-            message = div22(
-              h222("Decimal Offset"),
+            message = div23(
+              h223("Decimal Offset"),
               p9("The decimal offset is subtracted from the pulse width value, enabling the use of numbers such as 12.5 or 6.25. This could be useful if you're trying to recreate the sound of old soundchips.")
             );
           }
           break;
         case "unisonVoices":
           {
-            message = div22(
-              h222("Unison Voices"),
+            message = div23(
+              h223("Unison Voices"),
               p9('This setting controls how many voices there are in a unison. Unisons such as "none" or "detune" use 1 voice, many other unisons use 2 voices, and some use up to ' + Config.unisonVoicesMax + " voices")
             );
           }
           break;
         case "unisonSpread":
           {
-            message = div22(
-              h222("Unison Spread"),
+            message = div23(
+              h223("Unison Spread"),
               p9("This setting controls the distance between the voices, in semitones. A small amount of spread causes the voice's waves to shift in and out from each other, causing a shimmering effect. Larger spread will cause the voices to act like separate notes.")
             );
           }
           break;
         case "unisonOffset":
           {
-            message = div22(
-              h222("Unison Offset"),
+            message = div23(
+              h223("Unison Offset"),
               p9("This setting controls the detune applied to ALL voices, in semitones.")
             );
           }
           break;
         case "unisonExpression":
           {
-            message = div22(
-              h222("Unison Volume"),
+            message = div23(
+              h223("Unison Volume"),
               p9("This setting controls the unison volume. Use this if the unison makes your instrument too loud in comparison to other instruments."),
               p9("If this is set to a negative value, it will invert the wave!")
             );
@@ -58560,16 +58448,16 @@ You should be redirected to the song at:<br /><br />
           break;
         case "unisonSign":
           {
-            message = div22(
-              h222("Unison Sign"),
+            message = div23(
+              h223("Unison Sign"),
               p9("This setting is a volume multiplier applied to every voice EXCEPT the first. This setting will only work correctly with more than one voices.")
             );
           }
           break;
         case "pitchRange":
           {
-            message = div22(
-              h222("Pitch Envelope Start and End"),
+            message = div23(
+              h223("Pitch Envelope Start and End"),
               p9("These two settings will adjust where the start and end of the pitch envelope affects. Everything below start envelope will be the value of the lower bound, everything above end envelope will be upper bound, and everything inbetween will scale linearly based on pitch (the opposite is true if inverted)."),
               p9("This will NOT work properly if pitch start is greater than pitch end."),
               p9("These values are different than the MIDI numbers. These correspond to how many paino keys from the bottom of the song player a specific pitch is")
@@ -58578,8 +58466,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "noteSizeRange":
           {
-            message = div22(
-              h222("Note Size Envelope Start and End"),
+            message = div23(
+              h223("Note Size Envelope Start and End"),
               p9("These two settings work vert similarly to the pitch range bounds, except for note size envelopes instead. Everything below start envelope will be the value of the lower bound, everything above end envelope will be upper bound, and everything inbetween will scale linearly based on note size (the opposite is true if inverted)."),
               p9("This will NOT work properly if note size start is greater than note size end.")
             );
@@ -58587,16 +58475,16 @@ You should be redirected to the song at:<br /><br />
           break;
         case "envelopeInvert":
           {
-            message = div22(
-              h222("Envelope Inversion"),
+            message = div23(
+              h223("Envelope Inversion"),
               p9("This setting will invert the envelope curve. So instead of, for example, lower pitches leading to a smaller output, lower pitches can lead to a greater output.")
             );
           }
           break;
         case "envelopeRange":
           {
-            message = div22(
-              h222("Envelope Bounds"),
+            message = div23(
+              h223("Envelope Bounds"),
               p9("These two settings stretch or shrink the envelope vertically, allowing for different ranges of affect."),
               p9("This will NOT work properly if lower bound is greater than upper bound.")
             );
@@ -58604,24 +58492,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "modEnvelope":
           {
-            message = div22(
-              h222("Envelope Target"),
+            message = div23(
+              h223("Envelope Target"),
               p9("This setting specifies which envelope of the specified instrument you would like to change.")
             );
           }
           break;
         case "randomSteps":
           {
-            message = div22(
-              h222("Random Envelope Steps"),
+            message = div23(
+              h223("Random Envelope Steps"),
               p9('This setting changes how many "steps", or different possible values can be outputted. For example, a step size of 2 will output either 0 or 1, and a step size of 3 either 0, 0.5, or 1. Every step is equidistant from each other')
             );
           }
           break;
         case "randomSeed":
           {
-            message = div22(
-              h222("Random Envelope Seed"),
+            message = div23(
+              h223("Random Envelope Seed"),
               p9("There are 64 seeds, or pseudorandom patterns that you can choose from when enveloping a setting."),
               p9('The same seed will output the same value per tick or pitch if the other envelope settings are also the same, meaning that if two different songs use the same seed for their envelope they will have the same "randomization".')
             );
@@ -58629,8 +58517,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "songeq":
           {
-            message = div22(
-              h222("Song Eq Filter"),
+            message = div23(
+              h223("Song Eq Filter"),
               p9("Filters are a way of emphasizing or diminishing different parts of a sound. Musical notes have a fundamental (base) frequency, but the sound of a musical note also has parts at higher frequencies and filters can adjust the volume of each of these parts based on their frequency."),
               p9("Click in the filter editor to insert, delete, or drag a filter control point. The horizontal position of the point determines which frequencies it affects, and the vertical position determines how the volume is affected at that frequency."),
               p9('Insert a new point on the left side of the filter editor to add a "high-pass" filter point, which additionally reduces the volume of lower frequencies, or insert a new point on the right side to add a "low-pass" filter point which reduces the volume of higher frequencies.'),
@@ -58640,8 +58528,8 @@ You should be redirected to the song at:<br /><br />
           break;
         case "lfoEnvelopeWaveform":
           {
-            message = div22(
-              h222("LFO Envelope Waveform"),
+            message = div23(
+              h223("LFO Envelope Waveform"),
               p9("LFO envelopes can output a variety of different waveforms, from old tremolo's sine to more complex ones."),
               p9("These waves are: sines, squares, triangles, sawtooths, trapezoids, and stepped variants of triangles and sawtooths.")
             );
@@ -58649,24 +58537,24 @@ You should be redirected to the song at:<br /><br />
           break;
         case "randomEnvelopeType":
           {
-            message = div22(
-              h222("Random Envelope Type"),
+            message = div23(
+              h223("Random Envelope Type"),
               p9("Random Envelopes can switch between being determined by the time in the song, the pitch of the note, or per note trigger.")
             );
           }
           break;
         case "ringMod":
           {
-            message = div22(
-              h222("Ring Modulation"),
+            message = div23(
+              h223("Ring Modulation"),
               p9(`This setting multiplies a selected wave's frequency with an instrument frequency, this is useful for "bell-like" instruments.`)
             );
           }
           break;
         case "RingModHz":
           {
-            message = div22(
-              h222("Ring Modulation (Hertz)"),
+            message = div23(
+              h223("Ring Modulation (Hertz)"),
               p9(`This setting changes the Hertz of the multiplied frequency.`)
               // p(`The offset allows you to increment the Hertz by 1.`),
             );
@@ -58674,96 +58562,96 @@ You should be redirected to the song at:<br /><br />
           break;
         case "ringModChipWave":
           {
-            message = div22(
-              h222("Ring Mod Chip Wave"),
+            message = div23(
+              h223("Ring Mod Chip Wave"),
               p9("This is the shape of the wave modulating your instrument's sound")
             );
           }
           break;
         case "granular":
           {
-            message = div22(
-              h222("Granular Synthesis"),
+            message = div23(
+              h223("Granular Synthesis"),
               p9(`This effect is based on granular synthesis! It takes random points from a wave and rearranges them to form "sonic clouds".`)
             );
           }
           break;
         case "granularMix":
           {
-            message = div22(
-              h222("Granular Mix"),
+            message = div23(
+              h223("Granular Mix"),
               p9("This setting controls the wet/dry mix of the granular effect.")
             );
           }
           break;
         case "grainSize":
           {
-            message = div22(
-              h222("Grain Size"),
+            message = div23(
+              h223("Grain Size"),
               p9(`This setting controls the size of the grain.`)
             );
           }
           break;
         case "grainAmount":
           {
-            message = div22(
-              h222("Grain Freq"),
+            message = div23(
+              h223("Grain Freq"),
               p9(`This setting controls about how often a grain (a group of audio samples) is added to the output, from rarely to multiple at once.`)
             );
           }
           break;
         case "grainRange":
           {
-            message = div22(
-              h222("Grain Range"),
+            message = div23(
+              h223("Grain Range"),
               p9(`This setting controls the range of randomization for grain sizes. `)
             );
           }
           break;
         case "flanger":
           {
-            message = div22(
-              h222("Flanger"),
+            message = div23(
+              h223("Flanger"),
               p9(`This effect creates a sweep-like sound! It takes the audio and duplicates it by the depth, and the depth is modulated, creating a swoosh-like sound.`)
             );
           }
           break;
         case "flangerMix":
           {
-            message = div22(
-              h222("Flanger Mix"),
+            message = div23(
+              h223("Flanger Mix"),
               p9(`This setting controls the wet/dry mix of the flanger effect. `)
             );
           }
           break;
         case "flangerDepth":
           {
-            message = div22(
-              h222("Flanger Depth"),
+            message = div23(
+              h223("Flanger Depth"),
               p9(`This setting controls the depth of the flanger. `)
             );
           }
           break;
         case "flangerDelay":
           {
-            message = div22(
-              h222("Flanger Delay"),
+            message = div23(
+              h223("Flanger Delay"),
               p9(`This setting controls the delay of the flanger. `)
             );
           }
           break;
         case "flangerRate":
           {
-            message = div22(
-              h222("Flanger Rate"),
+            message = div23(
+              h223("Flanger Rate"),
               p9(`This setting controls the rate of the flanger. `)
             );
           }
           break;
         case "flangerFeedback":
           {
-            message = div22(
-              h222("Flanger Feedback"),
+            message = div23(
+              h223("Flanger Feedback"),
               p9(`This setting controls the feedback of the flanger. `)
             );
           }
@@ -58779,8 +58667,8 @@ You should be redirected to the song at:<br /><br />
               ));
             }
             pList[pList.length - 1].style.setProperty("color", "var(--secondary-text)");
-            message = div22(
-              h222(Config.modulators[modulator].promptName),
+            message = div23(
+              h223(Config.modulators[modulator].promptName),
               pList
             );
             break;
@@ -58788,7 +58676,7 @@ You should be redirected to the song at:<br /><br />
             throw new Error("Unhandled TipPrompt type: " + type);
           }
       }
-      this.container = div22(
+      this.container = div23(
         { class: "prompt", style: "width: 300px;" },
         message,
         this._closeButton,
@@ -59235,7 +59123,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/VisualLoopControlsPrompt.ts
-  var { div: div23, input: input16, button: button23, h2: h223, select: select10, option: option10, canvas: canvas2 } = HTML;
+  var { div: div24, input: input17, button: button24, h2: h224, select: select10, option: option10, canvas: canvas2 } = HTML;
   var defaultShapeFunction = /* @__PURE__ */ __name((cnv, ctx, x, y, w, h) => {
     ctx.fillRect(x, y, w, h);
   }, "defaultShapeFunction");
@@ -59511,21 +59399,21 @@ You should be redirected to the song at:<br /><br />
       this._waveformContext = null;
       this._overlayCanvas = canvas2({ width: this._waveformCanvasWidth, height: this._waveformCanvasHeight, style: "cursor: default; position: absolute; top: 0; left: 0; width: 100%;" });
       this._overlayContext = null;
-      this._waveformContainer = div23(
+      this._waveformContainer = div24(
         { style: `position: relative; margin-bottom: 0.5em; margin-left: auto; margin-right: auto; width: 100%; outline: 1px solid ${ColorConfig.uiWidgetBackground};` },
         this._waveformCanvas,
         this._overlayCanvas
       );
-      this._viewportOffsetSlider = input16({ style: "width: 100%; flex-grow: 1; margin: 0;", type: "range", min: "0", max: "1", value: "0", step: "0.00001" });
-      this._zoomInButton = button23(
+      this._viewportOffsetSlider = input17({ style: "width: 100%; flex-grow: 1; margin: 0;", type: "range", min: "0", max: "1", value: "0", step: "0.00001" });
+      this._zoomInButton = button24(
         { type: "button", title: "Zoom In", style: "height: var(--button-size); margin-left: 0.5em;" },
         SVG.svg({ width: "20", height: "20", viewBox: "-10 -10 20 20", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.circle({ cx: -1, cy: -1, r: 6, "stroke-width": 2, stroke: ColorConfig.primaryText, fill: "none" }), SVG.path({ stroke: ColorConfig.primaryText, "stroke-width": 2, d: "M 3 3 L 7 7 M -1 -4 L -1 2 M -4 -1 L 2 -1", fill: "none" }))
       );
-      this._zoomOutButton = button23(
+      this._zoomOutButton = button24(
         { type: "button", title: "Zoom Out", style: "height: var(--button-size); margin-left: 0.5em;" },
         SVG.svg({ width: "20", height: "20", viewBox: "-10 -10 20 20", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.circle({ cx: -1, cy: -1, r: 6, "stroke-width": 2, stroke: ColorConfig.primaryText, fill: "none" }), SVG.path({ stroke: ColorConfig.primaryText, "stroke-width": 2, d: "M 3 3 L 7 7 M -4 -1 L 2 -1", fill: "none" }))
       );
-      this._zoom100Button = button23({ type: "button", title: "Zoom 100%", style: "height: var(--button-size); margin-left: 0.5em;" }, "100%");
+      this._zoom100Button = button24({ type: "button", title: "Zoom 100%", style: "height: var(--button-size); margin-left: 0.5em;" }, "100%");
       this._loopModeSelect = select10(
         { style: "width: 100%; flex-grow: 1; margin-left: 0.5em;" },
         option10({ value: 0 }, "Loop"),
@@ -59533,21 +59421,21 @@ You should be redirected to the song at:<br /><br />
         option10({ value: 2 }, "Play Once"),
         option10({ value: 3 }, "Play Loop Once")
       );
-      this._startOffsetStepper = input16({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveStartOffset, min: "0", step: "1" });
-      this._loopStartStepper = input16({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveLoopStart, min: "0", step: "1" });
-      this._loopEndStepper = input16({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveLoopEnd, min: "0", step: "1" });
-      this._playBackwardsBox = input16({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: auto; margin-right: auto;" });
-      this._playSongButton = button23({ style: "width: 55%;", type: "button" });
-      this._cancelButton = button23({ class: "cancelButton" });
-      this._okayButton = button23({ class: "okayButton", style: "width: 25%;" }, "Okay");
-      this._sampleIsLoadingMessage = div23(
+      this._startOffsetStepper = input17({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveStartOffset, min: "0", step: "1" });
+      this._loopStartStepper = input17({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveLoopStart, min: "0", step: "1" });
+      this._loopEndStepper = input17({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: this._chipWaveLoopEnd, min: "0", step: "1" });
+      this._playBackwardsBox = input17({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: auto; margin-right: auto;" });
+      this._playSongButton = button24({ style: "width: 55%;", type: "button" });
+      this._cancelButton = button24({ class: "cancelButton" });
+      this._okayButton = button24({ class: "okayButton", style: "width: 25%;" }, "Okay");
+      this._sampleIsLoadingMessage = div24(
         { style: "margin-bottom: 0.5em; display: none;" },
         "Sample is loading"
       );
-      this._loopControlsContainer = div23(
-        div23(
+      this._loopControlsContainer = div24(
+        div24(
           { style: "display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.5em;" },
-          div23(
+          div24(
             { style: `width: 100%; margin-bottom: 0.5em; text-align: center; color: ${ColorConfig.secondaryText};` },
             "You can also zoom by dragging horizontally on the waveform."
           )
@@ -59556,53 +59444,53 @@ You should be redirected to the song at:<br /><br />
         this._waveformContainer,
         this._loopStartHandle.canvas,
         this._loopEndHandle.canvas,
-        div23(
+        div24(
           { style: "display: flex; flex-direction: row; align-items: center; justify-content: center; margin-bottom: 0.5em;" },
           this._viewportOffsetSlider,
           this._zoomInButton,
           this._zoomOutButton,
           this._zoom100Button
         ),
-        div23(
+        div24(
           { style: "display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.5em;" },
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em;" },
-            div23({ style: `flex-shrink: 0; text-align: right: color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop Mode"),
+            div24({ style: `flex-shrink: 0; text-align: right: color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop Mode"),
             this._loopModeSelect
           ),
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em;" },
-            div23({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Offset"),
+            div24({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Offset"),
             this._startOffsetStepper
           ),
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em;" },
-            div23({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop Start"),
+            div24({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop Start"),
             this._loopStartStepper
           ),
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em;" },
-            div23({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop End"),
+            div24({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Loop End"),
             this._loopEndStepper
           ),
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em;" },
-            div23({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Backwards"),
+            div24({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText}; align-self: center;` }, "Backwards"),
             this._playBackwardsBox
           ),
-          div23(
+          div24(
             { style: "width: 100%; display: flex; flex-direction: row; margin-bottom: 0.5em; justify-content: center;" },
             this._playSongButton
           )
         )
       );
-      this.container = div23(
+      this.container = div24(
         { class: "prompt noSelection", style: "width: 500px;" },
-        div23(
-          h223({ style: "margin-bottom: 0.5em;" }, "Loop Controls"),
+        div24(
+          h224({ style: "margin-bottom: 0.5em;" }, "Loop Controls"),
           this._sampleIsLoadingMessage,
           this._loopControlsContainer,
-          div23({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._okayButton)
+          div24({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._okayButton)
         ),
         this._cancelButton
       );
@@ -60114,23 +60002,23 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SampleLoadingStatusPrompt.ts
-  var { div: div24, h2: h224, span: span7, input: input17, button: button24 } = HTML;
+  var { div: div25, h2: h225, span: span7, input: input18, button: button25 } = HTML;
   var SampleLoadingStatusPrompt = class {
     constructor(_doc) {
       this._intervalDuration = 2e3;
       this._interval = null;
       this._renderedWhenAllHaveStoppedChanging = false;
-      this._cancelButton = button24({ class: "cancelButton" });
-      this._statusesContainer = div24();
-      this._noSamplesMessage = div24({ style: "margin-top: 0.5em; display: none;" }, "There are no custom samples in this song");
-      this.container = div24(
+      this._cancelButton = button25({ class: "cancelButton" });
+      this._statusesContainer = div25();
+      this._noSamplesMessage = div25({ style: "margin-top: 0.5em; display: none;" }, "There are no custom samples in this song");
+      this.container = div25(
         { class: "prompt noSelection", style: "width: 350px;" },
-        div24(
-          h224("Sample Loading Status"),
-          div24(
+        div25(
+          h225("Sample Loading Status"),
+          div25(
             { style: "display: flex; flex-direction: column; align-items: center; margin-bottom: 0.5em;" },
             this._noSamplesMessage,
-            div24({ style: "width: 100%; max-height: 350px; overflow-y: scroll;" }, this._statusesContainer)
+            div25({ style: "width: 100%; max-height: 350px; overflow-y: scroll;" }, this._statusesContainer)
           )
         ),
         this._cancelButton
@@ -60174,12 +60062,12 @@ You should be redirected to the song at:<br /><br />
           const sampleName = chipWave.name;
           const url = sampleLoadingState.urlTable[chipWaveIndex];
           const loadingStatus = getSampleLoadingStatusName(sampleLoadingState.statusTable[chipWaveIndex]);
-          const urlDisplay = input17({ style: `margin-left: 0.5em; color: ${ColorConfig.primaryText}; background-color: ${ColorConfig.editorBackground}; width: 100%; border: 1px solid ${ColorConfig.uiWidgetBackground}; -webkit-user-select: none; -webkit-touch-callout: none; -moz-user-select: none; -ms-user-select: none; user-select: none;`, value: url, title: url, disabled: true });
+          const urlDisplay = input18({ style: `margin-left: 0.5em; color: ${ColorConfig.primaryText}; background-color: ${ColorConfig.editorBackground}; width: 100%; border: 1px solid ${ColorConfig.uiWidgetBackground}; -webkit-user-select: none; -webkit-touch-callout: none; -moz-user-select: none; -ms-user-select: none; user-select: none;`, value: url, title: url, disabled: true });
           const loadingStatusColor = loadingStatus === "loaded" ? ColorConfig.indicatorPrimary : ColorConfig.secondaryText;
           const loadingStatusDisplay = span7({ style: `margin-left: 0.5em; color: ${loadingStatusColor}` }, loadingStatus);
-          const chipWaveElement = div24(
+          const chipWaveElement = div25(
             { style: `padding: 0.6em; margin: 0.4em; border: 1px solid ${ColorConfig.uiWidgetBackground}; border-radius: 4px;` },
-            div24(
+            div25(
               {
                 class: "add-sample-prompt-sample-name",
                 style: `margin-bottom: 0.5em; color: ${ColorConfig.secondaryText}; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;`,
@@ -60187,14 +60075,14 @@ You should be redirected to the song at:<br /><br />
               },
               sampleName
             ),
-            div24(
+            div25(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: center; margin-bottom: 0.5em;" },
-              div24({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "URL"),
+              div25({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "URL"),
               urlDisplay
             ),
-            div24(
+            div25(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: center; margin-bottom: 0.5em;" },
-              div24({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "Status"),
+              div25({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "Status"),
               loadingStatusDisplay
             )
           );
@@ -60215,25 +60103,25 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/AddSamplesPrompt.ts
-  var { div: div25, input: input18, button: button25, a: a3, code: code2, textarea, details, summary, span: span8, ul, li, select: select11, option: option11, h2: h225, p: p10 } = HTML;
+  var { div: div26, input: input19, button: button26, a: a3, code: code2, textarea, details, summary, span: span8, ul, li, select: select11, option: option11, h2: h226, p: p10 } = HTML;
   var AddSamplesPrompt = class {
     constructor(_doc) {
       this._maxSamples = 64;
       this._entries = [];
       this._entryOptionsDisplayStates = {};
-      this._cancelButton = button25({ class: "cancelButton" });
-      this._okayButton = button25({ class: "okayButton", style: "width: 45%;" }, "Okay");
-      this._addSampleButton = button25({ style: "height: auto; min-height: var(--button-size);" }, "Add sample");
-      this._entryContainer = div25();
-      this._addMultipleSamplesButton = button25({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, "Add multiple samples");
-      this._addSamplesAreaBottom = div25(
+      this._cancelButton = button26({ class: "cancelButton" });
+      this._okayButton = button26({ class: "okayButton", style: "width: 45%;" }, "Okay");
+      this._addSampleButton = button26({ style: "height: auto; min-height: var(--button-size);" }, "Add sample");
+      this._entryContainer = div26();
+      this._addMultipleSamplesButton = button26({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, "Add multiple samples");
+      this._addSamplesAreaBottom = div26(
         { style: "margin-top: 0.5em;" },
         this._addSampleButton,
         this._addMultipleSamplesButton
       );
       this._instructionsLink = a3({ href: "#", style: "color:var(--loop-accent, red); font-weight:bold;" }, "> Click Here for instructions on adding samples <");
-      this._description = div25(
-        div25(
+      this._description = div26(
+        div26(
           { style: "margin-bottom: 0.5em; -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; cursor: text;" },
           "In order to use the old Slarmoo's Box samples, you should add ",
           code2("legacySamples"),
@@ -60245,31 +60133,31 @@ You should be redirected to the song at:<br /><br />
           code2("marioPaintboxSamples"),
           " for more built-in sample packs."
         ),
-        div25(
+        div26(
           { style: "margin-bottom: 0.5em;" },
           "The order of these samples is important - if you change their order or remove them you'll break your song!"
         ),
-        div25(
+        div26(
           { style: "margin-bottom: 0.5em; font-size: 17px;" },
           this._instructionsLink
         )
       );
-      this._closeInstructionsButton = button25({ style: "height: auto; min-height: var(--button-size); width: 100%;" }, "Close instructions");
-      this._instructionsArea = div25(
+      this._closeInstructionsButton = button26({ style: "height: auto; min-height: var(--button-size); width: 100%;" }, "Close instructions");
+      this._instructionsArea = div26(
         { style: "display: none; margin-top: 0; -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; cursor: text; overflow-y: auto;" },
-        h225("Add Samples"),
-        div25(
+        h226("Add Samples"),
+        div26(
           { style: "margin-top: 0.5em; margin-bottom: 0.5em;" },
           "In Slarmoo's Box, custom samples are loaded from arbitrary URLs."
         ),
-        div25(
+        div26(
           { style: `margin-top: 0.5em; margin-bottom: 0.5em; color: ${ColorConfig.secondaryText};` },
           "(Technically, the web server behind the URL needs to support ",
           a3({ href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS", target: "_blank" }, "CORS"),
           ", but you don't need to know about that: ",
           " the sample just won't load if that's not the case)"
         ),
-        div25(
+        div26(
           { style: "margin-top: 0.5em; margin-bottom: 0.5em;" },
           details(
             summary("Why arbitrary URLs?"),
@@ -60284,7 +60172,7 @@ You should be redirected to the song at:<br /><br />
           "Simply go and upload your samples to a website we suggest down below, once you do that you can copy that URL and paste it into the text input you can find after pressing the 'Add Sample' button.",
           "You know the sample works once you see the name of the sample appear above the text input! Then just press 'Okay' and your sample will appear! To use samples just change your instrument to a chip wave instrument type and scroll down until you find the samples."
         ),
-        div25(
+        div26(
           { style: "margin-top: 0.5em; margin-bottom: 0.5em;" },
           "As for where to upload your samples, here are some suggestions:",
           ul(
@@ -60296,48 +60184,48 @@ You should be redirected to the song at:<br /><br />
             //li(a({ href: "https://discord.com" }, "Discord"), " (domain needs to be ", code("https://media.discordapp.net"), ")")
           )
         ),
-        div25(
+        div26(
           { style: "margin-top: 0.5em; margin-bottom: 0.5em;" },
           "Static website hosting services may also work (such as ",
           a3({ href: "https://pages.github.com" }, "GitHub Pages"),
           ")",
           " but those require a bit more setup."
         ),
-        div25(
+        div26(
           { style: "margin-top: 0.5em; margin-bottom: 1em;" },
           "Finally, if have a soundfont you'd like to get samples from, consider using this ",
           a3({ href: "./sample_extractor.html", target: "_blank" }, "sample extractor"),
           "."
         ),
-        div25({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between; margin-top: 0.5em;" }, this._closeInstructionsButton)
+        div26({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between; margin-top: 0.5em;" }, this._closeInstructionsButton)
       );
-      this._addSamplesArea = div25(
+      this._addSamplesArea = div26(
         { style: "overflow-y: auto;" },
-        h225("Add Samples"),
-        div25(
+        h226("Add Samples"),
+        div26(
           { style: "display: flex; flex-direction: column; align-items: center; margin-bottom: 0.5em;" },
           this._description,
-          div25({ style: "width: 100%; max-height: 450px; overflow-y: scroll;" }, this._entryContainer),
+          div26({ style: "width: 100%; max-height: 450px; overflow-y: scroll;" }, this._entryContainer),
           this._addSamplesAreaBottom
         ),
-        div25({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._okayButton)
+        div26({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._okayButton)
       );
       this._bulkAddTextarea = textarea({
         style: "width: 100%; height: 100%; resize: none; box-sizing: border-box;"
       });
-      this._bulkAddConfirmButton = button25({ style: "height: auto; min-height: var(--button-size); width: 100%;" }, "Add");
-      this._bulkAddArea = div25(
+      this._bulkAddConfirmButton = button26({ style: "height: auto; min-height: var(--button-size); width: 100%;" }, "Add");
+      this._bulkAddArea = div26(
         { style: "display: none; overflow-y: auto;" },
-        h225({ style: "margin-bottom: 0.5em;" }, "Add Multiple Samples"),
-        div25(
+        h226({ style: "margin-bottom: 0.5em;" }, "Add Multiple Samples"),
+        div26(
           { style: "display: flex; flex-direction: column; align-items: center;" },
-          div25(`Add one URL per line. Remember that you can only have ${this._maxSamples} samples!`),
-          div25({ style: `color: ${ColorConfig.secondaryText}` }, "(This supports the syntax used to store samples in the song URLs as well)"),
-          div25({ style: "width: 100%; height: 250px; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._bulkAddTextarea)
+          div26(`Add one URL per line. Remember that you can only have ${this._maxSamples} samples!`),
+          div26({ style: `color: ${ColorConfig.secondaryText}` }, "(This supports the syntax used to store samples in the song URLs as well)"),
+          div26({ style: "width: 100%; height: 250px; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._bulkAddTextarea)
         ),
-        div25({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._bulkAddConfirmButton)
+        div26({ style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }, this._bulkAddConfirmButton)
       );
-      this.container = div25(
+      this.container = div26(
         { class: "prompt noSelection", style: "width: 450px; max-height: calc(100% - 100px);" },
         this._addSamplesArea,
         this._bulkAddArea,
@@ -60776,14 +60664,14 @@ You should be redirected to the song at:<br /><br />
           const canMoveDown = this._entries.length >= 2 && entryIndex < this._entries.length - 1;
           const entry = this._entries[entryIndex];
           const optionsVisible = Boolean(this._entryOptionsDisplayStates[entryIndex]);
-          const urlInput = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", value: entry.url });
-          const sampleRateStepper = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + entry.sampleRate, min: "8000", max: "96000", step: "1" });
-          const rootKeyStepper = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + entry.rootKey, min: "0", max: Config.maxPitch + Config.pitchesPerOctave, step: "1" });
+          const urlInput = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", value: entry.url });
+          const sampleRateStepper = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + entry.sampleRate, min: "8000", max: "96000", step: "1" });
+          const rootKeyStepper = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + entry.rootKey, min: "0", max: Config.maxPitch + Config.pitchesPerOctave, step: "1" });
           const rootKeyDisplay = span8({ class: "add-sample-prompt-root-key-display", style: "margin-left: 0.4em; width: 3em; text-align: left; text-overflow: ellipsis; overflow: hidden; flex-shrink: 0;" }, `(${this._noteNameFromPitchNumber(entry.rootKey)})`);
-          const percussionBox = input18({ style: "width: 1em; margin-left: 1em;", type: "checkbox" });
-          const chipWaveLoopStartStepper = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveLoopStart != null ? entry.chipWaveLoopStart : ""), min: "0", step: "1" });
-          const chipWaveLoopEndStepper = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveLoopEnd != null ? entry.chipWaveLoopEnd : ""), min: "0", step: "1" });
-          const chipWaveStartOffsetStepper = input18({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveStartOffset != null ? entry.chipWaveStartOffset : ""), min: "0", step: "1" });
+          const percussionBox = input19({ style: "width: 1em; margin-left: 1em;", type: "checkbox" });
+          const chipWaveLoopStartStepper = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveLoopStart != null ? entry.chipWaveLoopStart : ""), min: "0", step: "1" });
+          const chipWaveLoopEndStepper = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveLoopEnd != null ? entry.chipWaveLoopEnd : ""), min: "0", step: "1" });
+          const chipWaveStartOffsetStepper = input19({ style: "flex-grow: 1; margin-left: 1em; width: 100%;", type: "number", value: "" + (entry.chipWaveStartOffset != null ? entry.chipWaveStartOffset : ""), min: "0", step: "1" });
           const chipWaveLoopModeSelect = select11(
             { style: "width: 100%; flex-grow: 1; margin-left: 0.5em;" },
             option11({ value: -1 }, ""),
@@ -60795,56 +60683,56 @@ You should be redirected to the song at:<br /><br />
           if (entry.chipWaveLoopMode != null) {
             chipWaveLoopModeSelect.value = "" + entry.chipWaveLoopMode;
           }
-          const chipWavePlayBackwardsBox = input18({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: auto; margin-right: auto;" });
+          const chipWavePlayBackwardsBox = input19({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: auto; margin-right: auto;" });
           chipWavePlayBackwardsBox.checked = entry.chipWavePlayBackwards;
           const sampleName = this._getSampleName(entry);
           percussionBox.checked = entry.percussion;
-          const copyLinkPresetButton = button25({ style: "height: auto; min-height: var(--button-size);", title: 'For use with "Add multiple samples"' }, "Copy link preset");
-          const removeButton = button25({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, "Remove");
-          const moveUpButton = button25({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.path({ d: "M -6 6 L 0 -6 L 6 6 z", fill: ColorConfig.primaryText })));
-          const moveDownButton = button25({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.path({ d: "M -6 -6 L 6 -6 L 0 6 z", fill: ColorConfig.primaryText })));
+          const copyLinkPresetButton = button26({ style: "height: auto; min-height: var(--button-size);", title: 'For use with "Add multiple samples"' }, "Copy link preset");
+          const removeButton = button26({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, "Remove");
+          const moveUpButton = button26({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.path({ d: "M -6 6 L 0 -6 L 6 6 z", fill: ColorConfig.primaryText })));
+          const moveDownButton = button26({ style: "height: auto; min-height: var(--button-size); margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.path({ d: "M -6 -6 L 6 -6 L 0 6 z", fill: ColorConfig.primaryText })));
           const optionsContainer = details(
             { open: optionsVisible, style: "margin-bottom: 2em; margin-top: 1em;" },
             summary({ style: "margin-bottom: 1em;" }, "Options"),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; :text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: "What rate to resample to" }, "Sample rate")),
+              div26({ style: `flex-shrink: 0; :text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: "What rate to resample to" }, "Sample rate")),
               sampleRateStepper
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `text-align: right; color: ${ColorConfig.primaryText}; flex-shrink: 0;` }, span8({ title: "Pitch where the sample is played as-is" }, "Root key")),
+              div26({ style: `text-align: right; color: ${ColorConfig.primaryText}; flex-shrink: 0;` }, span8({ title: "Pitch where the sample is played as-is" }, "Root key")),
               rootKeyDisplay,
               rootKeyStepper
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 0.5em;" },
-              div25({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "Percussion (pitch doesn't change with key)"),
+              div26({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "Percussion (pitch doesn't change with key)"),
               percussionBox
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop Start" loop control option of the preset created for this sample' }, "Loop Start")),
+              div26({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop Start" loop control option of the preset created for this sample' }, "Loop Start")),
               chipWaveLoopStartStepper
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop End" loop control option of the preset created for this sample' }, "Loop End")),
+              div26({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop End" loop control option of the preset created for this sample' }, "Loop End")),
               chipWaveLoopEndStepper
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Offset" loop control option of the preset created for this sample' }, "Sample Start Offset")),
+              div26({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Offset" loop control option of the preset created for this sample' }, "Sample Start Offset")),
               chipWaveStartOffsetStepper
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop Mode" loop control option of the preset created for this sample' }, "Loop Mode")),
+              div26({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Loop Mode" loop control option of the preset created for this sample' }, "Loop Mode")),
               chipWaveLoopModeSelect
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Backwards" loop control option of the preset created for this sample' }, "Backwards")),
+              div26({ style: `flex-shrink: 0; text-align: right; color: ${ColorConfig.primaryText};` }, span8({ title: 'Applies to the "Backwards" loop control option of the preset created for this sample' }, "Backwards")),
               chipWavePlayBackwardsBox
             )
           );
@@ -60862,16 +60750,16 @@ You should be redirected to the song at:<br /><br />
           moveUpButton.dataset.index = "" + entryIndex;
           moveDownButton.dataset.index = "" + entryIndex;
           optionsContainer.dataset.index = "" + entryIndex;
-          const bottomButtons = div25({ style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end;" }, copyLinkPresetButton, removeButton);
+          const bottomButtons = div26({ style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end;" }, copyLinkPresetButton, removeButton);
           if (canMoveUp) {
             bottomButtons.appendChild(moveUpButton);
           }
           if (canMoveDown) {
             bottomButtons.appendChild(moveDownButton);
           }
-          const entryElement = div25(
+          const entryElement = div26(
             { style: `padding: 0.6em; margin: 0.4em; border: 1px solid ${ColorConfig.uiWidgetBackground}; border-radius: 4px;` },
-            div25(
+            div26(
               {
                 class: "add-sample-prompt-sample-name",
                 style: `margin-bottom: 0.5em; color: ${ColorConfig.secondaryText}; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;`,
@@ -60879,9 +60767,9 @@ You should be redirected to the song at:<br /><br />
               },
               sampleName
             ),
-            div25(
+            div26(
               { style: "display: flex; flex-direction: row; align-items: center; justify-content: flex-end; margin-bottom: 0.5em;" },
-              div25({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "URL"),
+              div26({ style: `text-align: right; color: ${ColorConfig.primaryText};` }, "URL"),
               urlInput
             ),
             optionsContainer,
@@ -60953,7 +60841,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/ShortenerConfigPrompt.ts
-  var { button: button26, div: div26, h2: h226, select: select12, option: option12 } = HTML;
+  var { button: button27, div: div27, h2: h227, select: select12, option: option12 } = HTML;
   var ShortenerConfigPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
@@ -60963,16 +60851,16 @@ You should be redirected to the song at:<br /><br />
         option12({ value: "isgd" }, "is.gd")
         // option({value: "beepboxnet"}, "beepbox.net"),
       );
-      this._cancelButton = button26({ class: "cancelButton" });
-      this._okayButton = button26({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this.container = div26(
+      this._cancelButton = button27({ class: "cancelButton" });
+      this._okayButton = button27({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this.container = div27(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h226("Configure Shortener"),
-        div26(
+        h227("Configure Shortener"),
+        div27(
           { style: "display: flex; flex-direction: row; align-items: center; height: 2em; justify-content: flex-end;" },
-          div26({ class: "selectContainer", style: "width: 100%;" }, this._shortenerStrategySelect)
+          div27({ class: "selectContainer", style: "width: 100%;" }, this._shortenerStrategySelect)
         ),
-        div26(
+        div27(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -61010,7 +60898,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/PreferencesPrompt.ts
-  var { button: button27, label: label6, div: div27, p: p11, h2: h227, h3: h32, form: form2, input: input19, select: select13, option: option13 } = HTML;
+  var { button: button28, label: label7, div: div28, p: p11, h2: h228, h3: h32, form: form2, input: input20, select: select13, option: option13 } = HTML;
   function buildOptions(menu, items) {
     for (let index = 0; index < items.length; index++) {
       menu.appendChild(option13({ value: index }, items[index]));
@@ -61538,29 +61426,29 @@ You should be redirected to the song at:<br /><br />
       this._pattern = _pattern;
       this._pattern2 = _pattern2;
       this._pattern3 = _pattern3;
-      this._showFifth = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showThird = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._ACS = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._notesFlashWhenPlayed = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._frostedGlassBackground = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showChannels = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showInstrumentScrollbars = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._instrumentCopyPaste = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._instrumentImportExport = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._instrumentButtonsAtTop = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showLetters = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._displayVolumeBar = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showOscilloscope = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showSampleLoadingStatus = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showDescription = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._rainbowifyLoop = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._promptSongDetails = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._collapseEffectsOnLoad = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showFifth = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showThird = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._ACS = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._notesFlashWhenPlayed = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._frostedGlassBackground = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showChannels = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showInstrumentScrollbars = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._instrumentCopyPaste = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._instrumentImportExport = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._instrumentButtonsAtTop = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showLetters = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._displayVolumeBar = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showOscilloscope = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showSampleLoadingStatus = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showDescription = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._rainbowifyLoop = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._promptSongDetails = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._collapseEffectsOnLoad = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
       this._layoutForm = form2(
         { style: "display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; text-align: center;" },
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "small" }),
+          input20({ type: "radio", name: "layout", value: "small" }),
           SVG(`			  <svg viewBox="-4 -1 28 22">
 			  <rect x="0" y="0" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="11" height="10" fill="currentColor"/>
@@ -61568,11 +61456,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="11" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Small")
+          div28("Small")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "small+" }),
+          input20({ type: "radio", name: "layout", value: "small+" }),
           SVG(`			  <svg viewBox="-4 -1 28 22">
 			  <rect x="0" y="0" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="11" height="10" fill="currentColor"/>
@@ -61580,11 +61468,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="11" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Small+")
+          div28("Small+")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "long" }),
+          input20({ type: "radio", name: "layout", value: "long" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -61593,11 +61481,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="22" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Long")
+          div28("Long")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "tall" }),
+          input20({ type: "radio", name: "layout", value: "tall" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="11" y="2" width="8" height="16" fill="currentColor"/>
@@ -61605,11 +61493,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="2" width="8" height="16" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Tall")
+          div28("Tall")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "wide" }),
+          input20({ type: "radio", name: "layout", value: "wide" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="4" height="16" fill="currentColor"/>
@@ -61618,11 +61506,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="7" y="2" width="10" height="16" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Wide")
+          div28("Wide")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "wide long" }),
+          input20({ type: "radio", name: "layout", value: "wide long" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -61631,11 +61519,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="12" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Wide Long")
+          div28("Wide Long")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "flipped long" }),
+          input20({ type: "radio", name: "layout", value: "flipped long" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="22" height="2" fill="currentColor"/>
@@ -61644,11 +61532,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="14" width="22" height="4" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Flipped Long")
+          div28("Flipped Long")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "focused long" }),
+          input20({ type: "radio", name: "layout", value: "focused long" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="17" height="10" fill="currentColor"/>
@@ -61656,11 +61544,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="17" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Focused long")
+          div28("Focused long")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "switched long" }),
+          input20({ type: "radio", name: "layout", value: "switched long" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -61669,11 +61557,11 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="12" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Switched Long")
+          div28("Switched Long")
         ),
-        label6(
+        label7(
           { class: "layout-option" },
-          input19({ type: "radio", name: "layout", value: "custom" }),
+          input20({ type: "radio", name: "layout", value: "custom" }),
           SVG(`			  <svg viewBox="-1 -1 28 22">
 			  <rect x="0" y="0" width="26" height="20" fill="none" stroke="currentColor" stroke-width="1"/>
 			  <rect x="2" y="2" width="12" height="10" fill="currentColor"/>
@@ -61682,10 +61570,10 @@ You should be redirected to the song at:<br /><br />
 			  <rect x="2" y="13" width="22" height="5" fill="currentColor"/>
 			  </svg>
 			  `),
-          div27("Custom")
+          div28("Custom")
         )
       );
-      this._resetButton = button27({ style: "height: auto; min-height: var(--button-size);" }, "Reset to defaults");
+      this._resetButton = button28({ style: "height: auto; min-height: var(--button-size);" }, "Reset to defaults");
       this._layoutInput = Object.assign(document.createElement("textarea"), {
         rows: 24,
         style: "resize: none; width: 100%; text-align: left",
@@ -61772,34 +61660,34 @@ You should be redirected to the song at:<br /><br />
 			}`
       });
       this._themeList = this._makeThemeList();
-      this._themeButtonText = div27(
+      this._themeButtonText = div28(
         { class: "themeButtonText", style: "display: grid; align-items: center" },
         "cool theme button"
       );
-      this._themeButton = button27(
+      this._themeButton = button28(
         { style: ` width:100%; display:flex; justify-content:space-between; align-items:center padding:6px 10px; box-sizing:border-box;` },
         this._themeButtonText
       );
-      this._themeMenu = div27(
+      this._themeMenu = div28(
         { style: `display:none; position:absolute; top:100%; left:0; width:100%; max-height:300px; overflow-y: auto; background:${ColorConfig.uiWidgetBackground}; border:1px solid ${ColorConfig.uiWidgetFocus}; border-radius:4px; box-sizing:border-box; z-index:10;` },
         this._themeList
       );
       this._previewFrame = null;
       this._dropdownOpen = false;
       this.lastTheme = window.localStorage.getItem("colorTheme");
-      this._customThemeFileInput = input19({ type: "file", accept: "image/*", text: "choose editor background image" });
-      this._customThemeFileInput2 = input19({ type: "file", accept: "image/*", text: "choose website background image" });
-      this._colorInput = input19({ type: "text", style: "width: auto" });
-      this._customThemeFileReset = button27({ style: "height: auto; min-height: var(--button-size);" }, "Reset background images");
-      this._autoPlay = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._autoFollow = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._enableNotePreview = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._notesOutsideScale = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._alwaysFineNoteVol = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showScrollBar = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._enableChannelMuting = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._displayBrowserUrl = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._closePromptByClickoff = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._customThemeFileInput = input20({ type: "file", accept: "image/*", text: "choose editor background image" });
+      this._customThemeFileInput2 = input20({ type: "file", accept: "image/*", text: "choose website background image" });
+      this._colorInput = input20({ type: "text", style: "width: auto" });
+      this._customThemeFileReset = button28({ style: "height: auto; min-height: var(--button-size);" }, "Reset background images");
+      this._autoPlay = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._autoFollow = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._enableNotePreview = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._notesOutsideScale = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._alwaysFineNoteVol = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showScrollBar = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._enableChannelMuting = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._displayBrowserUrl = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._closePromptByClickoff = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
       this._defaultScaleSelect = buildOptions(select13({ style: "width: 100%;" }), Config.scales.map((scale) => scale.name));
       this._keyboardMode = select13(
         { style: "width: 100%;" },
@@ -61821,156 +61709,156 @@ You should be redirected to the song at:<br /><br />
         option13({ value: "-1" }, "before"),
         option13({ value: "1" }, "after")
       );
-      this._keyboardLayoutPreview = div27({ style: "display: grid; row-gap: 4px; margin: 4px auto; font-size: 10px;" });
-      this._enableMidi = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._showRecordButton = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._snapRecordedNotesToRhythm = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._ignorePerformedNotesNotInScale = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._metronomeCountIn = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
-      this._metronomeWhileRecording = input19({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._keyboardLayoutPreview = div28({ style: "display: grid; row-gap: 4px; margin: 4px auto; font-size: 10px;" });
+      this._enableMidi = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._showRecordButton = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._snapRecordedNotesToRhythm = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._ignorePerformedNotesNotInScale = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._metronomeCountIn = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+      this._metronomeWhileRecording = input20({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
       this._defaultShortcuts = DefaultShortcuts;
-      this._shortcutLabels = div27();
+      this._shortcutLabels = div28();
       this._recordRebind = "";
-      this._resetDefaultButton = button27({ style: "height: auto; margin: 1em;" }, "Reset to Defaults");
-      this._appearanceAreaButton = button27({ class: "appearanceAreaButton", style: "width:6em; height:3em" }, "Appearance");
-      this._themeAreaButton = button27({ class: "themeAreaButton", style: "width:6em; height:3em" }, "Theme");
-      this._layoutAreaButton = button27({ class: "layoutAreaButton", style: "width:6em; height:3em" }, "Layout");
-      this._generalAreaButton = button27({ class: "generalAreaButton", style: "width:6em; height:3em" }, "General");
-      this._recordingAreaButton = button27({ class: "recordingAreaButton", style: "width:6em; height:3em" }, "Recording");
-      this._keybindAreaButton = button27({ class: "keybindAreaButton", style: "width:6em; height:3em" }, "Shortcuts");
-      this._appearanceArea = div27(
+      this._resetDefaultButton = button28({ style: "height: auto; margin: 1em;" }, "Reset to Defaults");
+      this._appearanceAreaButton = button28({ class: "appearanceAreaButton", style: "width:6em; height:3em" }, "Appearance");
+      this._themeAreaButton = button28({ class: "themeAreaButton", style: "width:6em; height:3em" }, "Theme");
+      this._layoutAreaButton = button28({ class: "layoutAreaButton", style: "width:6em; height:3em" }, "Layout");
+      this._generalAreaButton = button28({ class: "generalAreaButton", style: "width:6em; height:3em" }, "General");
+      this._recordingAreaButton = button28({ class: "recordingAreaButton", style: "width:6em; height:3em" }, "Recording");
+      this._keybindAreaButton = button28({ class: "keybindAreaButton", style: "width:6em; height:3em" }, "Shortcuts");
+      this._appearanceArea = div28(
         { style: "display: none; overflow-y: visible; overflow-x: hidden;" },
-        h227("Appearance"),
-        div27(
+        h228("Appearance"),
+        div28(
           { style: "text-align: left;" },
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             'Highlight "fifth" note:',
-            div27({ style: "width: 50%; text-align: center;" }, this._showFifth)
+            div28({ style: "width: 50%; text-align: center;" }, this._showFifth)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             'Highlight "third" note:',
-            div27({ style: "width: 50%; text-align: center;" }, this._showThird)
+            div28({ style: "width: 50%; text-align: center;" }, this._showThird)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Advanced Color Scheme:",
-            div27({ style: "width: 50%; text-align: center;" }, this._ACS)
+            div28({ style: "width: 50%; text-align: center;" }, this._ACS)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Flash notes when played [LAG]:",
-            div27({ style: "width: 50%; text-align: center;" }, this._notesFlashWhenPlayed)
+            div28({ style: "width: 50%; text-align: center;" }, this._notesFlashWhenPlayed)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Blur background while in prompt:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._frostedGlassBackground)
+            div28({ style: "width: 50%;" }, "Blur background while in prompt:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._frostedGlassBackground)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show all channels [LAG]:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showChannels)
+            div28({ style: "width: 50%; text-align: center;" }, this._showChannels)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show instrument scrollbars:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showInstrumentScrollbars)
+            div28({ style: "width: 50%; text-align: center;" }, this._showInstrumentScrollbars)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Show instrument copy/paste buttons:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._instrumentCopyPaste)
+            div28({ style: "width: 50%;" }, "Show instrument copy/paste buttons:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._instrumentCopyPaste)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Show instrument import/export buttons:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._instrumentImportExport)
+            div28({ style: "width: 50%;" }, "Show instrument import/export buttons:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._instrumentImportExport)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Show instrument buttons at top:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._instrumentButtonsAtTop)
+            div28({ style: "width: 50%;" }, "Show instrument buttons at top:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._instrumentButtonsAtTop)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show piano keys:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showLetters)
+            div28({ style: "width: 50%; text-align: center;" }, this._showLetters)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show volume bar:",
-            div27({ style: "width: 50%; text-align: center;" }, this._displayVolumeBar)
+            div28({ style: "width: 50%; text-align: center;" }, this._displayVolumeBar)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show oscilloscope:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showOscilloscope)
+            div28({ style: "width: 50%; text-align: center;" }, this._showOscilloscope)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show sample loading status:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showSampleLoadingStatus)
+            div28({ style: "width: 50%; text-align: center;" }, this._showSampleLoadingStatus)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Show description:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showDescription)
+            div28({ style: "width: 50%; text-align: center;" }, this._showDescription)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Rainbowify Song Loop:",
-            div27({ style: "width: 50%; text-align: center;" }, this._rainbowifyLoop)
+            div28({ style: "width: 50%; text-align: center;" }, this._rainbowifyLoop)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Collapse Effects on Load:",
-            div27({ style: "width: 50%; text-align: center;" }, this._collapseEffectsOnLoad)
+            div28({ style: "width: 50%; text-align: center;" }, this._collapseEffectsOnLoad)
           )
         )
       );
-      this._themeArea = div27(
+      this._themeArea = div28(
         { style: "min-width: 100%; display: none; overflow: visible;" },
-        h227("Theme"),
-        div27(
+        h228("Theme"),
+        div28(
           { style: "text-align: left;" },
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Color theme:",
-            div27({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._themeButton, this._themeMenu)
+            div28({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._themeButton, this._themeMenu)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Custom color theme data:",
-            div27({ style: "width: 50%; text-align: center;" }, this._colorInput)
+            div28({ style: "width: 50%; text-align: center;" }, this._colorInput)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Editor background image:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._customThemeFileInput)
+            div28({ style: "width: 50%;" }, "Editor background image:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._customThemeFileInput)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Website background image:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._customThemeFileInput2)
+            div28({ style: "width: 50%;" }, "Website background image:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._customThemeFileInput2)
           ),
-          div27({ style: "text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._customThemeFileReset)
+          div28({ style: "text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._customThemeFileReset)
         )
       );
-      this._layoutArea = div27(
+      this._layoutArea = div28(
         { style: "display: none; overflow-y: visible; overflow-x: hidden;" },
-        h227("Layout"),
-        div27(
+        h228("Layout"),
+        div28(
           { style: "text-align: left;" },
           h32({ style: "text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, "Layout"),
-          div27(
+          div28(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em;" },
-            div27({ style: "width: 10%; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, ""),
-            div27({ style: "width: 90%; height: 30em; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._layoutForm),
-            div27({ style: "width: 10%; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, "")
+            div28({ style: "width: 10%; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, ""),
+            div28({ style: "width: 90%; height: 30em; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._layoutForm),
+            div28({ style: "width: 10%; text-align: center; margin-top: 0.5em; margin-bottom: 0.5em;" }, "")
           ),
-          h227("Custom Layout"),
+          h228("Custom Layout"),
           /*div({ style: "text-align: left; margin-top: 0.5em; margin-bottom: 0.5em;" },
           	"You can find a list of custom themes made by other users on the ",
           	a({ target: "_blank", href: "https://docs.google.com/spreadsheets/d/1dGjEcLgJrPwzBExPmwA9pbE_KVQ3jNrnTBrd46d2IKo/edit" }, "custom theme sheet."),
@@ -61980,149 +61868,149 @@ You should be redirected to the song at:<br /><br />
             { style: "text-align: left; margin: 0; margin-left: 1em; margin-bottom: 5px;" },
             "Replace the text below with your custom layout data to load it:"
           ),
-          div27(
+          div28(
             { style: "display: grid; place-items: center; margin: 0 20px;" },
             this._layoutInput
           ),
-          div27(
+          div28(
             { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
             this._resetButton
           ),
-          div27(
+          div28(
             { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" }
             //this._okayButtonLayout,
           )
           //this._cancelButton,
         )
       );
-      this._recordingArea = div27(
+      this._recordingArea = div28(
         { style: "display: none; overflow-y: visible; overflow-x: hidden;" },
-        h227("Recording"),
-        div27(
+        h228("Recording"),
+        div28(
           { style: "text-align: left;" },
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Always show recording button:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showRecordButton)
+            div28({ style: "width: 50%; text-align: center;" }, this._showRecordButton)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Snap recorded notes to rhythm:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._snapRecordedNotesToRhythm)
+            div28({ style: "width: 50%;" }, "Snap recorded notes to rhythm:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._snapRecordedNotesToRhythm)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Ignore recorded notes outside of the scale:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._ignorePerformedNotesNotInScale)
+            div28({ style: "width: 50%;" }, "Ignore recorded notes outside of the scale:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._ignorePerformedNotesNotInScale)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Recording keyboard layout:",
-            div27({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._keyboardLayout)
+            div28({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._keyboardLayout)
           ),
-          div27({ style: "display: flex; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._keyboardLayoutPreview),
-          label6(
+          div28({ style: "display: flex; margin-top: 0.5em; margin-bottom: 0.5em;" }, this._keyboardLayoutPreview),
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 0.5em; height: 2em;" },
             "Shortcut / Recording mode:",
-            div27({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._keyboardMode)
+            div28({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._keyboardMode)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Enable MIDI performance:",
-            div27({ style: "width: 50%; text-align: center;" }, this._enableMidi)
+            div28({ style: "width: 50%; text-align: center;" }, this._enableMidi)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Record with metronome:",
-            div27({ style: "width: 50%; text-align: center;" }, this._metronomeWhileRecording)
+            div28({ style: "width: 50%; text-align: center;" }, this._metronomeWhileRecording)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
-            div27({ style: "width: 50%;" }, "Count-in recording with metronome:"),
-            div27({ style: "width: 50%; text-align: center;" }, this._metronomeCountIn)
+            div28({ style: "width: 50%;" }, "Count-in recording with metronome:"),
+            div28({ style: "width: 50%; text-align: center;" }, this._metronomeCountIn)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Bass channel offset:",
-            div27({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._bassOffset)
+            div28({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._bassOffset)
           )
         )
       );
-      this._generalArea = div27(
+      this._generalArea = div28(
         { style: "overflow-y: visible; overflow-x: hidden;" },
-        h227("General"),
-        div27(
+        h228("General"),
+        div28(
           { style: "text-align: left;" },
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Auto-play on load:",
-            div27({ style: "width: 50%; text-align: center;" }, this._autoPlay)
+            div28({ style: "width: 50%; text-align: center;" }, this._autoPlay)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Automatically view current bar:",
-            div27({ style: "width: 50%; text-align: center;" }, this._autoFollow)
+            div28({ style: "width: 50%; text-align: center;" }, this._autoFollow)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Hear preview of placed notes:",
-            div27({ style: "width: 50%; text-align: center;" }, this._enableNotePreview)
+            div28({ style: "width: 50%; text-align: center;" }, this._enableNotePreview)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Place notes out of scale:",
-            div27({ style: "width: 50%; text-align: center;" }, this._notesOutsideScale)
+            div28({ style: "width: 50%; text-align: center;" }, this._notesOutsideScale)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Set default scale:",
-            div27({ style: "width: 50%; text-align: center;", class: "selectContainer" }, this._defaultScaleSelect)
+            div28({ style: "width: 50%; text-align: center;", class: "selectContainer" }, this._defaultScaleSelect)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Always use fine note volume:",
-            div27({ style: "width: 50%; text-align: center;" }, this._alwaysFineNoteVol)
+            div28({ style: "width: 50%; text-align: center;" }, this._alwaysFineNoteVol)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Enable octave scroll bar:",
-            div27({ style: "width: 50%; text-align: center;" }, this._showScrollBar)
+            div28({ style: "width: 50%; text-align: center;" }, this._showScrollBar)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Enable channel muting:",
-            div27({ style: "width: 50%; text-align: center;" }, this._enableChannelMuting)
+            div28({ style: "width: 50%; text-align: center;" }, this._enableChannelMuting)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Enable song data in URL:",
-            div27({ style: "width: 50%; text-align: center;" }, this._displayBrowserUrl)
+            div28({ style: "width: 50%; text-align: center;" }, this._displayBrowserUrl)
           ),
           /*label({ style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
           		"Song URL shortener:",
           		div({ class: "selectContainer", style: "width: 50%; text-align: center;" }, this._shortenerStrategySelect),
           ),*/
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Close prompts on click-off:",
-            div27({ style: "width: 50%; text-align: center;" }, this._closePromptByClickoff)
+            div28({ style: "width: 50%; text-align: center;" }, this._closePromptByClickoff)
           ),
-          label6(
+          label7(
             { style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
             "Prompt song details on load:",
-            div27({ style: "width: 50%; text-align: center;" }, this._promptSongDetails)
+            div28({ style: "width: 50%; text-align: center;" }, this._promptSongDetails)
           )
         )
       );
-      this._keybindArea = div27(
+      this._keybindArea = div28(
         { style: "display: none;  overflow-y: visible; overflow-x: hidden;" },
-        h227("Shortcuts"),
+        h228("Shortcuts"),
         this._shortcutLabels,
         this._resetDefaultButton
       );
-      this._okayButton = button27({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._cancelButton = button27({ class: "cancelButton" });
-      this._buttonsContainer = div27(
+      this._okayButton = button28({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._cancelButton = button28({ class: "cancelButton" });
+      this._buttonsContainer = div28(
         { style: `display: flex; flex-direction: column; justify-content: flex-start; flex: 0 0 100px; gap: 7px;` },
         this._generalAreaButton,
         this._appearanceAreaButton,
@@ -62131,7 +62019,7 @@ You should be redirected to the song at:<br /><br />
         this._recordingAreaButton,
         this._keybindAreaButton
       );
-      this._areasContainer = div27(
+      this._areasContainer = div28(
         { style: `flex: 1; min-width: 0; min-height: 0; overflow-y: auto;` },
         this._generalArea,
         this._appearanceArea,
@@ -62139,18 +62027,18 @@ You should be redirected to the song at:<br /><br />
         this._recordingArea,
         this._keybindArea
       );
-      this.container = div27(
+      this.container = div28(
         { class: "prompt noSelection recordingSetupPrompt", style: `width: 600px; max-height: 90%; display: flex; flex-direction: column; overflow: visible;` },
-        div27(
+        div28(
           { style: `display: flex; flex-direction: row; min-height: 0; min-width: 0; flex: 1` },
           this._buttonsContainer,
-          div27(
+          div28(
             { class: "borderThingy", style: "display: flex; flex: 1; min-width: 0; min-height: 0; overflow: visible" },
             this._themeArea,
             this._areasContainer
           )
         ),
-        div27(
+        div28(
           { style: `display: flex; flex-direction: row-reverse; justify-content: space-between; flex-shrink: 0;` },
           this._okayButton,
           this._cancelButton
@@ -62277,8 +62165,8 @@ You should be redirected to the song at:<br /><br />
           this._recordingAreaButton,
           this._keybindAreaButton
         ];
-        for (const button32 of buttons) {
-          button32.classList.toggle("selectedAreaButton", button32 === selectedButton);
+        for (const button33 of buttons) {
+          button33.classList.toggle("selectedAreaButton", button33 === selectedButton);
         }
       }, "_selectAreaButton");
       this._renderAppearanceArea = /* @__PURE__ */ __name((event2) => {
@@ -62348,12 +62236,12 @@ You should be redirected to the song at:<br /><br />
         const rowLengths = [12, 12, 11, 10];
         const scale = Config.scales[this._doc.song.scale].flags;
         for (let rowIndex = 0; rowIndex < 4; rowIndex++) {
-          const row = div27({ style: "display: flex;" });
+          const row = div28({ style: "display: flex;" });
           this._keyboardLayoutPreview.appendChild(row);
-          const spacer = div27({ style: "width: " + rowIndex * 12 + "px; height: 20px; flex-shrink: 0;" });
+          const spacer = div28({ style: "width: " + rowIndex * 12 + "px; height: 20px; flex-shrink: 0;" });
           row.appendChild(spacer);
           for (let colIndex = 0; colIndex < rowLengths[rowIndex]; colIndex++) {
-            const key = div27({ style: `width: 20px; height: 20px; margin: 0 2px; box-sizing: border-box; flex-shrink: 0; display: flex; justify-content: center; align-items: center;` });
+            const key = div28({ style: `width: 20px; height: 20px; margin: 0 2px; box-sizing: border-box; flex-shrink: 0; display: flex; justify-content: center; align-items: center;` });
             row.appendChild(key);
             const pitch = KeyboardLayout.keyPosToPitch(this._doc, colIndex, 3 - rowIndex, this._keyboardLayout.value);
             if (pitch != null) {
@@ -62455,27 +62343,27 @@ You should be redirected to the song at:<br /><br />
       this._renderShortcuts = /* @__PURE__ */ __name(() => {
         this._shortcutLabels.replaceChildren();
         for (let categoryIndex = 0; categoryIndex < 5 /* _length */; categoryIndex++) {
-          this._shortcutLabels.appendChild(div27(
+          this._shortcutLabels.appendChild(div28(
             { style: `display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;` },
             h32({ style: "text-align: center; width: 100%;" }, ["Playback", "Edit", "Selection", "Settings", "File"][categoryIndex])
           ));
           let i;
           for (i in this._shortcuts) {
             if (this._defaultShortcuts[i] && this._defaultShortcuts[i].category == categoryIndex) {
-              const ctrlKeyBox = input19({ style: "width: 1em; margin: 1em;", type: "checkbox" });
-              const shiftKeyBox = input19({ style: "width: 1em; margin: 1em;", type: "checkbox" });
-              const recordRebindButton = button27({ style: "height: auto; margin: 1em;" }, "Hold to Rebind");
+              const ctrlKeyBox = input20({ style: "width: 1em; margin: 1em;", type: "checkbox" });
+              const shiftKeyBox = input20({ style: "width: 1em; margin: 1em;", type: "checkbox" });
+              const recordRebindButton = button28({ style: "height: auto; margin: 1em;" }, "Hold to Rebind");
               ctrlKeyBox.checked = this._shortcuts[i].ctrlKey;
               shiftKeyBox.checked = this._shortcuts[i].shiftKey;
-              this._shortcutLabels.appendChild(div27(
+              this._shortcutLabels.appendChild(div28(
                 { style: `display: flex; flex-direction: row; height: 2em; justify-content: space-between; align-items: center; margin: 2px; border: 2px solid ${ColorConfig.uiWidgetBackground}; border-radius: 4px;` },
                 p11({ style: "margin: 1em;" }, this._shortcuts[i].displayName),
-                div27(
+                div28(
                   { style: "display: flex; flex-direction: row; width: 60%;" },
-                  div27("ctrl", ctrlKeyBox),
-                  div27("shift", shiftKeyBox),
-                  div27(recordRebindButton),
-                  div27({ style: "margin: 1em" }, keyboardMap[this._shortcuts[i].keyCode])
+                  div28("ctrl", ctrlKeyBox),
+                  div28("shift", shiftKeyBox),
+                  div28(recordRebindButton),
+                  div28({ style: "margin: 1em" }, keyboardMap[this._shortcuts[i].keyCode])
                 )
               ));
               ctrlKeyBox.dataset.index = i;
@@ -62609,7 +62497,7 @@ You should be redirected to the song at:<br /><br />
         const groupContainer = HTML.div();
         const heading = HTML.div(
           { style: ` display:flex; align-items:center; cursor:pointer; font-style:italic; font-weight:bold; font-size:13px; padding:4px 8px 4px 10px; user-select:none;` },
-          div27({ style: "margin-left:6px;" }, group.group)
+          div28({ style: "margin-left:6px;" }, group.group)
         );
         heading.addEventListener("mouseenter", () => {
           ColorConfig.setTheme(this._lastTheme);
@@ -62675,39 +62563,39 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SongDetailsPrompt.ts
-  var { button: button28, div: div28, h2: h228, input: input20, br: br6, textarea: textarea2 } = HTML;
+  var { button: button29, div: div29, h2: h229, input: input21, br: br6, textarea: textarea2 } = HTML;
   var SongDetailsPrompt = class {
     constructor(_doc) {
       this._doc = _doc;
-      this._cancelButton = button28({ class: "cancelButton" });
-      this._okayButton = button28({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._songTitle = input20({ placeholder: "Enter Title Here", type: "text", style: "width: 100%;", maxlength: 30, "autofocus": "autofocus" });
-      this._songAuthor = input20({ placeholder: "Enter Name Here", type: "text", style: "width: 100%;", maxlength: 30 });
+      this._cancelButton = button29({ class: "cancelButton" });
+      this._okayButton = button29({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._songTitle = input21({ placeholder: "Enter Title Here", type: "text", style: "width: 100%;", maxlength: 30, "autofocus": "autofocus" });
+      this._songAuthor = input21({ placeholder: "Enter Name Here", type: "text", style: "width: 100%;", maxlength: 30 });
       this._songDescription = textarea2({ placeholder: "Enter Description Here", style: "width: 100%; resize: none; background: var(--editor-background); color: white; height: 64px; border: 0.5px solid var(--input-box-outline); font-size: 14px;", maxlength: 1200 });
       // private readonly _songWebLink: HTMLInputElement = input({ type: "text", style: "width: 13em;", value: "https://example.com", maxlength: 30 });
-      this._showSongDetailsBox = input20({ style: "width: 3em; margin-left: 1em;", type: "checkbox" });
-      this._computedSamplesLabel = div28({ style: "width: 10em;" }, new Text("0:00"));
-      this._cantShortenLabel = div28({}, "You cannot shorten this url!");
-      this.container = div28(
+      this._showSongDetailsBox = input21({ style: "width: 3em; margin-left: 1em;", type: "checkbox" });
+      this._computedSamplesLabel = div29({ style: "width: 10em;" }, new Text("0:00"));
+      this._cantShortenLabel = div29({}, "You cannot shorten this url!");
+      this.container = div29(
         { class: "prompt noSelection", style: "width: 250px;" },
-        h228("Song Details"),
+        h229("Song Details"),
         // justify-content: start;
-        div28(
+        div29(
           { style: "display: flex; flex-direction: row; align-items: baseline; gap: 10px;" },
           "Title: ",
           this._songTitle
         ),
-        div28(
+        div29(
           { style: "display: flex; flex-direction: row; align-items: baseline; gap: 10px;" },
           "Author: ",
           this._songAuthor
         ),
-        div28(
+        div29(
           { style: "display: flex; flex-direction: column; align-items: baseline;" },
           "Description: ",
           this._songDescription
         ),
-        div28(
+        div29(
           { style: "vertical-align: middle; align-items: center; justify-content: space-between;" },
           "Show info on load: ",
           this._showSongDetailsBox
@@ -62716,9 +62604,9 @@ You should be redirected to the song at:<br /><br />
         //	"Song Theme: ",
         //	this._doc.song.setSongTheme,
         //	),	
-        div28(
+        div29(
           { style: "text-align: left;" },
-          div28({ style: "display:flex; gap: 3px; margin-bottom: 1em;" }, "Song Length: ", this._computedSamplesLabel),
+          div29({ style: "display:flex; gap: 3px; margin-bottom: 1em;" }, "Song Length: ", this._computedSamplesLabel),
           br6(),
           //div({style:"margin-bottom: 0.5em;"},"Pitch Channels: " + this._doc.song.pitchChannelCount),
           //div({style:"margin-bottom: 0.5em;"},"Noise Channels: " + this._doc.song.noiseChannelCount),
@@ -62732,7 +62620,7 @@ You should be redirected to the song at:<br /><br />
         //     "Song Length:",
         //     this._computedSamplesLabel,
         // ),
-        div28(
+        div29(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton
         ),
@@ -62774,12 +62662,12 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/EffectArrows.ts
-  var { div: div29, button: button29 } = HTML;
+  var { div: div30, button: button30 } = HTML;
   var EffectArrows = class {
     constructor() {
-      this._downArrow = button29({ class: "arrow-button", type: "button" }, "\u25BC");
-      this._upArrow = button29({ class: "arrow-button", type: "button" }, "\u283F");
-      this.container = div29(
+      this._downArrow = button30({ class: "arrow-button", type: "button" }, "\u25BC");
+      this._upArrow = button30({ class: "arrow-button", type: "button" }, "\u283F");
+      this.container = div30(
         { style: `display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px` },
         this._downArrow,
         this._upArrow
@@ -62793,26 +62681,26 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SequenceEditorPrompt.ts
-  var { div: div30, input: input21, button: button30, span: span9, h2: h229, p: p12 } = HTML;
+  var { div: div31, input: input22, button: button31, span: span9, h2: h230, p: p12 } = HTML;
   var SequenceEditorPrompt = class {
     constructor(_doc, _editor, sequenceIndex, forEnvelope) {
       this._doc = _doc;
       this._editor = _editor;
       this.sequenceIndex = sequenceIndex;
       this.forEnvelope = forEnvelope;
-      this._sequenceInterpolates = input21({ type: "checkbox", style: "width: 1em; padding: 0.5em; margin-left: 1.5em;", id: "sequenceInterpolatesCheckbox" });
-      this._sequenceLoops = input21({ type: "checkbox", style: "width: 1em; padding: 0.5em; margin-left: 1.5em;", id: "sequenceLoopsCheckbox" });
-      this._cancelButton = button30({ class: "cancelButton" });
-      this._okayButton = button30({ class: "okayButton", style: "width:45%;" }, "Okay");
-      this._playButton = button30({ style: "width: 55%;", type: "button" });
-      this.copyButton = button30({ style: "width:86px; margin-right: 5px;", class: "copyButton" }, [
+      this._sequenceInterpolates = input22({ type: "checkbox", style: "width: 1em; padding: 0.5em; margin-left: 1.5em;", id: "sequenceInterpolatesCheckbox" });
+      this._sequenceLoops = input22({ type: "checkbox", style: "width: 1em; padding: 0.5em; margin-left: 1.5em;", id: "sequenceLoopsCheckbox" });
+      this._cancelButton = button31({ class: "cancelButton" });
+      this._okayButton = button31({ class: "okayButton", style: "width:45%;" }, "Okay");
+      this._playButton = button31({ style: "width: 55%;", type: "button" });
+      this.copyButton = button31({ style: "width:86px; margin-right: 5px;", class: "copyButton" }, [
         "Copy",
         // Copy icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "-5 -21 26 26" }, [
           SVG.path({ d: "M 0 -15 L 1 -15 L 1 0 L 13 0 L 13 1 L 0 1 L 0 -15 z M 2 -1 L 2 -17 L 10 -17 L 14 -13 L 14 -1 z M 3 -2 L 13 -2 L 13 -12 L 9 -12 L 9 -16 L 3 -16 z", fill: "currentColor" })
         ])
       ]);
-      this.pasteButton = button30({ style: "width:86px;", class: "pasteButton" }, [
+      this.pasteButton = button31({ style: "width:86px;", class: "pasteButton" }, [
         "Paste",
         // Paste icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "0 0 26 26" }, [
@@ -62820,7 +62708,7 @@ You should be redirected to the song at:<br /><br />
           SVG.path({ d: "M 9 3 L 14 3 L 14 6 L 9 6 L 9 3 z M 16 8 L 20 12 L 16 12 L 16 8 z", fill: "currentColor" })
         ])
       ]);
-      this.copyPasteContainer = div30({ style: "width: 185px;" }, this.copyButton, this.pasteButton);
+      this.copyPasteContainer = div31({ style: "width: 185px;" }, this.copyButton, this.pasteButton);
       this._updateHeight = /* @__PURE__ */ __name(() => {
         new ChangeSequenceHeight(this._doc, this.sequenceIndex, parseInt(this._sequenceHeight.value));
         this._sequenceEditor.sequence.height = parseInt(this._sequenceHeight.value);
@@ -62906,34 +62794,34 @@ You should be redirected to the song at:<br /><br />
       }, "_saveChanges");
       if (!this.sequenceIndex) this.sequenceIndex = 0;
       this._sequenceEditor = new SequenceEditor(this._doc, this.sequenceIndex, true);
-      this._sequenceHeight = input21({ value: this._sequenceEditor.sequence.height, style: "width: 4em; font-size: 80%; ", id: "sequenceHeightInput", type: "number", step: "1", min: "0", max: Config.envelopeSequenceHeightMax });
-      this._sequenceLength = input21({ value: this._sequenceEditor.sequence.length, style: "width: 4em; font-size: 80%; ", id: "sequenceLengthInput", type: "number", step: "1", min: "0", max: Config.envelopeSequenceLengthMax });
-      this.container = div30(
+      this._sequenceHeight = input22({ value: this._sequenceEditor.sequence.height, style: "width: 4em; font-size: 80%; ", id: "sequenceHeightInput", type: "number", step: "1", min: "0", max: Config.envelopeSequenceHeightMax });
+      this._sequenceLength = input22({ value: this._sequenceEditor.sequence.length, style: "width: 4em; font-size: 80%; ", id: "sequenceLengthInput", type: "number", step: "1", min: "0", max: Config.envelopeSequenceLengthMax });
+      this.container = div31(
         { class: "prompt noSelection", style: "width: 500px;" },
-        h229("Edit Sequence Instrument"),
-        div30(
+        h230("Edit Sequence Instrument"),
+        div31(
           { style: "display: flex; width: 55%; align-self: center; flex-direction: row; align-items: center; justify-content: center;" },
           this._playButton
         ),
-        div30(
+        div31(
           { style: "display: flex; flex-direction: row; align-items: center; justify-content: center; height: 200px" },
           this._sequenceEditor.canvas
         ),
-        div30(
+        div31(
           { style: "display: flex; flex-direction: row; justify-content: center;" },
-          div30(
+          div31(
             { style: "display: flex; flex-direction: column; justify-content: space-between;" },
-            div30({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Height: "), this._sequenceHeight),
-            div30({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Length: "), this._sequenceLength)
+            div31({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Height: "), this._sequenceHeight),
+            div31({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Length: "), this._sequenceLength)
           ),
-          div30(
+          div31(
             { style: "display: flex; flex-direction: column; justify-content: space-between;" },
-            div30({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Interpolates: "), this._sequenceInterpolates),
-            div30({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Loops: "), this._sequenceLoops)
+            div31({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Interpolates: "), this._sequenceInterpolates),
+            div31({ style: "display: flex; flex-direction: row; justify-content: right;" }, span9("Loops: "), this._sequenceLoops)
           )
         ),
         p12({ style: "display: flex; flex-direction: row; align-items: center; justify-content: center;" }, "Note that editing this sequence will update it in every place it is used"),
-        div30(
+        div31(
           { style: "display: flex; flex-direction: row-reverse; justify-content: space-between;" },
           this._okayButton,
           this.copyPasteContainer
@@ -62977,7 +62865,7 @@ You should be redirected to the song at:<br /><br />
   };
 
   // editor/SongEditor.ts
-  var { button: button31, div: div31, input: input22, select: select14, span: span10, optgroup, option: option14, canvas: canvas3 } = HTML;
+  var { button: button32, div: div32, input: input23, select: select14, span: span10, optgroup, option: option14, canvas: canvas3 } = HTML;
   function buildOptions2(menu, items) {
     for (let index = 0; index < items.length; index++) {
       menu.appendChild(option14({ value: index }, items[index]));
@@ -63524,13 +63412,13 @@ You should be redirected to the song at:<br /><br />
       this._loopEditor = new LoopEditor(this.doc, this._trackEditor);
       this._piano = new Piano(this.doc);
       this._octaveScrollBar = new OctaveScrollBar(this.doc, this._piano);
-      this._playButton = button31({ class: "playButton", type: "button", title: "play (space)" }, span10("play"));
-      this._pauseButton = button31({ class: "pauseButton", style: "display: none;", type: "button", title: "pause (space)" }, "pause");
-      this._recordButton = button31({ class: "recordButton", style: "display: none;", type: "button", title: "Record (Ctrl+Space)" }, span10("record"));
-      this._stopButton = button31({ class: "stopButton", style: "display: none;", type: "button", title: "Stop Recording (Space)" }, "Stop Recording");
-      this._prevBarButton = button31({ class: "prevBarButton", type: "button", title: "Previous Bar (left bracket)" });
-      this._nextBarButton = button31({ class: "nextBarButton", type: "button", title: "Next Bar (right bracket)" });
-      this._volumeSlider = new Slider(input22({ title: "main volume", style: "width: 5em; flex-grow: 1; margin: 0;", type: "range", min: "0", max: "75", value: "50", step: "1" }), this.doc, null, false);
+      this._playButton = button32({ class: "playButton", type: "button", title: "play (space)" }, span10("play"));
+      this._pauseButton = button32({ class: "pauseButton", style: "display: none;", type: "button", title: "pause (space)" }, "pause");
+      this._recordButton = button32({ class: "recordButton", style: "display: none;", type: "button", title: "Record (Ctrl+Space)" }, span10("record"));
+      this._stopButton = button32({ class: "stopButton", style: "display: none;", type: "button", title: "Stop Recording (Space)" }, "Stop Recording");
+      this._prevBarButton = button32({ class: "prevBarButton", type: "button", title: "Previous Bar (left bracket)" });
+      this._nextBarButton = button32({ class: "nextBarButton", type: "button", title: "Next Bar (right bracket)" });
+      this._volumeSlider = new Slider(input23({ title: "main volume", style: "width: 5em; flex-grow: 1; margin: 0;", type: "range", min: "0", max: "75", value: "50", step: "1" }), this.doc, null, false);
       this._outVolumeBarBgL = SVG.rect({ "pointer-events": "none", width: "90%", height: "50%", x: "5%", y: "25%", fill: ColorConfig.uiWidgetBackground });
       this._outVolumeBarBgR = SVG.rect({ "pointer-events": "none", width: "90%", height: "50%", x: "5%", y: "25%", fill: ColorConfig.uiWidgetBackground });
       this._outVolumeBarL = SVG.rect({ "pointer-events": "none", height: "50%", width: "0%", x: "5%", y: "25%", fill: "url('#volumeGrad2')" });
@@ -63556,15 +63444,15 @@ You should be redirected to the song at:<br /><br />
         this._outVolumeBarR,
         this._outVolumeCapR
       );
-      this._volumeBarBoxL = div31(
+      this._volumeBarBoxL = div32(
         { class: "playback-volume-bar", style: "height: 12px; align-self: center;" },
         this._volumeBarContainerL
       );
-      this._volumeBarBoxR = div31(
+      this._volumeBarBoxR = div32(
         { class: "playback-volume-bar", style: "height: 12px; margin-top: -5px; align-self: center;" },
         this._volumeBarContainerR
       );
-      this._volumeBarBox = div31(
+      this._volumeBarBox = div32(
         {},
         this._volumeBarBoxL,
         this._volumeBarBoxR
@@ -63613,21 +63501,21 @@ You should be redirected to the song at:<br /><br />
         option14({ value: "addExternal" }, "Add Custom Samples... (\u21E7Q)")
       );
       //private readonly _optionsMenu: HTMLButtonElement = button({ style: "width: 100%;", class: "preferences", type: "button", onclick: () => this._openPrompt("preferences")}, "options" );
-      this._newSong = button31({ style: "width: 49%; font-size: smaller; padding-left: 24px", class: "new", type: "button", onclick: /* @__PURE__ */ __name(() => this._newBlankSong(), "onclick") }, "new song");
-      this._import = button31({ style: "width: 49%; font-size: smaller; padding-left: 20px;", class: "import", type: "button", onclick: /* @__PURE__ */ __name(() => this._setPrompt("import"), "onclick") }, "load/save");
-      this._buttonsRow = div31(
+      this._newSong = button32({ style: "width: 49%; font-size: smaller; padding-left: 24px", class: "new", type: "button", onclick: /* @__PURE__ */ __name(() => this._newBlankSong(), "onclick") }, "new song");
+      this._import = button32({ style: "width: 49%; font-size: smaller; padding-left: 20px;", class: "import", type: "button", onclick: /* @__PURE__ */ __name(() => this._setPrompt("import"), "onclick") }, "load/save");
+      this._buttonsRow = div32(
         { style: "display: flex; width: 100%; gap: 2%;" },
         this._newSong,
         this._import
       );
       this._scaleSelect = select14();
       this._keySelect = buildOptions2(select14(), Config.keys.map((key) => key.name).reverse());
-      this._octaveStepper = input22({ class: "arrowsOnHover", style: "width: 3em;", type: "number", min: Config.octaveMin, max: Config.octaveMax, value: "0" });
-      this._tempoSlider = new Slider(input22({ style: "margin: 0; vertical-align: middle;", type: "range", min: "1", max: "1024", value: "160", step: "1" }), this.doc, (oldValue, newValue) => new ChangeTempo(this.doc, oldValue, newValue), false);
-      this._tempoStepper = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", type: "number", step: "1" });
+      this._octaveStepper = input23({ class: "arrowsOnHover", style: "width: 3em;", type: "number", min: Config.octaveMin, max: Config.octaveMax, value: "0" });
+      this._tempoSlider = new Slider(input23({ style: "margin: 0; vertical-align: middle;", type: "range", min: "1", max: "1024", value: "160", step: "1" }), this.doc, (oldValue, newValue) => new ChangeTempo(this.doc, oldValue, newValue), false);
+      this._tempoStepper = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", type: "number", step: "1" });
       this._songEqFilterEditor = new FilterEditor(this.doc, false, false, true);
-      this._songEqFilterZoom = button31({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customSongEQFilterSettings"), "onclick") }, "+");
-      this._rhythmInput = input22({ class: "arrowsOnHover", type: "number", min: "1", max: "32", style: "width: 5em;" });
+      this._songEqFilterZoom = button32({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customSongEQFilterSettings"), "onclick") }, "+");
+      this._rhythmInput = input23({ class: "arrowsOnHover", type: "number", min: "1", max: "32", style: "width: 5em;" });
       this._rhythmActionSelect = select14({ type: "button", style: "width: 1.7em; height: 1.7em; margin-left: 5px;" }, "");
       this._rhythmActionOption = option14({ value: "toggleRhythm" }, "disable subgrid");
       this._favoriteRhythmOption = option14({ value: "toggleFavoriteRhythm" }, "add current division to favorites");
@@ -63637,181 +63525,187 @@ You should be redirected to the song at:<br /><br />
       this._pitchedPresetSelect = buildPresetOptions(false, "pitchPresetSelect");
       this._drumPresetSelect = buildPresetOptions(true, "drumPresetSelect");
       this._algorithmSelect = buildOptions2(select14(), Config.algorithms.map((algorithm) => algorithm.name));
-      this._algorithmSelectRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("algorithm"), "onclick") }, "algorithm "), div31({ class: "selectContainer" }, this._algorithmSelect));
+      this._algorithmSelectRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("algorithm"), "onclick") }, "algorithm "), div32({ class: "selectContainer" }, this._algorithmSelect));
       this._instrumentButtons = [];
-      this._instrumentAddButton = button31({ type: "button", class: "add-instrument last-button" });
-      this._instrumentRemoveButton = button31({ type: "button", class: "remove-instrument" });
-      this._instrumentsButtonBar = div31({ class: "instrument-bar" }, this._instrumentRemoveButton, this._instrumentAddButton);
-      this._instrumentsButtonRow = div31({ class: "selectRow", style: "display: none;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentIndex"), "onclick") }, "instrument"), this._instrumentsButtonBar);
-      this._instrumentVolumeSlider = new Slider(input22({ style: "margin: 0; position: sticky;", type: "range", min: Math.floor(-Config.volumeRange / 2), max: Math.floor(Config.volumeRange / 2), value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVolume(this.doc, oldValue, newValue), true);
-      this._instrumentVolumeSliderInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%", id: "volumeSliderInputBox", type: "number", step: "1", min: Math.floor(-Config.volumeRange / 2), max: Math.floor(Config.volumeRange / 2), value: "0" });
-      this._instrumentVolumeSliderTip = div31({ class: "selectRow", style: "height: 1em" }, span10({ class: "tip", style: "font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentVolume"), "onclick") }, "volume "));
-      this._instrumentVolumeSliderRow = div31({ class: "selectRow" }, div31(
+      this._instrumentAddButton = button32({ type: "button", class: "add-instrument last-button" });
+      this._instrumentRemoveButton = button32({ type: "button", class: "remove-instrument" });
+      this._instrumentsButtonBar = div32({ class: "instrument-bar" }, this._instrumentRemoveButton, this._instrumentAddButton);
+      this._instrumentsButtonRow = div32({ class: "selectRow", style: "display: none;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentIndex"), "onclick") }, "instrument"), this._instrumentsButtonBar);
+      this._instrumentVolumeSlider = new Slider(input23({ style: "margin: 0; position: sticky;", type: "range", min: Math.floor(-Config.volumeRange / 2), max: Math.floor(Config.volumeRange / 2), value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVolume(this.doc, oldValue, newValue), true);
+      this._instrumentVolumeSliderInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%", id: "volumeSliderInputBox", type: "number", step: "1", min: Math.floor(-Config.volumeRange / 2), max: Math.floor(Config.volumeRange / 2), value: "0" });
+      this._instrumentVolumeSliderTip = div32({ class: "selectRow", style: "height: 1em" }, span10({ class: "tip", style: "font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentVolume"), "onclick") }, "volume "));
+      this._instrumentVolumeSliderRow = div32({ class: "selectRow" }, div32(
         {},
-        div31({ style: `color: ${ColorConfig.secondaryText};` }, span10({ class: "tip" }, this._instrumentVolumeSliderTip)),
-        div31({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._instrumentVolumeSliderInputBox)
+        div32({ style: `color: ${ColorConfig.secondaryText};` }, span10({ class: "tip" }, this._instrumentVolumeSliderTip)),
+        div32({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._instrumentVolumeSliderInputBox)
       ), this._instrumentVolumeSlider.container);
       this._chipWaveSelect = buildOptions2(select14(), Config.chipWaves.map((wave) => wave.name));
       this._chipNoiseSelect = buildOptions2(select14(), Config.chipNoises.map((wave) => wave.name));
       // advloop addition
       // @TODO: Add a dropdown for these. Or maybe this checkbox is fine?
-      this._useChipWaveAdvancedLoopControlsBox = input22({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: 0.4em; margin-right: 4em;" });
+      this._useChipWaveAdvancedLoopControlsBox = input23({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: 0.4em; margin-right: 4em;" });
       this._chipWaveLoopModeSelect = buildOptions2(select14(), ["loop", "ping-pong", "play once", "play loop once"]);
-      this._chipWaveLoopStartStepper = input22({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
-      this._chipWaveLoopEndStepper = input22({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
-      this._setChipWaveLoopEndToEndButton = button31({ type: "button", style: "width: 1.5em; height: 1.5em; padding: 0; margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.rect({ x: "4", y: "-6", width: "2", height: "12", fill: ColorConfig.primaryText }), SVG.path({ d: "M -6 -6 L -6 6 L 3 0 z", fill: ColorConfig.primaryText })));
-      this._chipWaveStartOffsetStepper = input22({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
-      this._chipWavePlayBackwardsBox = input22({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: 0.4em; margin-right: 4em;" });
+      this._chipWaveLoopStartStepper = input23({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
+      this._chipWaveLoopEndStepper = input23({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
+      this._setChipWaveLoopEndToEndButton = button32({ type: "button", style: "width: 1.5em; height: 1.5em; padding: 0; margin-left: 0.5em;" }, SVG.svg({ width: "16", height: "16", viewBox: "-13 -14 26 26", "pointer-events": "none", style: "width: 100%; height: 100%;" }, SVG.rect({ x: "4", y: "-6", width: "2", height: "12", fill: ColorConfig.primaryText }), SVG.path({ d: "M -6 -6 L -6 6 L 3 0 z", fill: ColorConfig.primaryText })));
+      this._chipWaveStartOffsetStepper = input23({ type: "number", min: "0", step: "1", value: "0", style: "width: 100%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;" });
+      this._chipWavePlayBackwardsBox = input23({ type: "checkbox", style: "width: 1em; padding: 0; margin-left: 0.4em; margin-right: 4em;" });
       // advloop addition
-      this._chipWaveSelectRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chipWave"), "onclick") }, "wave "), div31({ class: "selectContainer" }, this._chipWaveSelect));
-      this._chipNoiseSelectRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chipNoise"), "onclick") }, "noise: "), div31({ class: "selectContainer" }, this._chipNoiseSelect));
-      this._visualLoopControlsButton = button31({ style: "margin-left: 0em; padding-left: 0.2em; height: 1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("visualLoopControls"), "onclick") }, "+");
-      this._useChipWaveAdvancedLoopControlsRow = div31({ class: "selectRow" }, span10({ class: "tip", style: "flex-shrink: 0;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopControls"), "onclick") }, "loop controls "), this._useChipWaveAdvancedLoopControlsBox);
-      this._chipWaveLoopModeSelectRow = div31({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopMode"), "onclick") }, "loop mode: "), div31({ class: "selectContainer" }, this._chipWaveLoopModeSelect));
-      this._chipWaveLoopStartRow = div31({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopStart"), "onclick") }, "loop start: "), this._visualLoopControlsButton, span10({ style: "display: flex;" }, this._chipWaveLoopStartStepper));
-      this._chipWaveLoopEndRow = div31({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopEnd"), "onclick") }, "loop end: "), span10({ style: "display: flex;" }, this._chipWaveLoopEndStepper, this._setChipWaveLoopEndToEndButton));
-      this._chipWaveStartOffsetRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("offset"), "onclick") }, "offset "), span10({ style: "display: flex;" }, this._chipWaveStartOffsetStepper));
-      this._chipWavePlayBackwardsRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("backwards"), "onclick") }, "backwards "), this._chipWavePlayBackwardsBox);
+      this._chipWaveSelectRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chipWave"), "onclick") }, "wave "), div32({ class: "selectContainer" }, this._chipWaveSelect));
+      this._chipNoiseSelectRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chipNoise"), "onclick") }, "noise: "), div32({ class: "selectContainer" }, this._chipNoiseSelect));
+      this._visualLoopControlsButton = button32({ style: "margin-left: 0em; padding-left: 0.2em; height: 1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("visualLoopControls"), "onclick") }, "+");
+      this._useChipWaveAdvancedLoopControlsRow = div32({ class: "selectRow" }, span10({ class: "tip", style: "flex-shrink: 0;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopControls"), "onclick") }, "loop controls "), this._useChipWaveAdvancedLoopControlsBox);
+      this._chipWaveLoopModeSelectRow = div32({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopMode"), "onclick") }, "loop mode: "), div32({ class: "selectContainer" }, this._chipWaveLoopModeSelect));
+      this._chipWaveLoopStartRow = div32({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopStart"), "onclick") }, "loop start: "), this._visualLoopControlsButton, span10({ style: "display: flex;" }, this._chipWaveLoopStartStepper));
+      this._chipWaveLoopEndRow = div32({ class: "selectRow" }, span10({ class: "tip", style: "font-size: x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("loopEnd"), "onclick") }, "loop end: "), span10({ style: "display: flex;" }, this._chipWaveLoopEndStepper, this._setChipWaveLoopEndToEndButton));
+      this._chipWaveStartOffsetRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("offset"), "onclick") }, "offset "), span10({ style: "display: flex;" }, this._chipWaveStartOffsetStepper));
+      this._chipWavePlayBackwardsRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("backwards"), "onclick") }, "backwards "), this._chipWavePlayBackwardsBox);
       this._fadeInOutEditor = new FadeInOutEditor(this.doc);
-      this._fadeInOutRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("fadeInOut"), "onclick") }, "fade"), this._fadeInOutEditor.container);
+      this._fadeInOutRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("fadeInOut"), "onclick") }, "fade"), this._fadeInOutEditor.container);
+      // Instrument settings
+      this._instrumentSettingsButton = button32({ style: "width: 2em; height: 2em", class: "menu pref", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentSettings"), "onclick") }, " ");
+      // Effects prompt
+      this._effectsPromptButton = button32({ style: "width: 5em;", class: "effectsPrompt", type: "button", onclick: /* @__PURE__ */ __name(() => this._openPrompt("effects"), "onclick") }, "effects");
+      // Effects edit/delete toggle
+      //private _deleteEffects = false;
+      //private readonly _effectsEditToggle: HTMLButtonElement = button({ style: "width: 2em; height: 2em", class: "menu edit" }, " ");
+      //private readonly _effectDeleteOverlays = new Map<EffectType, HTMLDivElement>();
       // Effects
-      //private readonly _effectsSelect: HTMLSelectElement = select(option({ selected: true, disabled: true, hidden: false })); // todo: "hidden" should be true but looks wrong on mac chrome, adds checkmark next to first visible option even though it's not selected. :(
-      this._effectsPromptButton = button31({ style: "width: 100%;", class: "effectsPrompt", type: "button", onclick: /* @__PURE__ */ __name(() => this._openPrompt("effects"), "onclick") }, "effects");
       // Pan
-      this._panMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._panMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._panArrows = new EffectArrows();
       this._panKnob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue, newValue) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false]);
-      this._panKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
-      this._panDropdown = button31({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(1 /* Pan */), "onclick") }, "\u25BC");
+      this._panKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
+      this._panDropdown = button32({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(1 /* Pan */), "onclick") }, "\u25BC");
       /*private readonly _panSliderRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, div({},
           span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "pan "),
           div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._panSliderInputBox),
       ), this._panDropdown, this._panSlider.container);*/
-      this._panKnobInputBoxRow = div31({ style: "display: flex; flex-direction: column;" }, this._panKnob.container, this._panKnobInputBox);
+      this._panKnobInputBoxRow = div32({ style: "display: flex; flex-direction: column;" }, this._panKnob.container, this._panKnobInputBox);
       this._panText = span10({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pan"), "onclick") }, "controls");
-      this._panKnobRow = div31({ style: "margin-top: 2.367em", class: "selectRow" }, div31(
+      this._panKnobRow = div32({ style: "margin-top: 2.367em", class: "selectRow" }, div32(
         span10(this._panText)
       ), this._panDropdown, this._panKnobInputBoxRow);
       this._panDelayText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("panDelay"), "onclick") }, "\u2023 delay");
-      this._panDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePanDelay(this.doc, oldValue, newValue), false);
-      this._panDelayRow = div31({ style: "margin-top: 1em", class: "selectRow dropFader" }, span10(this._panDelayText), this._panDelaySlider.container);
-      this._panDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none;" }, this._panDelayRow);
-      this._panPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._panKnobRow, this._panDropdownGroup);
-      this._panTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._panMuteButton, "panning", this._panArrows.container);
-      this._panContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;" }, this._panTitle, this._panPreContainer);
+      this._panDelaySlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePanDelay(this.doc, oldValue, newValue), false);
+      this._panDelayRow = div32({ style: "margin-top: 1em", class: "selectRow dropFader" }, span10(this._panDelayText), this._panDelaySlider.container);
+      this._panDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._panDelayRow);
+      this._panPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._panKnobRow, this._panDropdownGroup);
+      this._panTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._panMuteButton, "panning", this._panArrows.container);
+      this._panContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;" }, this._panTitle, this._panPreContainer);
       // Chorus
-      this._chorusMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._chorusMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._chorusArrows = new EffectArrows();
-      this._chorusSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeChorus(this.doc, oldValue, newValue), false);
+      this._chorusSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeChorus(this.doc, oldValue, newValue), false);
       this._chorusText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chorusMix"), "onclick") }, "mix");
-      this._chorusRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._chorusText), this._chorusSlider.container);
-      this._chorusTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._chorusMuteButton, "chorus", this._chorusArrows.container);
-      this._chorusPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._chorusRow);
-      this._chorusContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._chorusTitle), this._chorusPreContainer);
+      this._chorusRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._chorusText), this._chorusSlider.container);
+      this._chorusTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._chorusMuteButton, "chorus", this._chorusArrows.container);
+      this._chorusPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._chorusRow);
+      this._chorusContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._chorusTitle), this._chorusPreContainer);
       // Reverb
-      this.reverbDelayNum = div31({ style: "font-size: 80%; ", id: "reverbDelayNum" });
-      this.reverbShelfHzNum = div31({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
-      this.reverbShelfGainNum = div31({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
-      this._reverbMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this.reverbDelayNum = div32({ style: "font-size: 80%; ", id: "reverbDelayNum" });
+      this.reverbShelfHzNum = div32({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
+      this.reverbShelfGainNum = div32({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
+      this._reverbMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._reverbArrows = new EffectArrows();
-      this._reverbMixSlider = new Slider(input22({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverb(this.doc, oldValue, newValue), false);
+      this._reverbMixSlider = new Slider(input23({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverb(this.doc, oldValue, newValue), false);
       this._reverbMixText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbMix"), "onclick") }, "mix");
-      this._reverbMixRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._reverbMixText), this._reverbMixSlider.container);
-      this._reverbDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbDelayRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbDelay(this.doc, oldValue, newValue), true);
+      this._reverbMixRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._reverbMixText), this._reverbMixSlider.container);
+      this._reverbDelaySlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbDelayRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbDelay(this.doc, oldValue, newValue), true);
       this._reverbDelayText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbDelay"), "onclick") }, "delay ");
-      this._reverbDelayRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._reverbDelayRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex; text-align: left; flex-direction:column; align-items:center; text-align: left" },
         span10(this._reverbDelayText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbDelayNum)
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbDelayNum)
       ), this._reverbDelaySlider.container);
-      this._reverbShelfHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfHz(this.doc, oldValue, newValue), false);
+      this._reverbShelfHzSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfHz(this.doc, oldValue, newValue), false);
       this._reverbShelfHzText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf hz. ");
-      this._reverbShelfHzRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._reverbShelfHzRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
         span10(this._reverbShelfHzText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfHzNum)
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfHzNum)
       ), this._reverbShelfHzSlider.container);
-      this._reverbShelfGainSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfGain(this.doc, oldValue, newValue), false);
+      this._reverbShelfGainSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfGain(this.doc, oldValue, newValue), false);
       this._reverbShelfGainText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf gain ");
-      this._reverbShelfGainRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._reverbShelfGainRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
         span10(this._reverbShelfGainText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfGainNum)
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfGainNum)
       ), this._reverbShelfGainSlider.container);
-      this._reverbTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._reverbMuteButton, "reverb", this._reverbArrows.container);
-      this._reverbPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._reverbMixRow, this._reverbDelayRow, this._reverbShelfHzRow, this._reverbShelfGainRow);
-      this._reverbContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._reverbTitle), this._reverbPreContainer);
+      this._reverbTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._reverbMuteButton, "reverb", this._reverbArrows.container);
+      this._reverbPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._reverbMixRow, this._reverbDelayRow, this._reverbShelfHzRow, this._reverbShelfGainRow);
+      this._reverbContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._reverbTitle), this._reverbPreContainer);
       // Ring mod
-      this._ringModMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._ringModMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._ringModArrows = new EffectArrows();
       this._ringModWaveSelect = buildOptions2(select14({}), Config.operatorWaves.map((wave) => wave.name));
-      this._ringModPulsewidthSlider = new Slider(input22({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue, newValue) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
-      this._ringModSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingMod(this.doc, oldValue, newValue), false);
+      this._ringModPulsewidthSlider = new Slider(input23({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue, newValue) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
+      this._ringModSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingMod(this.doc, oldValue, newValue), false);
       this._ringModText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("ringMod"), "onclick") }, "mix");
-      this._ringModRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._ringModText), this._ringModSlider.container);
-      this._ringModHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: Config.ringModHzRange - Config.ringModHzRange / 2, step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
-      this.ringModHzNum = div31({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
+      this._ringModRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._ringModText), this._ringModSlider.container);
+      this._ringModHzSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: Config.ringModHzRange - Config.ringModHzRange / 2, step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
+      this.ringModHzNum = div32({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
       this._ringModHzText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("RingModHz"), "onclick") }, "hertz ");
-      this._ringModHzSliderRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._ringModHzSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex; flex-direction:column; align-items:center;" },
         span10(this._ringModHzText),
-        div31(this.ringModHzNum)
+        div32(this.ringModHzNum)
       ), this._ringModHzSlider.container);
       this._ringModWaveText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("ringModChipWave"), "onclick") }, "wave ");
-      this._ringModWaveSelectRow = div31({ class: "selectRow", style: "width: 100%;" }, this._ringModWaveText, this._ringModPulsewidthSlider.container, div31({ class: "selectContainer", style: "width:40%;" }, this._ringModWaveSelect));
-      this._ringModContainerRow = div31(
+      this._ringModWaveSelectRow = div32({ class: "selectRow", style: "width: 100%;" }, this._ringModWaveText, this._ringModPulsewidthSlider.container, div32({ class: "selectContainer", style: "width:40%;" }, this._ringModWaveSelect));
+      this._ringModContainerRow = div32(
         { class: "", style: "display:flex; flex-direction:column;" },
         this._ringModRow,
         this._ringModHzSliderRow,
         // this._rmOffsetHzSliderRow,
         this._ringModWaveSelectRow
       );
-      this._ringModPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._ringModContainerRow);
-      this._ringModTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._ringModMuteButton, "ring mod", this._ringModArrows.container);
-      this._ringModContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._ringModTitle), this._ringModPreContainer);
+      this._ringModPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._ringModContainerRow);
+      this._ringModTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._ringModMuteButton, "ring mod", this._ringModArrows.container);
+      this._ringModContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._ringModTitle), this._ringModPreContainer);
       // Granular
-      this._granularMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._granularMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._granularArrows = new EffectArrows();
-      this._granularSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGranular(this.doc, oldValue, newValue), false);
+      this._granularSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGranular(this.doc, oldValue, newValue), false);
       this._granularText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("granularMix"), "onclick") }, "mix ");
-      this._granularRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._granularText), this._granularSlider.container);
-      this._grainSizeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainSize(this.doc, oldValue, newValue), false);
-      this.grainSizeNum = div31({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
+      this._granularRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._granularText), this._granularSlider.container);
+      this._grainSizeSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainSize(this.doc, oldValue, newValue), false);
+      this.grainSizeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
       this._grainSizeText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainSize"), "onclick") }, "grain ");
-      this._grainSizeSliderRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._grainSizeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex; flex-direction:column; align-items:center;" },
         span10(this._grainSizeText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainSizeNum)
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainSizeNum)
       ), this._grainSizeSlider.container);
-      this._grainAmountsSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainAmounts(this.doc, oldValue, newValue), false);
+      this._grainAmountsSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainAmounts(this.doc, oldValue, newValue), false);
       this._grainAmountsText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainAmount"), "onclick") }, "grain freq");
-      this._grainAmountsRow = div31({ class: "selectRow" }, span10(this._grainAmountsText), this._grainAmountsSlider.container);
-      this._grainRangeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainRange(this.doc, oldValue, newValue), false);
-      this.grainRangeNum = div31({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
+      this._grainAmountsRow = div32({ class: "selectRow" }, span10(this._grainAmountsText), this._grainAmountsSlider.container);
+      this._grainRangeSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainRange(this.doc, oldValue, newValue), false);
+      this.grainRangeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
       this._grainRangeText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainRange"), "onclick") }, "range ");
-      this._grainRangeSliderRow = div31({ class: "selectRow", style: "width:100%;" }, div31(
+      this._grainRangeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
         { style: "display:flex; flex-direction:column; align-items:center;" },
         span10(this._grainRangeText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainRangeNum)
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainRangeNum)
       ), this._grainRangeSlider.container);
-      this._granularContainerRow = div31(
+      this._granularContainerRow = div32(
         { class: "", style: "display:flex; flex-direction:column;" },
         this._granularRow,
         this._grainAmountsRow,
         this._grainSizeSliderRow,
         this._grainRangeSliderRow
       );
-      this._granularTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._granularMuteButton, "granular", this._granularArrows.container);
-      this._granularPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._granularContainerRow);
-      this._granularContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._granularTitle), this._granularPreContainer);
+      this._granularTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._granularMuteButton, "granular", this._granularArrows.container);
+      this._granularPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._granularContainerRow);
+      this._granularContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._granularTitle), this._granularPreContainer);
       // Echo
-      this.echoDelayNum = div31({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
-      this._echoMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this.echoDelayNum = div32({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
+      this._echoMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._echoArrows = new EffectArrows();
       this._echoSustainKnob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
       this._echoSustainText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoSustain"), "onclick") }, "mix ");
-      this._echoSustainKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoSustainKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
-      this._echoSustainRow = div31({ class: "selectRowKnob" }, span10(this._echoSustainText), this._echoSustainKnob.container, this._echoSustainKnobInputBox);
+      this._echoSustainKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoSustainKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+      this._echoSustainRow = div32({ class: "selectRowKnob" }, span10(this._echoSustainText), this._echoSustainKnob.container, this._echoSustainKnobInputBox);
       this._echoDelayKnob = new Knob(
         0,
         Config.echoDelayRange / Config.echoDelayStep - 1,
@@ -63844,7 +63738,7 @@ You should be redirected to the song at:<br /><br />
         ]
       );
       this._echoDelayText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoDelay"), "onclick") }, "delay ");
-      this._echoDelayKnobInputBox = input22({
+      this._echoDelayKnobInputBox = input23({
         class: "arrowsOnHover",
         style: "width: 4em; font-size: 80%; margin-bottom: 2em",
         id: "echoDelayKnobInputBox",
@@ -63854,284 +63748,291 @@ You should be redirected to the song at:<br /><br />
         /*max: String(Config.echoDelayRange), */
         value: "0"
       });
-      this._echoDelayRow = div31({ class: "selectRowKnob" }, div31(
+      this._echoDelayRow = div32({ class: "selectRowKnob" }, div32(
         { style: "display:flex; flex-direction:column; align-items:center;" },
         span10(this._echoDelayText),
-        div31(this.echoDelayNum)
+        div32(this.echoDelayNum)
       ), this._echoDelayKnob.container, this._echoDelayKnobInputBox);
       this._echoFeedbackText = span10({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoFeedback"), "onclick") }, "cycles ");
       this._echoFeedbackKnob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEchoFeedback(this.doc, oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
-      this._echoFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Number.MAX_SAFE_INTEGER, value: "0" });
-      this._echoFeedbackRow = div31({ class: "selectRowKnob" }, div31({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span10(this._echoFeedbackText)), this._echoFeedbackKnob.container, this._echoFeedbackKnobInputBox);
-      this._echoPreContainer = div31({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
-      this._echoTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._echoMuteButton, "echo", this._echoArrows.container);
-      this._echoContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._echoTitle), this._echoPreContainer);
-      // Flanger
-      this.flangerRateNum = div31({ class: "display", style: "font-size: 80%;", id: "flangerRateNum" });
-      this.flangerDelayNum = div31({ class: "display", style: "font-size: 80%;", id: "flangerDelayNum" });
-      this.flangerDepthNum = div31({ class: "display", style: "font-size: 80%;", id: "flangerDepthNum" });
-      this._flangerMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._echoFeedbackKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Number.MAX_SAFE_INTEGER, value: "0" });
+      this._echoFeedbackRow = div32({ class: "selectRowKnob" }, div32({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span10(this._echoFeedbackText)), this._echoFeedbackKnob.container, this._echoFeedbackKnobInputBox);
+      this._echoPreContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
+      this._echoTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._echoMuteButton, "echo", this._echoArrows.container);
+      this._echoContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._echoTitle), this._echoPreContainer);
+      // Flanger  
+      this._flangerMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._flangerArrows = new EffectArrows();
-      this._flangerMixSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerMixRange - 1, value: 0, step: "1" }), this.doc, (oldValue, newValue) => new ChangeFlangerMix(this.doc, oldValue, newValue), true);
+      //private readonly _flangerMixSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerMixRange - 1, value: 0, step: "1"}), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerMix(this.doc, oldValue, newValue), true);
+      this._flangerMixKnob = new Knob(0, Config.flangerMixRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerMix(this.doc, oldValue, newValue), [0, Config.flangerMixRange / 2, Config.flangerMixRange]);
+      this._flangerMixKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerMixKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
       this._flangerMixText = span10({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerMix"), "onclick") }, span10("mix"));
-      this._flangerMixRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._flangerMixText), this._flangerMixSlider.container);
-      this._flangerDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerDelayRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeFlangerDelay(this.doc, oldValue, newValue), false);
+      this._flangerMixRow = div32({ style: "margin-top: 0em", class: "selectRowKnob" }, span10(this._flangerMixText), this._flangerMixKnob.container, this._flangerMixKnobInputBox);
+      //private readonly _flangerDelaySlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerDelayRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerDelay(this.doc, oldValue, newValue), false);
+      this._flangerDelayKnob = new Knob(0, Config.flangerDelayRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerDelay(this.doc, oldValue, newValue), [0, Config.flangerDelayRange / 2, Config.flangerDelayRange]);
+      this._flangerDelayKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerDelayKnobInputBox", type: "number", step: "1", min: "0", max: Config.flangerDelayRange, value: "0" });
       this._flangerDelayText = span10({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerDelay"), "onclick") }, span10("delay "));
-      this._flangerDelayRow = div31({ class: "selectRow" }, span10(this._flangerDelayText, this.flangerDelayNum), this._flangerDelaySlider.container);
-      this._flangerDepthSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerDepthRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeFlangerDepth(this.doc, oldValue, newValue), false);
-      this._flangerDepthText = span10({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerDepth"), "onclick") }, span10("depth"));
-      this._flangerDepthRow = div31({ class: "selectRow" }, span10(this._flangerDepthText, this.flangerDepthNum), this._flangerDepthSlider.container);
-      this._flangerRateSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerRateRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeFlangerRate(this.doc, oldValue, newValue), false);
-      this._flangerRateText = span10({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerRate"), "onclick") }, span10("rate "));
-      this._flangerRateRow = div31({ class: "selectRow" }, span10(this._flangerRateText, div31({ style: `color: ${ColorConfig.secondaryText};` }, this.flangerRateNum)), this._flangerRateSlider.container);
-      this._flangerFeedbackSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), false);
+      this._flangerDelayRow = div32({ class: "selectRowKnob" }, span10(this._flangerDelayText), this._flangerDelayKnob.container, this._flangerDelayKnobInputBox);
+      //private readonly _flangerFeedbackSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerFeedbackRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), false );
+      this._flangerFeedbackKnob = new Knob(0, Config.flangerFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), [0, Config.flangerFeedbackRange / 2, Config.flangerFeedbackRange]);
+      this._flangerFeedbackKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerFeedbaclKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
       this._flangerFeedbackText = span10({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerFeedback"), "onclick") }, span10("feedback"));
-      this._flangerFeedbackRow = div31({ class: "selectRow" }, span10(this._flangerFeedbackText), this._flangerFeedbackSlider.container);
-      this._flangerPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._flangerMixRow, this._flangerDelayRow, this._flangerDepthRow, this._flangerRateRow, this._flangerFeedbackRow);
-      this._flangerTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._flangerMuteButton, "flanger", this._flangerArrows.container);
-      this._flangerContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._flangerTitle), this._flangerPreContainer);
+      this._flangerFeedbackRow = div32({ class: "selectRowKnob" }, span10(this._flangerFeedbackText), this._flangerFeedbackKnob.container, this._flangerFeedbackKnobInputBox);
+      this._flangerPreContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._flangerMixRow, this._flangerDelayRow, this._flangerFeedbackRow);
+      this._flangerTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._flangerMuteButton, "flanger", this._flangerArrows.container);
+      this._flangerContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._flangerTitle), this._flangerPreContainer);
       // Phaser
-      this._phaserMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._phaserMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._phaserArrows = new EffectArrows();
-      this._phaserMixSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserMixRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePhaserMix(this.doc, oldValue, newValue), false);
+      //private readonly _phaserMixSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserMixRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), false);
+      this._phaserMixKnob = new Knob(0, Config.phaserMixRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserMix(this.doc, oldValue, newValue), [0, (Config.phaserMixRange - 1) / 2, Config.phaserMixRange - 1]);
+      this._phaserMixKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserMixKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMixRange - 1, value: "0" });
       this._phaserMixText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserMix"), "onclick") }, span10("mix"));
-      this._phaserMixRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._phaserMixText), this._phaserMixSlider.container);
-      this._phaserFreqSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePhaserFreq(this.doc, oldValue, newValue), false);
+      this._phaserMixRow = div32({ style: "", class: "selectRowKnob" }, span10(this._phaserMixText), this._phaserMixKnob.container, this._phaserMixKnobInputBox);
+      //private readonly _phaserFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), false);
+      this._phaserFreqKnob = new Knob(0, Config.phaserFreqRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserFreq(this.doc, oldValue, newValue), [0, (Config.phaserFreqRange - 1) / 2, Config.phaserFreqRange - 1]);
+      this._phaserFreqKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFreqRange - 1, value: "0" });
       this._phaserFreqText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserFreq"), "onclick") }, span10(" freq"));
-      this._phaserFreqRow = div31({ class: "selectRow" }, span10(this._phaserFreqText), this._phaserFreqSlider.container);
-      this._phaserFeedbackSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePhaserFeedback(this.doc, oldValue, newValue), false);
+      this._phaserFreqRow = div32({ class: "selectRowKnob" }, span10(this._phaserFreqText), this._phaserFreqKnob.container, this._phaserFreqKnobInputBox);
+      //private readonly _phaserFeedbackSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), false);
+      this._phaserFeedbackKnob = new Knob(0, Config.phaserFeedbackRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserFeedback(this.doc, oldValue, newValue), [0, (Config.phaserFeedbackRange - 1) / 2, Config.phaserFeedbackRange - 1]);
+      this._phaserFeedbackKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFeedbackRange - 1, value: "0" });
       this._phaserFeedbackText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserFeedback"), "onclick") }, span10(" feedback"));
-      this._phaserFeedbackRow = div31({ class: "selectRow" }, span10(this._phaserFeedbackText), this._phaserFeedbackSlider.container);
-      this._phaserStagesSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: Config.phaserMinStages, max: Config.phaserMaxStages, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePhaserStages(this.doc, oldValue, newValue), false);
+      this._phaserFeedbackRow = div32({ class: "selectRowKnob" }, span10(this._phaserFeedbackText), this._phaserFeedbackKnob.container, this._phaserFeedbackKnobInputBox);
+      //private readonly _phaserStagesSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.phaserMinStages, max: Config.phaserMaxStages, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), false);
+      this._phaserStagesKnob = new Knob(Config.phaserMinStages, Config.phaserMaxStages - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserStages(this.doc, oldValue, newValue), [0, (Config.phaserMaxStages - 1) / 2, Config.phaserMaxStages - 1]);
+      this._phaserStagesKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserStagesKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMaxStages - 1, value: "0" });
       this._phaserStagesText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserStages"), "onclick") }, span10(" stages"));
-      this._phaserStagesRow = div31({ class: "selectRow" }, span10(this._phaserStagesText), this._phaserStagesSlider.container);
-      this._phaserPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._phaserMixRow, this._phaserFreqRow, this._phaserFeedbackRow, this._phaserStagesRow);
-      this._phaserTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
-      this._phaserContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._phaserTitle), this._phaserPreContainer);
+      this._phaserStagesRow = div32({ class: "selectRowKnob" }, span10(this._phaserStagesText), this._phaserStagesKnob.container, this._phaserStagesKnobInputBox);
+      this._phaserMixAndFreqRow = div32({ class: "knobs", style: "grid-template-columns: 1fr 1fr; margin-top: 0.2em" }, this._phaserMixRow, this._phaserFreqRow);
+      this._phaserFeedbackAndStagesRow = div32({ class: "knobs", style: "grid-template-columns: 1fr 1fr" }, this._phaserFeedbackRow, this._phaserStagesRow);
+      this._phaserPreContainer = div32({ style: "grid-template-rows: 1fr 1fr" }, this._phaserMixAndFreqRow, this._phaserFeedbackAndStagesRow);
+      this._phaserTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
+      this._phaserContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._phaserTitle), this._phaserPreContainer);
       // Transition
-      this._transitionMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._transitionMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._transitionArrows = new EffectArrows();
       this._transitionSelect = buildOptions2(select14(), Config.transitions.map((transition) => transition.name));
-      this._transitionDropdown = button31({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(3 /* Transition */), "onclick") }, "\u25BC");
+      this._transitionDropdown = button32({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(3 /* Transition */), "onclick") }, "\u25BC");
       this._transitionText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("transition"), "onclick") }, "transition");
-      this._transitionRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._transitionText), this._transitionDropdown, div31({ class: "selectContainer", style: "width: 52.5%;" }, this._transitionSelect));
-      this._clicklessTransitionBox = input22({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
+      this._transitionRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._transitionText), this._transitionDropdown, div32({ class: "selectContainer", style: "width: 52.5%;" }, this._transitionSelect));
+      this._clicklessTransitionBox = input23({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
       this._clicklessTransitionText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("clicklessTransition"), "onclick") }, "\u2023 clickless");
-      this._clicklessTransitionRow = div31({ class: "selectRow dropFader" }, span10(this._clicklessTransitionText), this._clicklessTransitionBox);
+      this._clicklessTransitionRow = div32({ class: "selectRow dropFader" }, span10(this._clicklessTransitionText), this._clicklessTransitionBox);
       this._slideSpeedDisplay = span10({ class: "display", style: `font-size: smaller; text-overflow: clip;` }, "x1");
-      this._slideSpeedSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "1", max: Config.maxSlideTicks, value: "3", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSlideSpeed(this.doc, oldValue, newValue), false);
+      this._slideSpeedSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "1", max: Config.maxSlideTicks, value: "3", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSlideSpeed(this.doc, oldValue, newValue), false);
       this._slideSpeedText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("slideSpeedSlider"), "onclick") }, "\u2023 spd");
-      this._slideSpeedRow = div31({ class: "selectRow" }, span10(this._slideSpeedText), this._slideSpeedDisplay, this._slideSpeedSlider.container);
-      this._transitionDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none;" }, this._slideSpeedRow, this._clicklessTransitionRow);
-      this._transitionPreContainer = div31({ style: "display: flex; flex-direction: column;" }, this._transitionRow, this._transitionDropdownGroup);
-      this._transitionTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._transitionMuteButton, "transition", this._transitionArrows.container);
-      this._transitionContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._transitionTitle), this._transitionPreContainer);
+      this._slideSpeedRow = div32({ class: "selectRow" }, span10(this._slideSpeedText), this._slideSpeedDisplay, this._slideSpeedSlider.container);
+      this._transitionDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._slideSpeedRow, this._clicklessTransitionRow);
+      this._transitionPreContainer = div32({ style: "display: flex; flex-direction: column;" }, this._transitionRow, this._transitionDropdownGroup);
+      this._transitionTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._transitionMuteButton, "transition", this._transitionArrows.container);
+      this._transitionContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._transitionTitle), this._transitionPreContainer);
       // Eq filter
       // Todo: revamp the EQ effect so that it's also reorderable, like the other effects.
       //private readonly _eqFilterMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._eqFilterSimpleButton = button31({ style: "font-size: x-small; width: 50%; height: 40%", class: "no-underline", onclick: /* @__PURE__ */ __name(() => this._switchEQFilterType(true), "onclick") }, "noob");
-      this._eqFilterAdvancedButton = button31({ style: "font-size: x-small; width: 50%; height: 40%", class: "last-button no-underline", onclick: /* @__PURE__ */ __name(() => this._switchEQFilterType(false), "onclick") }, "pro");
-      this._eqFilterTypeRow = div31({ class: "selectRow", style: "padding-top: 4px; margin-bottom: 0px;" }, span10({ style: "", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterType"), "onclick") }, "EQ type"), div31({ class: "instrument-bar" }, this._eqFilterSimpleButton, this._eqFilterAdvancedButton));
+      this._eqFilterSimpleButton = button32({ style: "font-size: x-small; width: 50%; height: 40%", class: "no-underline", onclick: /* @__PURE__ */ __name(() => this._switchEQFilterType(true), "onclick") }, "noob");
+      this._eqFilterAdvancedButton = button32({ style: "font-size: x-small; width: 50%; height: 40%", class: "last-button no-underline", onclick: /* @__PURE__ */ __name(() => this._switchEQFilterType(false), "onclick") }, "pro");
+      this._eqFilterTypeRow = div32({ class: "selectRow", style: "padding-top: 4px; margin-bottom: 0px;" }, span10({ style: "", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterType"), "onclick") }, "EQ type"), div32({ class: "instrument-bar" }, this._eqFilterSimpleButton, this._eqFilterAdvancedButton));
       this._eqFilterEditor = new FilterEditor(this.doc);
-      this._eqFilterZoom = button31({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customEQFilterSettings"), "onclick") }, "+");
-      this._eqFilterRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("eqFilter"), "onclick") }, "EQ filt"), this._eqFilterZoom, this._eqFilterEditor.container);
-      this._eqFilterSimpleCutSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimpleCutRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEQFilterSimpleCut(this.doc, oldValue, newValue), false);
-      this._eqFilterSimpleCutRow = div31({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterCutoff"), "onclick") }, "filt. cut"), this._eqFilterSimpleCutSlider.container);
-      this._eqFilterSimplePeakSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimplePeakRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEQFilterSimplePeak(this.doc, oldValue, newValue), false);
-      this._eqFilterSimplePeakRow = div31({ class: "selectRow", title: "low-pass filter eak resonance" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterResonance"), "onclick") }, "filt. peak"), this._eqFilterSimplePeakSlider.container);
+      this._eqFilterZoom = button32({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customEQFilterSettings"), "onclick") }, "+");
+      this._eqFilterRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("eqFilter"), "onclick") }, "EQ filt"), this._eqFilterZoom, this._eqFilterEditor.container);
+      this._eqFilterSimpleCutSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimpleCutRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEQFilterSimpleCut(this.doc, oldValue, newValue), false);
+      this._eqFilterSimpleCutRow = div32({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterCutoff"), "onclick") }, "filt. cut"), this._eqFilterSimpleCutSlider.container);
+      this._eqFilterSimplePeakSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimplePeakRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEQFilterSimplePeak(this.doc, oldValue, newValue), false);
+      this._eqFilterSimplePeakRow = div32({ class: "selectRow", title: "low-pass filter eak resonance" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterResonance"), "onclick") }, "filt. peak"), this._eqFilterSimplePeakSlider.container);
       //private readonly _eqFilterPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._eqFilterTypeRow, this._eqFilterRow, this._eqFilterSimpleCutRow, this._eqFilterSimplePeakRow);
       //private readonly _eqFilterTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._eqFilterMuteButton, "eq filter");//, this._noteFilterArrows.container);
       //private readonly _eqFilterContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em;"}, span(this._eqFilterTitle), this._eqFilterPreContainer);
       // Note filter
-      this._noteFilterMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._noteFilterMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._noteFilterArrows = new EffectArrows();
-      this._noteFilterSimpleButton = button31({ style: "font-size: x-small; width: 50%; height: 40%", class: "note-filter", onclick: /* @__PURE__ */ __name(() => this._switchNoteFilterType(true), "onclick") }, "noob");
-      this._noteFilterAdvancedButton = button31({ style: "font-size: x-small; width: 50%; height: 40%", class: "last-button note-filter", onclick: /* @__PURE__ */ __name(() => this._switchNoteFilterType(false), "onclick") }, "pro");
+      this._noteFilterSimpleButton = button32({ style: "font-size: x-small; width: 50%; height: 40%", class: "note-filter", onclick: /* @__PURE__ */ __name(() => this._switchNoteFilterType(true), "onclick") }, "noob");
+      this._noteFilterAdvancedButton = button32({ style: "font-size: x-small; width: 50%; height: 40%", class: "last-button note-filter", onclick: /* @__PURE__ */ __name(() => this._switchNoteFilterType(false), "onclick") }, "pro");
       this._noteFilterTypeText = span10({ style: "", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterType"), "onclick") }, "filter type");
-      this._noteFilterTypeRow = div31({ class: "selectRow", style: "padding-top: 4px; margin-bottom: 0px;" }, span10(this._noteFilterTypeText), div31({ class: "instrument-bar" }, this._noteFilterSimpleButton, this._noteFilterAdvancedButton));
+      this._noteFilterTypeRow = div32({ class: "selectRow", style: "padding-top: 4px; margin-bottom: 0px;" }, span10(this._noteFilterTypeText), div32({ class: "instrument-bar" }, this._noteFilterSimpleButton, this._noteFilterAdvancedButton));
       this._noteFilterEditor = new FilterEditor(this.doc, true);
-      this._noteFilterZoom = button31({ class: "note-filter-zoom", style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customNoteFilterSettings"), "onclick") }, "+");
+      this._noteFilterZoom = button32({ class: "note-filter-zoom", style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customNoteFilterSettings"), "onclick") }, "+");
       this._noteFilterText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("noteFilter"), "onclick") }, "filter");
-      this._noteFilterRow = div31({ class: "selectRow" }, span10(this._noteFilterText), this._noteFilterZoom, this._noteFilterEditor.container);
-      this._noteFilterSimpleCutSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimpleCutRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeNoteFilterSimpleCut(this.doc, oldValue, newValue), false);
+      this._noteFilterRow = div32({ class: "selectRow" }, span10(this._noteFilterText), this._noteFilterZoom, this._noteFilterEditor.container);
+      this._noteFilterSimpleCutSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimpleCutRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeNoteFilterSimpleCut(this.doc, oldValue, newValue), false);
       this._noteFilterSimpleCutText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterCutoff"), "onclick") }, "filter cut");
-      this._noteFilterSimpleCutRow = div31({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span10(this._noteFilterSimpleCutText), this._noteFilterSimpleCutSlider.container);
-      this._noteFilterSimplePeakSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimplePeakRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeNoteFilterSimplePeak(this.doc, oldValue, newValue), false);
+      this._noteFilterSimpleCutRow = div32({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span10(this._noteFilterSimpleCutText), this._noteFilterSimpleCutSlider.container);
+      this._noteFilterSimplePeakSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimplePeakRange - 1, value: "6", step: "1" }), this.doc, (oldValue, newValue) => new ChangeNoteFilterSimplePeak(this.doc, oldValue, newValue), false);
       this._noteFilterSimplePeakText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("filterResonance"), "onclick") }, "filter peak");
-      this._noteFilterSimplePeakRow = div31({ class: "selectRow", title: "low-pass filter peak resonance" }, span10(this._noteFilterSimplePeakText), this._noteFilterSimplePeakSlider.container);
-      this._noteFilterPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._noteFilterTypeRow, this._noteFilterRow, this._noteFilterSimpleCutRow, this._noteFilterSimplePeakRow);
-      this._noteFilterTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._noteFilterMuteButton, "note filter", this._noteFilterArrows.container);
-      this._noteFilterContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em;" }, span10(this._noteFilterTitle), this._noteFilterPreContainer);
+      this._noteFilterSimplePeakRow = div32({ class: "selectRow", title: "low-pass filter peak resonance" }, span10(this._noteFilterSimplePeakText), this._noteFilterSimplePeakSlider.container);
+      this._noteFilterPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._noteFilterTypeRow, this._noteFilterRow, this._noteFilterSimpleCutRow, this._noteFilterSimplePeakRow);
+      this._noteFilterTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._noteFilterMuteButton, "note filter", this._noteFilterArrows.container);
+      this._noteFilterContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em;" }, span10(this._noteFilterTitle), this._noteFilterPreContainer);
       // Pitch shift
-      this._pitchShiftMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._pitchShiftMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._pitchShiftArrows = new EffectArrows();
       //private readonly _pitchShiftSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.pitchShiftRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePitchShift(this.doc, oldValue, newValue), true);
       this._pitchShiftKnob = new Knob(0, Config.pitchShiftRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangePitchShift(this.doc, oldValue, newValue), [0, 7, 12, 19, 24], [true, false, true, false, true]);
-      this._pitchShiftKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "-12", max: "12", value: "0" });
+      this._pitchShiftKnobInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoFeedbackKnobInputBox", type: "number", step: "1", min: "-12", max: "12", value: "0" });
       //private readonly _pitchShiftTonicMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "50%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.tonic, left: "100%" } })];
       //private readonly _pitchShiftFifthMarkers: HTMLDivElement[] = [div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 7 / 24) + "%" } }), div({ class: "pitchShiftMarker", style: { color: ColorConfig.fifthNote, left: (100 * 19 / 24) + "%" } })];
       //private readonly _pitchShiftMarkerContainer: HTMLDivElement = div({ style: "display: flex; position: relative;" }, this._pitchShiftKnob.container, div({ class: "pitchShiftMarkerContainer" }, this._pitchShiftTonicMarkers, this._pitchShiftFifthMarkers));
       this._pitchShiftText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pitchShift"), "onclick") }, "transpose");
-      this._pitchShiftRow = div31({ style: "margin-top: 0;", class: "selectRowKnob" }, span10(this._pitchShiftText), this._pitchShiftKnob.container, this._pitchShiftKnobInputBox);
-      this._pitchShiftPreContainer = div31({ style: "display: flex; flex-direction: column; align-items: right" }, this._pitchShiftRow);
-      this._pitchShiftTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._pitchShiftMuteButton, "pitch shift", this._pitchShiftArrows.container);
-      this._pitchShiftContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._pitchShiftTitle), this._pitchShiftPreContainer);
-      this._detuneMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._pitchShiftRow = div32({ style: "margin-top: 0;", class: "selectRowKnob" }, span10(this._pitchShiftText), this._pitchShiftKnob.container, this._pitchShiftKnobInputBox);
+      this._pitchShiftPreContainer = div32({ style: "display: flex; flex-direction: column; align-items: right" }, this._pitchShiftRow);
+      this._pitchShiftTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._pitchShiftMuteButton, "pitch shift", this._pitchShiftArrows.container);
+      this._pitchShiftContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._pitchShiftTitle), this._pitchShiftPreContainer);
+      this._detuneMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._detuneArrows = new EffectArrows();
-      this._detuneSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: Config.detuneMin - Config.detuneCenter, max: Config.detuneMax - Config.detuneCenter, value: 0, step: "4" }), this.doc, (oldValue, newValue) => new ChangeDetune(this.doc, oldValue, newValue), true);
-      this._detuneSliderInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; ", id: "detuneSliderInputBox", type: "number", step: "1", min: Config.detuneMin - Config.detuneCenter, max: Config.detuneMax - Config.detuneCenter, value: 0 });
+      this._detuneSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: Config.detuneMin - Config.detuneCenter, max: Config.detuneMax - Config.detuneCenter, value: 0, step: "4" }), this.doc, (oldValue, newValue) => new ChangeDetune(this.doc, oldValue, newValue), true);
+      this._detuneSliderInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; ", id: "detuneSliderInputBox", type: "number", step: "1", min: Config.detuneMin - Config.detuneCenter, max: Config.detuneMax - Config.detuneCenter, value: 0 });
       this._detuneSliderText = span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("detune"), "onclick") }, "cents ");
-      this._detuneSliderRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, div31(
+      this._detuneSliderRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, div32(
         {},
         span10(this._detuneSliderText),
-        div31({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._detuneSliderInputBox)
+        div32({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._detuneSliderInputBox)
       ), this._detuneSlider.container);
-      this._detunePreContainer = div31({ style: "display: flex; flex-direction: column" }, this._detuneSliderRow);
-      this._detuneTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._detuneMuteButton, "detune", this._detuneArrows.container);
-      this._detuneContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._detuneTitle), this._detunePreContainer);
+      this._detunePreContainer = div32({ style: "display: flex; flex-direction: column" }, this._detuneSliderRow);
+      this._detuneTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._detuneMuteButton, "detune", this._detuneArrows.container);
+      this._detuneContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._detuneTitle), this._detunePreContainer);
       // Detune
-      this._distortionMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._distortionMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._distortionArrows = new EffectArrows();
-      this._distortionSlider = new Slider(input22({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeDistortion(this.doc, oldValue, newValue), false);
+      this._distortionSlider = new Slider(input23({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeDistortion(this.doc, oldValue, newValue), false);
       this._distortionText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("distortionMix"), "onclick") }, "mix");
-      this._distortionRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._distortionText), this._distortionSlider.container);
-      this._aliasingBox = input22({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
+      this._distortionRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._distortionText), this._distortionSlider.container);
+      this._aliasingBox = input23({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
       this._aliasingText = span10({ class: "tip", style: "margin-left:10px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("aliases"), "onclick") }, "aliasing");
-      this._aliasingRow = div31({ class: "selectRow" }, span10(this._aliasingText), this._aliasingBox);
-      this._distortionTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
-      this._distortionPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
-      this._distortionContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._distortionTitle), this._distortionPreContainer);
+      this._aliasingRow = div32({ class: "selectRow" }, span10(this._aliasingText), this._aliasingBox);
+      this._distortionTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
+      this._distortionPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
+      this._distortionContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._distortionTitle), this._distortionPreContainer);
       // Bitcrusher
-      this._bitcrusherMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._bitcrusherMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._bitcrusherArrows = new EffectArrows();
-      this._bitcrusherQuantizationSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherQuantization(this.doc, oldValue, newValue), false);
+      this._bitcrusherQuantizationSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherQuantization(this.doc, oldValue, newValue), false);
       this._bitcrusherQuantizationText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherQuantization"), "onclick") }, "crush");
-      this._bitcrusherQuantizationRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._bitcrusherQuantizationText), this._bitcrusherQuantizationSlider.container);
-      this._bitcrusherFreqSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherFreq(this.doc, oldValue, newValue), false);
+      this._bitcrusherQuantizationRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._bitcrusherQuantizationText), this._bitcrusherQuantizationSlider.container);
+      this._bitcrusherFreqSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherFreq(this.doc, oldValue, newValue), false);
       this._bitcrusherFreqText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherFreq"), "onclick") }, "freq");
-      this._bitcrusherFreqRow = div31({ class: "selectRow" }, span10(this._bitcrusherFreqText), this._bitcrusherFreqSlider.container);
-      this._bitcrusherPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._bitcrusherQuantizationRow, this._bitcrusherFreqRow);
-      this._bitcrusherTitle = div31({ style: "cursor: pointer;", class: "effect-title" }, this._bitcrusherMuteButton, "bitcrusher", this._bitcrusherArrows.container);
-      this._bitcrusherContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._bitcrusherTitle), this._bitcrusherPreContainer);
+      this._bitcrusherFreqRow = div32({ class: "selectRow" }, span10(this._bitcrusherFreqText), this._bitcrusherFreqSlider.container);
+      this._bitcrusherPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._bitcrusherQuantizationRow, this._bitcrusherFreqRow);
+      this._bitcrusherTitle = div32({ style: "cursor: pointer;", class: "effect-title" }, this._bitcrusherMuteButton, "bitcrusher", this._bitcrusherArrows.container);
+      this._bitcrusherContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._bitcrusherTitle), this._bitcrusherPreContainer);
       // Note range
-      this._noteRangeMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._noteRangeMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._noteRangeArrows = new EffectArrows();
-      this._upperNoteLimitInputBox = input22({ class: "arrowsOnHover", style: "width: 3em; font-size: 80%; ", id: "upperNoteLimitInputBox", type: "number", step: "1", min: 0, max: Config.maxPitch, value: 60 });
+      this._upperNoteLimitInputBox = input23({ class: "arrowsOnHover", style: "width: 3em; font-size: 80%; ", id: "upperNoteLimitInputBox", type: "number", step: "1", min: 0, max: Config.maxPitch, value: 60 });
       //private readonly _upperNoteLimitRow: HTMLElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("upperNoteLimit") }, "upper note limit"), this._upperNoteLimitInputBox);
-      this._lowerNoteLimitInputBox = input22({ class: "arrowsOnHover", style: "width: 3em; font-size: 80%; ", id: "lowerNoteLimitInputBox", type: "number", step: "1", min: 0, max: Config.maxPitch, value: 60 });
+      this._lowerNoteLimitInputBox = input23({ class: "arrowsOnHover", style: "width: 3em; font-size: 80%; ", id: "lowerNoteLimitInputBox", type: "number", step: "1", min: 0, max: Config.maxPitch, value: 60 });
       //private readonly _lowerNoteLimitRow: HTMLElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("lowerNoteLimit") }, "lower note limit"), this._lowerNoteLimitInputBox);
       this._lowerNoteLimitText = span10({ class: "tip", style: `flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeRange"), "onclick") }, "[60] ");
       this._upperNoteLimitText = span10({ class: "tip", style: `flex:1; height:1em; font-size: smaller;`, onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeRange"), "onclick") }, "[60] ");
       this._lowerNoteLimitBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span(this._lowerNoteLimitText), this._lowerNoteLimitInputBox);
       this._upperNoteLimitBoxWrapper = HTML.div({ style: "flex: 1; display: flex; flex-direction: column; align-items: center;" }, HTML.span(this._upperNoteLimitText), this._upperNoteLimitInputBox);
       this._noteRangeDoubSlider = new DoubleSlider(this.doc, (oldValue, newValue) => new ChangeLowerLimit(this.doc, oldValue, newValue), (oldValue, newValue) => new ChangeUpperLimit(this.doc, oldValue, newValue), 60, 60, 0, Config.maxPitch, 0);
-      this._noteRangeDoubSliderContainer = div31({ style: "max-width: 9em" }, this._noteRangeDoubSlider.container);
+      this._noteRangeDoubSliderContainer = div32({ style: "max-width: 9em" }, this._noteRangeDoubSlider.container);
       // Thanks slarmoooo -41popzic
-      this._noteRangeDoubRow = div31({ style: "margin-top: 0.667em;", class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("noteRange"), "onclick") }, ""), this._lowerNoteLimitBoxWrapper, this._noteRangeDoubSliderContainer, this._upperNoteLimitBoxWrapper);
-      this._noteRangePreContainer = div31({ style: "display: flex; flex-direction: column" }, this._noteRangeDoubRow);
-      this._noteRangeTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._noteRangeMuteButton, "note range", this._noteRangeArrows.container);
-      this._noteRangeContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._noteRangeTitle), this._noteRangePreContainer);
-      this._supersawDynamismSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawDynamismMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawDynamism(this.doc, oldValue, newValue), false);
-      this._supersawDynamismRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawDynamism"), "onclick") }, "dynamism"), this._supersawDynamismSlider.container);
-      this._supersawSpreadSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawSpreadMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawSpread(this.doc, oldValue, newValue), false);
-      this._supersawSpreadRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawSpread"), "onclick") }, "spread"), this._supersawSpreadSlider.container);
-      this._supersawShapeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawShapeMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawShape(this.doc, oldValue, newValue), false);
-      this._supersawShapeRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawShape"), "onclick"), style: "overflow: clip;" }, "saw-pulse"), this._supersawShapeSlider.container);
-      this._pulseWidthSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "1", max: Config.pulseWidthRange, value: "1", step: "1" }), this.doc, (oldValue, newValue) => new ChangePulseWidth(this.doc, oldValue, newValue), false);
-      this._pulseWidthDropdown = button31({ style: "margin-left:53px; position: absolute; margin-top: 15px; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(5 /* PulseWidth */), "onclick") }, "\u25BC");
-      this._pwmSliderInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 70%;", id: "pwmSliderInputBox", type: "number", step: "1", min: "1", max: Config.pulseWidthRange, value: "1" });
-      this._pulseWidthRow = div31({ class: "selectRow" }, div31(
+      this._noteRangeDoubRow = div32({ style: "margin-top: 0.667em;", class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("noteRange"), "onclick") }, ""), this._lowerNoteLimitBoxWrapper, this._noteRangeDoubSliderContainer, this._upperNoteLimitBoxWrapper);
+      this._noteRangePreContainer = div32({ style: "display: flex; flex-direction: column" }, this._noteRangeDoubRow);
+      this._noteRangeTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._noteRangeMuteButton, "note range", this._noteRangeArrows.container);
+      this._noteRangeContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._noteRangeTitle), this._noteRangePreContainer);
+      this._supersawDynamismSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawDynamismMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawDynamism(this.doc, oldValue, newValue), false);
+      this._supersawDynamismRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawDynamism"), "onclick") }, "dynamism"), this._supersawDynamismSlider.container);
+      this._supersawSpreadSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawSpreadMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawSpread(this.doc, oldValue, newValue), false);
+      this._supersawSpreadRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawSpread"), "onclick") }, "spread"), this._supersawSpreadSlider.container);
+      this._supersawShapeSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawShapeMax, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeSupersawShape(this.doc, oldValue, newValue), false);
+      this._supersawShapeRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("supersawShape"), "onclick"), style: "overflow: clip;" }, "saw-pulse"), this._supersawShapeSlider.container);
+      this._pulseWidthSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "1", max: Config.pulseWidthRange, value: "1", step: "1" }), this.doc, (oldValue, newValue) => new ChangePulseWidth(this.doc, oldValue, newValue), false);
+      this._pulseWidthDropdown = button32({ style: "margin-left:53px; position: absolute; margin-top: 15px; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(5 /* PulseWidth */), "onclick") }, "\u25BC");
+      this._pwmSliderInputBox = input23({ class: "arrowsOnHover", style: "width: 4em; font-size: 70%;", id: "pwmSliderInputBox", type: "number", step: "1", min: "1", max: Config.pulseWidthRange, value: "1" });
+      this._pulseWidthRow = div32({ class: "selectRow" }, div32(
         {},
         span10({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller; white-space: nowrap;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pulseWidth"), "onclick") }, "pulse width"),
-        div31({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._pwmSliderInputBox)
+        div32({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._pwmSliderInputBox)
       ), this._pulseWidthDropdown, this._pulseWidthSlider.container);
       //private readonly _pulseWidthRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("pulseWidth") }, "Pulse Width:"), this._pulseWidthDropdown, this._pulseWidthSlider.container);
-      this._decimalOffsetSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: "99", value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeDecimalOffset(this.doc, oldValue, 99 - newValue), false);
-      this._decimalOffsetRow = div31({ class: "selectRow dropFader" }, span10({ class: "tip", style: "margin-left:10px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("decimalOffset"), "onclick") }, "\u2023 offset"), this._decimalOffsetSlider.container);
-      this._pulseWidthDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none;" }, this._decimalOffsetRow);
-      this._stringSustainSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.stringSustainRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeStringSustain(this.doc, oldValue, newValue), false);
+      this._decimalOffsetSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: "99", value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeDecimalOffset(this.doc, oldValue, 99 - newValue), false);
+      this._decimalOffsetRow = div32({ class: "selectRow dropFader" }, span10({ class: "tip", style: "margin-left:10px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("decimalOffset"), "onclick") }, "\u2023 offset"), this._decimalOffsetSlider.container);
+      this._pulseWidthDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._decimalOffsetRow);
+      this._stringSustainSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.stringSustainRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeStringSustain(this.doc, oldValue, newValue), false);
       this._stringSustainLabel = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("stringSustain"), "onclick") }, "sustain");
-      this._stringSustainRow = div31({ class: "selectRow" }, this._stringSustainLabel, this._stringSustainSlider.container);
-      this._unisonDropdown = button31({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(6 /* Unison */), "onclick") }, "\u25BC");
+      this._stringSustainRow = div32({ class: "selectRow" }, this._stringSustainLabel, this._stringSustainSlider.container);
+      this._unisonDropdown = button32({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(6 /* Unison */), "onclick") }, "\u25BC");
       this._unisonSelect = select14();
-      this._unisonSelectRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unison"), "onclick") }, "unison"), this._unisonDropdown, div31({ class: "selectContainer", style: "width: 61.5%;" }, this._unisonSelect));
-      this._unisonVoicesInputBox = input22({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonVoicesInputBox", type: "number", step: "1", min: Config.unisonVoicesMin, max: Config.unisonVoicesMax, value: 1 });
-      this._unisonVoicesRow = div31({ class: "selectRow dropFader" }, div31(
+      this._unisonSelectRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unison"), "onclick") }, "unison"), this._unisonDropdown, div32({ class: "selectContainer", style: "width: 61.5%;" }, this._unisonSelect));
+      this._unisonVoicesInputBox = input23({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonVoicesInputBox", type: "number", step: "1", min: Config.unisonVoicesMin, max: Config.unisonVoicesMax, value: 1 });
+      this._unisonVoicesRow = div32({ class: "selectRow dropFader" }, div32(
         {},
         span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unisonVoices"), "onclick") }, "\u2023 voices: "),
-        div31({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonVoicesInputBox)
+        div32({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonVoicesInputBox)
       ));
-      this._unisonSpreadInputBox = input22({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSpreadInputBox", type: "number", step: "0.001", min: Config.unisonSpreadMin, max: Config.unisonSpreadMax, value: 0 });
-      this._unisonSpreadRow = div31({ class: "selectRow dropFader" }, div31(
+      this._unisonSpreadInputBox = input23({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSpreadInputBox", type: "number", step: "0.001", min: Config.unisonSpreadMin, max: Config.unisonSpreadMax, value: 0 });
+      this._unisonSpreadRow = div32({ class: "selectRow dropFader" }, div32(
         {},
         span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unisonSpread"), "onclick") }, "\u2023 spread: "),
-        div31({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSpreadInputBox)
+        div32({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSpreadInputBox)
       ));
-      this._unisonOffsetInputBox = input22({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonOffsetInputBox", type: "number", step: "0.001", min: Config.unisonOffsetMin, max: Config.unisonOffsetMax, value: 0 });
-      this._unisonOffsetRow = div31({ class: "selectRow dropFader" }, div31(
+      this._unisonOffsetInputBox = input23({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonOffsetInputBox", type: "number", step: "0.001", min: Config.unisonOffsetMin, max: Config.unisonOffsetMax, value: 0 });
+      this._unisonOffsetRow = div32({ class: "selectRow dropFader" }, div32(
         {},
         span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unisonOffset"), "onclick") }, "\u2023 offset: "),
-        div31({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonOffsetInputBox)
+        div32({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonOffsetInputBox)
       ));
-      this._unisonExpressionInputBox = input22({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonExpressionInputBox", type: "number", step: "0.001", min: Config.unisonExpressionMin, max: Config.unisonExpressionMax, value: 1.4 });
-      this._unisonExpressionRow = div31({ class: "selectRow dropFader" }, div31(
+      this._unisonExpressionInputBox = input23({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonExpressionInputBox", type: "number", step: "0.001", min: Config.unisonExpressionMin, max: Config.unisonExpressionMax, value: 1.4 });
+      this._unisonExpressionRow = div32({ class: "selectRow dropFader" }, div32(
         {},
         span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unisonExpression"), "onclick") }, "\u2023 volume: "),
-        div31({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonExpressionInputBox)
+        div32({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonExpressionInputBox)
       ));
-      this._unisonSignInputBox = input22({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "0.001", min: Config.unisonSignMin, max: Config.unisonSignMax, value: 1 });
-      this._unisonSignRow = div31({ class: "selectRow dropFader" }, div31(
+      this._unisonSignInputBox = input23({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "0.001", min: Config.unisonSignMin, max: Config.unisonSignMax, value: 1 });
+      this._unisonSignRow = div32({ class: "selectRow dropFader" }, div32(
         {},
         span10({ class: "tip", style: "height:1em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("unisonSign"), "onclick") }, "\u2023 sign: "),
-        div31({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSignInputBox)
+        div32({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSignInputBox)
       ));
-      this._unisonDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none; gap: 3px; margin-bottom: 0.5em;" }, this._unisonVoicesRow, this._unisonSpreadRow, this._unisonOffsetRow, this._unisonExpressionRow, this._unisonSignRow);
-      this._chordMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._unisonDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none; gap: 3px; margin-bottom: 0.5em;" }, this._unisonVoicesRow, this._unisonSpreadRow, this._unisonOffsetRow, this._unisonExpressionRow, this._unisonSignRow);
+      this._chordMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._chordArrows = new EffectArrows();
       this._chordSelect = buildOptions2(select14({ style: "flex-shrink: 100" }), Config.chords.map((chord) => chord.name));
-      this._chordDropdown = button31({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(2 /* Chord */), "onclick") }, "\u25BC");
-      this._monophonicNoteInputBox = input22({ class: "arrowsOnHover", style: "width: 2.35em; height: 1.5em; font-size: 80%; margin: 0.5em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "1", min: 1, max: Config.maxChordSize, value: 1 });
-      this._chordSelectContainer = div31({ class: "selectContainer", style: "width=100%" }, this._chordSelect);
+      this._chordDropdown = button32({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(2 /* Chord */), "onclick") }, "\u25BC");
+      this._monophonicNoteInputBox = input23({ class: "arrowsOnHover", style: "width: 2.35em; height: 1.5em; font-size: 80%; margin: 0.5em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "1", min: 1, max: Config.maxChordSize, value: 1 });
+      this._chordSelectContainer = div32({ class: "selectContainer", style: "width=100%" }, this._chordSelect);
       this._chordSelectText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chords"), "onclick") }, "type ");
-      this._chordSelectRow = div31({ style: "margin-top: 0.667em; display: flex; flex-direction: row;", class: "selectRow" }, span10(this._chordSelectText), this._monophonicNoteInputBox, this._chordDropdown, this._chordSelectContainer);
+      this._chordSelectRow = div32({ style: "margin-top: 0.667em; display: flex; flex-direction: row;", class: "selectRow" }, span10(this._chordSelectText), this._monophonicNoteInputBox, this._chordDropdown, this._chordSelectContainer);
       this._arpeggioSpeedDisplay = span10({ class: "display", style: `font-size: smaller; text-overflow: clip;` }, "x1");
-      this._arpeggioSpeedSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["arp speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeArpeggioSpeed(this.doc, oldValue, newValue), false);
+      this._arpeggioSpeedSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["arp speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeArpeggioSpeed(this.doc, oldValue, newValue), false);
       this._arpeggioSpeedText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("arpeggioSpeed"), "onclick") }, "\u2023 spd");
-      this._arpeggioSpeedRow = div31({ class: "selectRow dropFader" }, span10(this._arpeggioSpeedText), this._arpeggioSpeedDisplay, this._arpeggioSpeedSlider.container);
+      this._arpeggioSpeedRow = div32({ class: "selectRow dropFader" }, span10(this._arpeggioSpeedText), this._arpeggioSpeedDisplay, this._arpeggioSpeedSlider.container);
       this._twoNoteArpText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("twoNoteArpeggio"), "onclick") }, "\u2023 fast two-note");
-      this._twoNoteArpBox = input22({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
-      this._twoNoteArpRow = div31({ class: "selectRow dropFader" }, span10(this._twoNoteArpText), this._twoNoteArpBox);
+      this._twoNoteArpBox = input23({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
+      this._twoNoteArpRow = div32({ class: "selectRow dropFader" }, span10(this._twoNoteArpText), this._twoNoteArpBox);
       this._strumSpeedDisplay = span10({ class: "display", style: `font-size: smaller; text-overflow: clip;` }, "0.04 beat(s)");
-      this._strumSpeedSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "1", max: Config.maxStrumSpeed, value: "1", step: "1" }), this.doc, (oldValue, newValue) => new ChangeStrumSpeed(this.doc, oldValue, newValue), false);
+      this._strumSpeedSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "1", max: Config.maxStrumSpeed, value: "1", step: "1" }), this.doc, (oldValue, newValue) => new ChangeStrumSpeed(this.doc, oldValue, newValue), false);
       this._strumSpeedText = span10({ class: "tip", style: "margin-left:4px; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("strumSpeedSlider"), "onclick") }, "\u2023 spd");
-      this._strumSpeedRow = div31({ class: "selectRow dropFader" }, div31({ style: "display: flex; flex-direction: column" }, span10(this._strumSpeedText), this._strumSpeedDisplay), this._strumSpeedSlider.container);
-      this._chordDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none;" }, this._strumSpeedRow, this._arpeggioSpeedRow, this._twoNoteArpRow);
-      this._chordPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._chordSelectRow, this._chordDropdownGroup);
-      this._chordTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._chordMuteButton, "chord type", this._chordArrows.container);
-      this._chordContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._chordTitle), this._chordPreContainer);
-      this._vibratoMuteButton = div31({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+      this._strumSpeedRow = div32({ class: "selectRow dropFader" }, div32({ style: "display: flex; flex-direction: column" }, span10(this._strumSpeedText), this._strumSpeedDisplay), this._strumSpeedSlider.container);
+      this._chordDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._strumSpeedRow, this._arpeggioSpeedRow, this._twoNoteArpRow);
+      this._chordPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._chordSelectRow, this._chordDropdownGroup);
+      this._chordTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._chordMuteButton, "chord type", this._chordArrows.container);
+      this._chordContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._chordTitle), this._chordPreContainer);
+      this._vibratoMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._vibratoArrows = new EffectArrows();
       this._vibratoSelect = buildOptions2(select14(), Config.vibratos.map((vibrato) => vibrato.name));
-      this._vibratoDropdown = button31({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(0 /* Vibrato */), "onclick") }, "\u25BC");
+      this._vibratoDropdown = button32({ class: "dropdown", style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(0 /* Vibrato */), "onclick") }, "\u25BC");
       this._vibratoText = span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("vibrato"), "onclick") }, "vibrato ");
-      this._vibratoSelectRow = div31({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._vibratoText), this._vibratoDropdown, div31({ class: "selectContainer", style: "width: 61.5%;" }, this._vibratoSelect));
-      this._vibratoDepthSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato depth"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoDepth(this.doc, oldValue, newValue), false);
+      this._vibratoSelectRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span10(this._vibratoText), this._vibratoDropdown, div32({ class: "selectContainer", style: "width: 61.5%;" }, this._vibratoSelect));
+      this._vibratoDepthSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato depth"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoDepth(this.doc, oldValue, newValue), false);
       this._vibratoDepthText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("vibratoDepth"), "onclick") }, "\u2023 depth");
-      this._vibratoDepthRow = div31({ class: "selectRow dropFader" }, span10(this._vibratoDepthText), this._vibratoDepthSlider.container);
+      this._vibratoDepthRow = div32({ class: "selectRow dropFader" }, span10(this._vibratoDepthText), this._vibratoDepthSlider.container);
       this._vibratoSpeedDisplay = span10({ class: "display", style: `font-size: smaller; text-overflow: clip;` }, "x1");
-      this._vibratoSpeedSlider = new Slider(input22({ style: "margin: 0; text-overflow: clip;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoSpeed(this.doc, oldValue, newValue), false);
+      this._vibratoSpeedSlider = new Slider(input23({ style: "margin: 0; text-overflow: clip;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoSpeed(this.doc, oldValue, newValue), false);
       this._vibratoSpeedText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("vibratoSpeed"), "onclick") }, "\u2023 spd");
-      this._vibratoSpeedRow = div31({ class: "selectRow dropFader" }, span10(this._vibratoSpeedText), this._vibratoSpeedDisplay, this._vibratoSpeedSlider.container);
-      this._vibratoDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoDelay(this.doc, oldValue, newValue), false);
+      this._vibratoSpeedRow = div32({ class: "selectRow dropFader" }, span10(this._vibratoSpeedText), this._vibratoSpeedDisplay, this._vibratoSpeedSlider.container);
+      this._vibratoDelaySlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["vibrato delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeVibratoDelay(this.doc, oldValue, newValue), false);
       this._vibratoDelayText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("vibratoDelay"), "onclick") }, "\u2023 delay");
-      this._vibratoDelayRow = div31({ class: "selectRow dropFader" }, span10(this._vibratoDelayText), this._vibratoDelaySlider.container);
+      this._vibratoDelayRow = div32({ class: "selectRow dropFader" }, span10(this._vibratoDelayText), this._vibratoDelaySlider.container);
       this._vibratoTypeSelect = buildOptions2(select14(), Config.vibratoTypes.map((vibrato) => vibrato.name));
       this._vibratoTypeText = span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("vibratoType"), "onclick") }, "\u2023 type");
-      this._vibratoTypeSelectRow = div31({ class: "selectRow dropFader" }, span10(this._vibratoTypeText), div31({ class: "selectContainer", style: "width: 61.5%;" }, this._vibratoTypeSelect));
-      this._vibratoDropdownGroup = div31({ class: "editor-controls-alt", style: `display: none;` }, this._vibratoDepthRow, this._vibratoSpeedRow, this._vibratoDelayRow, this._vibratoTypeSelectRow);
-      this._vibratoPreContainer = div31({ style: "display: flex; flex-direction: column" }, this._vibratoSelectRow, this._vibratoDropdownGroup);
-      this._vibratoTitle = div31({ style: "cursor: pointer", class: "effect-title" }, this._vibratoMuteButton, "vibrato", this._vibratoArrows.container);
-      this._vibratoContainer = div31({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._vibratoTitle), this._vibratoPreContainer);
+      this._vibratoTypeSelectRow = div32({ class: "selectRow dropFader" }, span10(this._vibratoTypeText), div32({ class: "selectContainer", style: "width: 61.5%;" }, this._vibratoTypeSelect));
+      this._vibratoDropdownGroup = div32({ class: "editor-controls-alt", style: `display: none;` }, this._vibratoDepthRow, this._vibratoSpeedRow, this._vibratoDelayRow, this._vibratoTypeSelectRow);
+      this._vibratoPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._vibratoSelectRow, this._vibratoDropdownGroup);
+      this._vibratoTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._vibratoMuteButton, "vibrato", this._vibratoArrows.container);
+      this._vibratoContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span10(this._vibratoTitle), this._vibratoPreContainer);
       this._effectElements = /* @__PURE__ */ new Map([
         [0 /* reverb */, this._reverbContainer],
         [1 /* chorus */, this._chorusContainer],
@@ -64151,42 +64052,42 @@ You should be redirected to the song at:<br /><br />
         [15 /* flanger */, this._flangerContainer],
         [16 /* phaser */, this._phaserContainer]
       ]);
-      this._phaseModGroup = div31({ class: "editor-controls-alt" });
+      this._phaseModGroup = div32({ class: "editor-controls-alt" });
       this._feedbackTypeSelect = buildOptions2(select14(), Config.feedbacks.map((feedback) => feedback.name));
       this.envelopeEditor = new EnvelopeEditor(this.doc, (id2, submenu) => this._toggleDropdownMenu(id2, submenu), (name, extraSettings) => this._openPrompt(name, extraSettings));
-      this._feedbackRow1 = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackType"), "onclick") }, "feedback"), div31({ class: "selectContainer" }, this._feedbackTypeSelect));
+      this._feedbackRow1 = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackType"), "onclick") }, "feedback"), div32({ class: "selectContainer" }, this._feedbackTypeSelect));
       this._spectrumEditor = new SpectrumEditor(this.doc, null);
-      this._spectrumZoom = button31({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("spectrumSettings"), "onclick") }, "+");
-      this._spectrumRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("spectrum"), "onclick"), style: "font-size: smaller" }, "spectrum"), this._spectrumZoom, this._spectrumEditor.container);
+      this._spectrumZoom = button32({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("spectrumSettings"), "onclick") }, "+");
+      this._spectrumRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("spectrum"), "onclick"), style: "font-size: smaller" }, "spectrum"), this._spectrumZoom, this._spectrumEditor.container);
       this._harmonicsEditor = new HarmonicsEditor(this.doc);
-      this._harmonicsZoom = button31({ style: "padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("harmonicsSettings"), "onclick") }, "+");
-      this._harmonicsRow = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("harmonics"), "onclick"), style: "font-size: smaller" }, "harmonics"), this._harmonicsZoom, this._harmonicsEditor.container);
+      this._harmonicsZoom = button32({ style: "padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("harmonicsSettings"), "onclick") }, "+");
+      this._harmonicsRow = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("harmonics"), "onclick"), style: "font-size: smaller" }, "harmonics"), this._harmonicsZoom, this._harmonicsEditor.container);
       this._envelopeSpeedDisplay = span10({ style: `color: ${ColorConfig.secondaryText}; font-size: smaller; text-overflow: clip;` }, "x1");
-      this._envelopeSpeedSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["envelope speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEnvelopeSpeed(this.doc, oldValue, newValue), false);
-      this._envelopeSpeedRow = div31({ class: "selectRow dropFader" }, span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeSpeed"), "onclick") }, "\u2023 spd."), this._envelopeSpeedDisplay, this._envelopeSpeedSlider.container);
-      this._envelopeDropdownGroup = div31({ class: "editor-controls-alt", style: "display: none;" }, this._envelopeSpeedRow);
-      this._envelopeDropdown = button31({ style: "margin-left:0em; margin-right: 1em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(7 /* Envelope */), "onclick") }, "\u25BC");
-      this._drumsetGroup = div31({ class: "editor-controls-alt" });
-      this._drumsetZoom = button31({ style: "margin-left:0em; padding-left:0.3em; margin-right:0.5em; height:1.5em; max-width: 16px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("drumsetSettings"), "onclick") }, "+");
-      this._modulatorGroup = div31({ class: "editor-controls-alt" });
+      this._envelopeSpeedSlider = new Slider(input23({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["envelope speed"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEnvelopeSpeed(this.doc, oldValue, newValue), false);
+      this._envelopeSpeedRow = div32({ class: "selectRow dropFader" }, span10({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopeSpeed"), "onclick") }, "\u2023 spd."), this._envelopeSpeedDisplay, this._envelopeSpeedSlider.container);
+      this._envelopeDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._envelopeSpeedRow);
+      this._envelopeDropdown = button32({ style: "margin-left:0em; margin-right: 1em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(7 /* Envelope */), "onclick") }, "\u25BC");
+      this._drumsetGroup = div32({ class: "editor-controls-alt" });
+      this._drumsetZoom = button32({ style: "margin-left:0em; padding-left:0.3em; margin-right:0.5em; height:1.5em; max-width: 16px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("drumsetSettings"), "onclick") }, "+");
+      this._modulatorGroup = div32({ class: "editor-controls-alt" });
       this._feedback6OpTypeSelect = buildOptions2(select14(), Config.feedbacks6Op.map((feedback) => feedback.name));
-      this._feedback6OpRow1 = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackType"), "onclick") }, "feedback"), div31({ class: "selectContainer" }, this._feedback6OpTypeSelect));
-      this._algorithmCanvasSwitch = button31({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name((e) => this._toggleAlgorithmCanvas(e), "onclick") }, "A");
+      this._feedback6OpRow1 = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackType"), "onclick") }, "feedback"), div32({ class: "selectContainer" }, this._feedback6OpTypeSelect));
+      this._algorithmCanvasSwitch = button32({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name((e) => this._toggleAlgorithmCanvas(e), "onclick") }, "A");
       this._customAlgorithmCanvas = new CustomAlgorythmCanvas(canvas3({ width: 144, height: 144, style: "border:2px solid " + ColorConfig.uiWidgetBackground, id: "customAlgorithmCanvas" }), this.doc, (newArray, carry, mode) => new ChangeCustomAlgorythmorFeedback(this.doc, newArray, carry, mode));
       this._algorithm6OpSelect = buildOptions2(select14(), Config.algorithms6Op.map((algorithm) => algorithm.name));
-      this._algorithm6OpSelectRow = div31(
-        div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("algorithm"), "onclick") }, "algorithm "), div31({ class: "selectContainer" }, this._algorithm6OpSelect)),
-        div31({ style: "height:144px; display:flex; flex-direction: row; align-items:center; justify-content:center;" }, div31({ style: "display:block; width:10px; margin-right: 0.2em" }, this._algorithmCanvasSwitch), div31({ style: "width:144px; height:144px;" }, this._customAlgorithmCanvas.canvas))
+      this._algorithm6OpSelectRow = div32(
+        div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("algorithm"), "onclick") }, "algorithm "), div32({ class: "selectContainer" }, this._algorithm6OpSelect)),
+        div32({ style: "height:144px; display:flex; flex-direction: row; align-items:center; justify-content:center;" }, div32({ style: "display:block; width:10px; margin-right: 0.2em" }, this._algorithmCanvasSwitch), div32({ style: "width:144px; height:144px;" }, this._customAlgorithmCanvas.canvas))
       );
       //temp
-      this._instrumentCopyButton = button31({ style: "max-width:86px; width: 86px;", class: "copyButton", title: "Copy Instrument (\u21E7C)" }, [
+      this._instrumentCopyButton = button32({ style: "max-width:86px; width: 86px;", class: "copyButton", title: "Copy Instrument (\u21E7C)" }, [
         "copy",
         // Copy icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "-5 -21 26 26" }, [
           SVG.path({ d: "M 0 -15 L 1 -15 L 1 0 L 13 0 L 13 1 L 0 1 L 0 -15 z M 2 -1 L 2 -17 L 10 -17 L 14 -13 L 14 -1 z M 3 -2 L 13 -2 L 13 -12 L 9 -12 L 9 -16 L 3 -16 z", fill: "currentColor" })
         ])
       ]);
-      this._instrumentPasteButton = button31({ style: "max-width:86px;", class: "pasteButton", title: "Paste Instrument (\u21E7V)" }, [
+      this._instrumentPasteButton = button32({ style: "max-width:86px;", class: "pasteButton", title: "Paste Instrument (\u21E7V)" }, [
         "paste",
         // Paste icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "0 0 26 26" }, [
@@ -64194,14 +64095,14 @@ You should be redirected to the song at:<br /><br />
           SVG.path({ d: "M 9 3 L 14 3 L 14 6 L 9 6 L 9 3 z M 16 8 L 20 12 L 16 12 L 16 8 z", fill: "currentColor" })
         ])
       ]);
-      this._instrumentExportButton = button31({ style: "max-width:86px; width: 86px;", class: "exportInstrumentButton" }, [
+      this._instrumentExportButton = button32({ style: "max-width:86px; width: 86px;", class: "exportInstrumentButton" }, [
         "export",
         // Export icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "0 -960 960 960" }, [
           SVG.path({ d: "M200-120v-40h560v40H200Zm279.231-150.769L254.615-568.462h130.769V-840h188.462v271.538h130.77L479.231-270.769Zm0-65.385 142.923-191.538h-88.308V-800H425.385v272.308h-88.308l142.154 191.538ZM480-527.692Z", fill: "currentColor" })
         ])
       ]);
-      this._instrumentImportButton = button31({ style: "max-width:86px;", class: "importInstrumentButton" }, [
+      this._instrumentImportButton = button32({ style: "max-width:86px;", class: "importInstrumentButton" }, [
         "import",
         // Import icon:
         SVG.svg({ style: "flex-shrink: 0; position: absolute; left: 0; top: 50%; margin-top: -1em; pointer-events: none;", width: "2em", height: "2em", viewBox: "0 -960 960 960" }, [
@@ -64209,7 +64110,7 @@ You should be redirected to the song at:<br /><br />
         ])
       ]);
       this._globalOscscope = new oscilloscopeCanvas(canvas3({ width: 144, height: 32, style: `border: 2px solid ${ColorConfig.uiWidgetBackground}; position: static;`, id: "oscilloscopeAll" }), 1);
-      this._globalOscscopeContainer = div31(
+      this._globalOscscopeContainer = div32(
         { style: "height: 38px; margin-left: auto; margin-right: auto;" },
         this._globalOscscope.canvas
       );
@@ -64219,14 +64120,14 @@ You should be redirected to the song at:<br /><br />
         select14({ style: "width: 50%; height:1.5em; text-align: center; text-align-last: center;" }),
         Config.chipWaves.map((wave) => wave.name)
       );
-      this._customWaveZoom = button31({ style: "margin-left:0.5em; height:1.5em; max-width: 20px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customChipSettings"), "onclick") }, "+");
-      this._customWaveDraw = div31({ style: "height:80px; margin-top:10px; margin-bottom:5px" }, [
-        div31({ style: "height:54px; display:flex; justify-content:center;" }, [this._customWaveDrawCanvas.canvas]),
-        div31({ style: "margin-top:5px; display:flex; justify-content:center;" }, [this._customWavePresetDrop, this._customWaveZoom])
+      this._customWaveZoom = button32({ style: "margin-left:0.5em; height:1.5em; max-width: 20px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("customChipSettings"), "onclick") }, "+");
+      this._customWaveDraw = div32({ style: "height:80px; margin-top:10px; margin-bottom:5px" }, [
+        div32({ style: "height:54px; display:flex; justify-content:center;" }, [this._customWaveDrawCanvas.canvas]),
+        div32({ style: "margin-top:5px; display:flex; justify-content:center;" }, [this._customWavePresetDrop, this._customWaveZoom])
       ]);
-      this._songTitleInputBox = new InputBox(input22({ style: "font-weight:bold; border:none; width: 98%; background-color:${ColorConfig.editorBackground}; color:${ColorConfig.primaryText}; text-align:center", maxlength: "30", type: "text", value: EditorConfig.versionDisplayName }), this.doc, (oldValue, newValue) => new ChangeSongTitle(this.doc, oldValue, newValue));
-      this._feedbackAmplitudeSlider = new Slider(input22({ type: "range", min: "0", max: Config.operatorAmplitudeMax, value: "0", step: "1", title: "Feedback Amplitude" }), this.doc, (oldValue, newValue) => new ChangeFeedbackAmplitude(this.doc, oldValue, newValue), false);
-      this._feedbackRow2 = div31({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackVolume"), "onclick") }, "feed. vol."), this._feedbackAmplitudeSlider.container);
+      this._songTitleInputBox = new InputBox(input23({ style: "font-weight:bold; border:none; width: 98%; background-color:${ColorConfig.editorBackground}; color:${ColorConfig.primaryText}; text-align:center", maxlength: "30", type: "text", value: EditorConfig.versionDisplayName }), this.doc, (oldValue, newValue) => new ChangeSongTitle(this.doc, oldValue, newValue));
+      this._feedbackAmplitudeSlider = new Slider(input23({ type: "range", min: "0", max: Config.operatorAmplitudeMax, value: "0", step: "1", title: "Feedback Amplitude" }), this.doc, (oldValue, newValue) => new ChangeFeedbackAmplitude(this.doc, oldValue, newValue), false);
+      this._feedbackRow2 = div32({ class: "selectRow" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("feedbackVolume"), "onclick") }, "feed. vol."), this._feedbackAmplitudeSlider.container);
       /*
            * @jummbus - my very real, valid reason for cutting this button: I don't like it.
            * 
@@ -64235,8 +64136,8 @@ You should be redirected to the song at:<br /><br />
               "Customize Instrument",
           );
           */
-      this._addEnvelopeButton = button31({ type: "button", class: "add-envelope" });
-      this._effectsContainer = div31(
+      this._addEnvelopeButton = button32({ type: "button", class: "add-envelope" });
+      this._effectsContainer = div32(
         { class: "effects-container" },
         this._panContainer,
         this._transitionContainer,
@@ -64256,7 +64157,7 @@ You should be redirected to the song at:<br /><br />
         this._phaserContainer,
         this._noteRangeContainer
       );
-      this._customInstrumentSettingsGroup = div31(
+      this._customInstrumentSettingsGroup = div32(
         { class: "editor-controls-alt" },
         this._eqFilterTypeRow,
         this._eqFilterRow,
@@ -64290,12 +64191,14 @@ You should be redirected to the song at:<br /><br />
         this._chipWaveLoopEndRow,
         this._chipWaveStartOffsetRow,
         this._chipWavePlayBackwardsRow,
-        div31(
-          { style: `width: 5em; padding: 4px 0; margin-inline: auto` },
+        div32(
+          { style: `display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 0.3em` },
+          div32({ style: "margin-left: 8px" }, this._instrumentSettingsButton),
           this._effectsPromptButton
+          //div({ style: "margin-left: auto; margin-right: 8px"}, this._effectsEditToggle)
         ),
         this._effectsContainer,
-        div31(
+        div32(
           { style: `padding: 2px 0; margin-left: 2em; display: flex; align-items: center;` },
           span10({ style: `flex-grow: 1; text-align: center;` }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("envelopes"), "onclick") }, "envelopes")),
           this._envelopeDropdown,
@@ -64304,36 +64207,36 @@ You should be redirected to the song at:<br /><br />
         this._envelopeDropdownGroup,
         this.envelopeEditor.container
       );
-      this._instrumentCopyGroup = div31(
+      this._instrumentCopyGroup = div32(
         { class: "editor-controls-alt" },
-        div31(
+        div32(
           { class: "selectRow" },
           this._instrumentCopyButton,
           this._instrumentPasteButton
         )
       );
-      this._instrumentExportGroup = div31(
+      this._instrumentExportGroup = div32(
         { class: "editor-controls-alt" },
-        div31(
+        div32(
           { class: "selectRow" },
           this._instrumentExportButton,
           this._instrumentImportButton
         )
       );
       // private readonly _resetInstrumentButton: HTMLButtonElement = button({ style: "width: 1em; height: 1em"}, "x");
-      this._instrumentSettingsTextRow = div31(
+      this._instrumentSettingsTextRow = div32(
         { id: "instrumentSettingsText", style: `margin-left: 12px; padding: 8px 0; max-width: 15em; text-align: left; color: ${ColorConfig.secondaryText};` },
         "instrument settings"
       );
-      this._instrumentTypeSelectRow = div31(
+      this._instrumentTypeSelectRow = div32(
         { class: "selectRow", id: "typeSelectRow" },
-        span10({ style: "font-size: smaller; padding-top: 4px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentType"), "onclick") }, "instrument"),
-        div31(
-          div31({ class: "selectContainer" }, this._pitchedPresetSelect),
-          div31({ class: "selectContainer" }, this._drumPresetSelect)
+        span10({ style: "font-size: smaller; padding-top: 4px;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("instrumentType"), "onclick") }, ""),
+        div32(
+          div32({ class: "selectContainer" }, this._pitchedPresetSelect),
+          div32({ class: "selectContainer" }, this._drumPresetSelect)
         )
       );
-      this._instrumentSettingsGroup = div31(
+      this._instrumentSettingsGroup = div32(
         { class: "editor-controls-alt" },
         this._instrumentSettingsTextRow,
         this._instrumentsButtonRow,
@@ -64354,17 +64257,17 @@ You should be redirected to the song at:<br /><br />
         SVG.path({ d: "M32 58 c3 -23 48 -40 48 -19 0 6 -7 11 -15 11 -8 0 -15 7 -15 15 0 8 -5 15 -11 15 -6 0 -9 -10 -7 -22z" }),
         SVG.path({ d: "M150 65 c0 -8 -7 -15 -15 -15 -8 0 -15 -4 -15 -10 0 -14 23 -13 38 2 15 15 16 38 2 38 -5 0 -10 -7 -10 -15z" })
       ]);
-      this._promptContainer = div31({ class: "promptContainer", style: "display: none;" });
-      this._promptContainerBG = div31({ class: "promptContainerBG", style: "display: none; height: 100%; width: 100%; position: fixed; z-index: 99; overflow-x: hidden; pointer-events: none;" });
-      this._zoomInButton = button31({ class: "zoomInButton", type: "button", title: "Zoom In" });
-      this._zoomOutButton = button31({ class: "zoomOutButton", type: "button", title: "Zoom Out" });
-      this._patternEditorRow = div31(
+      this._promptContainer = div32({ class: "promptContainer", style: "display: none;" });
+      this._promptContainerBG = div32({ class: "promptContainerBG", style: "display: none; height: 100%; width: 100%; position: fixed; z-index: 99; overflow-x: hidden; pointer-events: none;" });
+      this._zoomInButton = button32({ class: "zoomInButton", type: "button", title: "Zoom In" });
+      this._zoomOutButton = button32({ class: "zoomOutButton", type: "button", title: "Zoom Out" });
+      this._patternEditorRow = div32(
         { style: "flex: 1; height: 100%; display: flex; overflow: hidden; justify-content: center;" },
         this._patternEditorPrev.container,
         this._patternEditor.container,
         this._patternEditorNext.container
       );
-      this._patternArea = div31(
+      this._patternArea = div32(
         { class: "pattern-area" },
         this._piano.container,
         this._patternEditorRow,
@@ -64372,34 +64275,34 @@ You should be redirected to the song at:<br /><br />
         this._zoomInButton,
         this._zoomOutButton
       );
-      this._trackContainer = div31(
+      this._trackContainer = div32(
         { class: "trackContainer" },
         this._trackEditor.container,
         this._loopEditor.container
       );
-      this._trackVisibleArea = div31({ style: "position: absolute; width: 100%; height: 100%; pointer-events: none;" });
-      this._trackAndMuteContainer = div31(
+      this._trackVisibleArea = div32({ style: "position: absolute; width: 100%; height: 100%; pointer-events: none;" });
+      this._trackAndMuteContainer = div32(
         { class: "trackAndMuteContainer" },
         this._muteEditor.container,
         this._trackContainer,
         this._trackVisibleArea
       );
       this._barScrollBar = new BarScrollBar(this.doc);
-      this._trackArea = div31(
+      this._trackArea = div32(
         { class: "track-area" },
         this._trackAndMuteContainer,
         this._barScrollBar.container
       );
-      this._menuArea = div31(
+      this._menuArea = div32(
         { class: "menu-area" },
         //this._newSong,
         //this._import,
         this._buttonsRow,
-        div31(
+        div32(
           { class: "selectContainer menu edit" },
           this._editMenu
         ),
-        div31(
+        div32(
           { class: "selectContainer menu pref" },
           this._fileMenu
         )
@@ -64407,32 +64310,32 @@ You should be redirected to the song at:<br /><br />
             this._optionsMenu,
         ),*/
       );
-      this._sampleLoadingBar = div31({ style: `width: 0%; height: 100%; background-color: ${ColorConfig.indicatorPrimary};` });
-      this._sampleLoadingBarContainer = div31({ style: `width: 80%; height: 4px; overflow: hidden; margin-left: auto; margin-right: auto; margin-top: 0.5em; cursor: pointer; background-color: ${ColorConfig.indicatorSecondary};` }, this._sampleLoadingBar);
-      this._sampleLoadingStatusContainer = div31(
+      this._sampleLoadingBar = div32({ style: `width: 0%; height: 100%; background-color: ${ColorConfig.indicatorPrimary};` });
+      this._sampleLoadingBarContainer = div32({ style: `width: 80%; height: 4px; overflow: hidden; margin-left: auto; margin-right: auto; margin-top: 0.5em; cursor: pointer; background-color: ${ColorConfig.indicatorSecondary};` }, this._sampleLoadingBar);
+      this._sampleLoadingStatusContainer = div32(
         { style: "cursor: pointer;" },
-        div31({ style: `margin-top: 0.5em; text-align: center; color: ${ColorConfig.secondaryText};` }, "sample loading status"),
-        div31(
+        div32({ style: `margin-top: 0.5em; text-align: center; color: ${ColorConfig.secondaryText};` }, "sample loading status"),
+        div32(
           { class: "selectRow", style: "height: 6px; margin-bottom: 0.5em;" },
           this._sampleLoadingBarContainer
         )
       );
-      this._songSettingsArea = div31(
+      this._songSettingsArea = div32(
         { class: "song-settings-area" },
-        div31(
+        div32(
           { class: "editor-controls" },
-          div31(
+          div32(
             { class: "editor-song-settings" },
-            div31(
+            div32(
               { style: "margin: 3px 0; position: relative; text-align: center; color: ${ColorConfig.secondaryText};" },
-              div31(
+              div32(
                 { class: "tip", style: "flex-shrink: 0; position:absolute; left: 0; top: 0; width: 12px; height: 12px", onclick: /* @__PURE__ */ __name(() => this._openPrompt("usedPattern"), "onclick") },
                 SVG.svg(
                   { style: "flex-shrink: 0; position: absolute; left: 0; top: 0; pointer-events: none;", width: "12px", height: "12px", "margin-right": "0.5em", viewBox: "-6 -6 12 12" },
                   this._usedPatternIndicator
                 )
               ),
-              div31(
+              div32(
                 { class: "tip", style: "flex-shrink: 0; position: absolute; left: 14px; top: 0; width: 12px; height: 12px", onclick: /* @__PURE__ */ __name(() => this._openPrompt("usedInstrument"), "onclick") },
                 SVG.svg(
                   { style: "flex-shrink: 0; position: absolute; left: 0; top: 0; pointer-events: none;", width: "12px", height: "12px", "margin-right": "1em", viewBox: "-6 -6 12 12" },
@@ -64440,20 +64343,20 @@ You should be redirected to the song at:<br /><br />
                 )
               ),
               "song settings",
-              div31({ style: "width: 100%; left: 0; top: -1px; position:absolute; overflow-x:clip;" }, this._jumpToModIndicator)
+              div32({ style: "width: 100%; left: 0; top: -1px; position:absolute; overflow-x:clip;" }, this._jumpToModIndicator)
             )
           ),
-          div31(
+          div32(
             { class: "selectRow" },
             span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("scale"), "onclick") }, "scale "),
-            div31({ class: "selectContainer" }, this._scaleSelect)
+            div32({ class: "selectContainer" }, this._scaleSelect)
           ),
-          div31(
+          div32(
             { class: "selectRow" },
             span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("key"), "onclick") }, "key "),
             span10(
               { style: "display: flex;" },
-              div31({ class: "selectContainer" }, this._keySelect),
+              div32({ class: "selectContainer" }, this._keySelect),
               this._octaveStepper
             )
             // Thanks theepicosity
@@ -64462,7 +64365,7 @@ You should be redirected to the song at:<br /><br />
               span({ class: "tip", onclick: () => this._openPrompt("key_octave") }, "Octave: "),
               this._octaveStepper,
           ),*/
-          div31(
+          div32(
             { class: "selectRow" },
             span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("tempo"), "onclick") }, "tempo "),
             span10(
@@ -64471,15 +64374,15 @@ You should be redirected to the song at:<br /><br />
               this._tempoStepper
             )
           ),
-          div31(
+          div32(
             { class: "selectRow" },
             span10({ class: "tip", style: "white-space: nowrap;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("rhythm"), "onclick") }, "subgrid "),
             //span({ style: "display: flex;" },
-            div31({ style: "position: relative; display: inline-block;" }, this._rhythmInput, this._rhythmDisabledLabel),
+            div32({ style: "position: relative; display: inline-block;" }, this._rhythmInput, this._rhythmDisabledLabel),
             this._rhythmActionSelect
             //),
           ),
-          div31(
+          div32(
             { class: "selectRow" },
             span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("songeq"), "onclick") }, span10("song EQ")),
             this._songEqFilterZoom,
@@ -64488,26 +64391,26 @@ You should be redirected to the song at:<br /><br />
           this._sampleLoadingStatusContainer
         )
       );
-      this._songDetailsButton = button31({ class: "details-button" });
-      this._instrumentSettingsArea = div31(
+      this._songDetailsButton = button32({ class: "details-button" });
+      this._instrumentSettingsArea = div32(
         { class: "instrument-settings-area" },
         this._instrumentSettingsGroup,
         this._modulatorGroup
       );
-      this._settingsArea = div31(
+      this._settingsArea = div32(
         { class: "settings-area noSelection" },
-        div31(
+        div32(
           { class: "version-area" },
-          div31(
+          div32(
             { style: `text-align: center; margin: 3px 0; color: ${ColorConfig.secondaryText}; display:flex;` },
             this._songTitleInputBox.input,
             this._songDetailsButton
           )
         ),
-        div31(
+        div32(
           { class: "play-pause-area" },
           this._volumeBarBox,
-          div31(
+          div32(
             { class: "playback-bar-controls" },
             this._playButton,
             this._pauseButton,
@@ -64516,7 +64419,7 @@ You should be redirected to the song at:<br /><br />
             this._prevBarButton,
             this._nextBarButton
           ),
-          div31(
+          div32(
             { class: "playback-volume-controls" },
             span10({ class: "volume-speaker" }),
             this._volumeSlider.container
@@ -64527,7 +64430,7 @@ You should be redirected to the song at:<br /><br />
         this._songSettingsArea,
         this._instrumentSettingsArea
       );
-      this.mainLayer = div31(
+      this.mainLayer = div32(
         { class: "beepboxEditor", tabIndex: "0" },
         //this._tabs.container,
         this._patternArea,
@@ -64784,28 +64687,21 @@ You should be redirected to the song at:<br /><br />
         this._ringModWaveText.classList.toggle("muted", instrumentEffects.ringModMuted);
         this._flangerMuteButton.classList.toggle("muted", instrumentEffects.flangerMuted);
         this._flangerTitle.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this._flangerDelaySlider.setMute(instrumentEffects.flangerMuted);
+        this._flangerDelayKnob.setMute(instrumentEffects.flangerMuted);
         this._flangerDelayText.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this._flangerDepthSlider.setMute(instrumentEffects.flangerMuted);
-        this._flangerDepthText.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this._flangerMixSlider.setMute(instrumentEffects.flangerMuted);
+        this._flangerMixKnob.setMute(instrumentEffects.flangerMuted);
         this._flangerMixText.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this._flangerFeedbackSlider.setMute(instrumentEffects.flangerMuted);
+        this._flangerFeedbackKnob.setMute(instrumentEffects.flangerMuted);
         this._flangerFeedbackText.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this._flangerRateSlider.setMute(instrumentEffects.flangerMuted);
-        this._flangerRateText.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this.flangerRateNum.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this.flangerDelayNum.classList.toggle("muted", instrumentEffects.flangerMuted);
-        this.flangerDepthNum.classList.toggle("muted", instrumentEffects.flangerMuted);
         this._phaserMuteButton.classList.toggle("muted", instrumentEffects.phaserMuted);
         this._phaserTitle.classList.toggle("muted", instrumentEffects.phaserMuted);
-        this._phaserMixSlider.setMute(instrumentEffects.phaserMuted);
+        this._phaserMixKnob.setMute(instrumentEffects.phaserMuted);
         this._phaserMixText.classList.toggle("muted", instrumentEffects.phaserMuted);
-        this._phaserFeedbackSlider.setMute(instrumentEffects.phaserMuted);
+        this._phaserFeedbackKnob.setMute(instrumentEffects.phaserMuted);
         this._phaserFeedbackText.classList.toggle("muted", instrumentEffects.phaserMuted);
-        this._phaserFreqSlider.setMute(instrumentEffects.phaserMuted);
+        this._phaserFreqKnob.setMute(instrumentEffects.phaserMuted);
         this._phaserFreqText.classList.toggle("muted", instrumentEffects.phaserMuted);
-        this._phaserStagesSlider.setMute(instrumentEffects.phaserMuted);
+        this._phaserStagesKnob.setMute(instrumentEffects.phaserMuted);
         this._phaserStagesText.classList.toggle("muted", instrumentEffects.phaserMuted);
         this._noteRangeMuteButton.classList.toggle("muted", instrumentEffects.noteRangeMuted);
         this._noteRangeTitle.classList.toggle("muted", instrumentEffects.noteRangeMuted);
@@ -65313,40 +65209,35 @@ You should be redirected to the song at:<br /><br />
           }
           if (effectsIncludeFlanger(instrument.effects)) {
             this._flangerMixRow.style.display = "";
-            this._flangerMixSlider.updateValue(instrument.flangerMix);
+            this._flangerMixKnob.updateValue(instrument.flangerMix);
+            this._flangerMixKnobInputBox.value = instrument.flangerMix.toFixed();
             this._flangerDelayRow.style.display = "";
-            this._flangerDelaySlider.updateValue(instrument.flangerDelay);
-            this._flangerDepthRow.style.display = "";
-            this._flangerDepthSlider.updateValue(instrument.flangerDepth);
-            this._flangerRateRow.style.display = "";
-            this._flangerRateSlider.updateValue(instrument.flangerRate);
+            this._flangerDelayKnob.updateValue(instrument.flangerDelay);
+            this._flangerDelayKnobInputBox.value = instrument.flangerDelay.toFixed();
             this._flangerFeedbackRow.style.display = "";
-            this._flangerFeedbackSlider.updateValue(instrument.flangerFeedback);
+            this._flangerFeedbackKnob.updateValue(instrument.flangerFeedback);
+            this._flangerFeedbackKnobInputBox.value = instrument.flangerFeedback.toFixed();
             this._flangerContainer.style.display = "";
             this._flangerPreContainer.style.display = this._flangerCollapsed ? "none" : "";
-            const rateIndex = Math.round(instrument.flangerRate / (Config.flangerRateRange - 1) * (flangerRateValues.length - 1));
-            this.flangerRateNum.innerHTML = " (" + prettyNumber(flangerRateValues[rateIndex] * 1) + " beats)";
-            const delayMs = instrument.flangerDelay / (Config.flangerDelayRange - 1) * 10;
-            this.flangerDelayNum.innerHTML = " (" + prettyNumber(delayMs) + " ms)";
-            const depthMs = instrument.flangerDepth / (Config.flangerDepthRange - 1) * 10;
-            this.flangerDepthNum.innerHTML = " (" + prettyNumber(depthMs) + "ms)";
           } else {
             this._flangerMixRow.style.display = "none";
             this._flangerDelayRow.style.display = "none";
-            this._flangerRateRow.style.display = "none";
-            this._flangerDepthRow.style.display = "none";
             this._flangerFeedbackRow.style.display = "none";
             this._flangerContainer.style.display = "none";
           }
           if (effectsIncludePhaser(instrument.effects)) {
             this._phaserMixRow.style.display = "";
-            this._phaserMixSlider.updateValue(instrument.phaserMix);
+            this._phaserMixKnob.updateValue(instrument.phaserMix);
+            this._phaserMixKnobInputBox.value = instrument.phaserMix.toFixed();
             this._phaserFreqRow.style.display = "";
-            this._phaserFreqSlider.updateValue(instrument.phaserFreq);
+            this._phaserFreqKnob.updateValue(instrument.phaserFreq);
+            this._phaserFreqKnobInputBox.value = instrument.phaserFreq.toFixed();
             this._phaserStagesRow.style.display = "";
-            this._phaserStagesSlider.updateValue(instrument.phaserStages);
+            this._phaserStagesKnob.updateValue(instrument.phaserStages);
+            this._phaserStagesKnobInputBox.value = instrument.phaserStages.toFixed();
             this._phaserFeedbackRow.style.display = "";
-            this._phaserFeedbackSlider.updateValue(instrument.phaserFeedback);
+            this._phaserFeedbackKnob.updateValue(instrument.phaserFeedback);
+            this._phaserFeedbackKnobInputBox.value = instrument.phaserFeedback.toFixed();
             this._phaserContainer.style.display = "";
             this._phaserPreContainer.style.display = this._phaserCollapsed ? "none" : "";
           } else {
@@ -67522,33 +67413,33 @@ You should be redirected to the song at:<br /><br />
         this._showModSliders[i] = [];
         this._modSliderValues[i] = [];
       }
-      this._phaseModGroup.appendChild(div31(
+      this._phaseModGroup.appendChild(div32(
         { class: "selectRow", style: `color: ${ColorConfig.secondaryText}; height: 1em; margin-top: 0.5em;` },
-        div31({ style: "margin-right: .1em; visibility: hidden;" }, "1."),
-        div31({ style: "width: 3em; margin-right: 3em;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("operatorFrequency"), "onclick") }, "freq"),
-        div31({ style: "width: 5em; margin-right: 1.5em;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("operatorVolume"), "onclick") }, "volume")
+        div32({ style: "margin-right: .1em; visibility: hidden;" }, "1."),
+        div32({ style: "width: 3em; margin-right: 3em;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("operatorFrequency"), "onclick") }, "freq"),
+        div32({ style: "width: 5em; margin-right: 1.5em;", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("operatorVolume"), "onclick") }, "volume")
       ));
       for (let i = 0; i < Config.operatorCount + 2; i++) {
         const operatorIndex = i;
-        const operatorNumber = div31({ style: "margin-right: 0px; color: " + ColorConfig.secondaryText + ";" }, i + 1 + "");
+        const operatorNumber = div32({ style: "margin-right: 0px; color: " + ColorConfig.secondaryText + ";" }, i + 1 + "");
         const frequencySelect = buildOptions2(select14({ style: "width: 100%;", title: "Frequency" }), Config.operatorFrequencies.map((freq) => freq.name));
-        const amplitudeSlider = new Slider(input22({ type: "range", min: "0", max: Config.operatorAmplitudeMax, value: "0", step: "1", title: "Volume" }), this.doc, (oldValue, newValue) => new ChangeOperatorAmplitude(this.doc, operatorIndex, oldValue, newValue), false);
+        const amplitudeSlider = new Slider(input23({ type: "range", min: "0", max: Config.operatorAmplitudeMax, value: "0", step: "1", title: "Volume" }), this.doc, (oldValue, newValue) => new ChangeOperatorAmplitude(this.doc, operatorIndex, oldValue, newValue), false);
         const waveformSelect = buildOptions2(select14({ style: "width: 100%;", title: "Waveform" }), Config.operatorWaves.map((wave) => wave.name));
-        const waveformDropdown = button31({ style: "margin-left:0em; margin-right: 2px; height:1.5em; width: 8px; max-width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(4 /* FM */, i), "onclick") }, "\u25BC");
+        const waveformDropdown = button32({ style: "margin-left:0em; margin-right: 2px; height:1.5em; width: 8px; max-width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(4 /* FM */, i), "onclick") }, "\u25BC");
         const waveformDropdownHint = span10({ class: "tip", style: "margin-left: 10px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("operatorWaveform"), "onclick") }, "wave");
-        const waveformPulsewidthSlider = new Slider(input22({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "Pulse Width" }), this.doc, (oldValue, newValue) => new ChangeOperatorPulseWidth(this.doc, operatorIndex, oldValue, newValue), true);
-        const waveformDropdownRow = div31(
+        const waveformPulsewidthSlider = new Slider(input23({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "Pulse Width" }), this.doc, (oldValue, newValue) => new ChangeOperatorPulseWidth(this.doc, operatorIndex, oldValue, newValue), true);
+        const waveformDropdownRow = div32(
           { class: "selectRow" },
           waveformDropdownHint,
           waveformPulsewidthSlider.container,
-          div31({ class: "selectContainer", style: "width: 6em; margin-left: .3em;" }, waveformSelect)
+          div32({ class: "selectContainer", style: "width: 6em; margin-left: .3em;" }, waveformSelect)
         );
-        const waveformDropdownGroup = div31({ class: "operatorRow" }, waveformDropdownRow);
-        const row = div31(
+        const waveformDropdownGroup = div32({ class: "operatorRow" }, waveformDropdownRow);
+        const row = div32(
           { class: "selectRow" },
           operatorNumber,
           waveformDropdown,
-          div31({ class: "selectContainer", style: "width: 3em; margin-right: .3em;" }, frequencySelect),
+          div32({ class: "selectContainer", style: "width: 3em; margin-right: .3em;" }, frequencySelect),
           amplitudeSlider.container
         );
         this._phaseModGroup.appendChild(row);
@@ -67571,7 +67462,7 @@ You should be redirected to the song at:<br /><br />
         });
       }
       this._drumsetGroup.appendChild(
-        div31(
+        div32(
           { class: "selectRow" },
           span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("drumsetEnvelope"), "onclick") }, "envelope"),
           span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("drumsetSpectrum"), "onclick") }, "spectrum"),
@@ -67588,9 +67479,9 @@ You should be redirected to the song at:<br /><br />
         envelopeSelect.addEventListener("change", () => {
           this.doc.record(new ChangeDrumsetEnvelope(this.doc, drumIndex, envelopeSelect.selectedIndex));
         });
-        const row = div31(
+        const row = div32(
           { class: "selectRow" },
-          div31({ class: "selectContainer", style: "width: 5em; margin-right: .3em;" }, envelopeSelect),
+          div32({ class: "selectContainer", style: "width: 5em; margin-right: .3em;" }, envelopeSelect),
           this._drumsetSpectrumEditors[i].container
         );
         this._drumsetGroup.appendChild(row);
@@ -67608,19 +67499,19 @@ You should be redirected to the song at:<br /><br />
       for (let mod2 = 0; mod2 < Config.modCount; mod2++) {
         let modChannelBox = select14({ style: "width: 100%; color: currentColor; text-overflow:ellipsis;" });
         let modInstrumentBox = select14({ style: "width: 100%; color: currentColor;" });
-        let modNameRow = div31(
+        let modNameRow = div32(
           { class: "operatorRow", style: "height: 1em; margin-bottom: 0.65em;" },
-          div31({ class: "tip", style: "width: 10%; max-width: 5.4em;", id: "modChannelText" + mod2, onclick: /* @__PURE__ */ __name(() => this._openPrompt("modChannel"), "onclick") }, "ch"),
-          div31({ class: "selectContainer", style: "width: 35%;" }, modChannelBox),
-          div31({ class: "tip", style: "width: 1.2em; margin-left: 0.8em;", id: "modInstrumentText" + mod2, onclick: /* @__PURE__ */ __name(() => this._openPrompt("modInstrument"), "onclick") }, "ins"),
-          div31({ class: "selectContainer", style: "width: 10%;" }, modInstrumentBox)
+          div32({ class: "tip", style: "width: 10%; max-width: 5.4em;", id: "modChannelText" + mod2, onclick: /* @__PURE__ */ __name(() => this._openPrompt("modChannel"), "onclick") }, "ch"),
+          div32({ class: "selectContainer", style: "width: 35%;" }, modChannelBox),
+          div32({ class: "tip", style: "width: 1.2em; margin-left: 0.8em;", id: "modInstrumentText" + mod2, onclick: /* @__PURE__ */ __name(() => this._openPrompt("modInstrument"), "onclick") }, "ins"),
+          div32({ class: "selectContainer", style: "width: 10%;" }, modInstrumentBox)
         );
         let modSetBox = select14();
         let modFilterBox = select14();
         let modEnvelopeBox = select14();
-        let modSetRow = div31({ class: "selectRow", id: "modSettingText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modSet"), "onclick") }, "Setting: "), span10({ class: "tip", style: "font-size:x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modSetInfo" + mod2), "onclick") }, "?"), div31({ class: "selectContainer" }, modSetBox));
-        let modFilterRow = div31({ class: "selectRow", id: "modFilterText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modFilter" + mod2), "onclick") }, "Target: "), div31({ class: "selectContainer" }, modFilterBox));
-        let modEnvelopeRow = div31({ class: "selectRow", id: "modEnvelopeText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modEnvelope"), "onclick") }, "Envelope: "), div31({ class: "selectContainer" }, modEnvelopeBox));
+        let modSetRow = div32({ class: "selectRow", id: "modSettingText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modSet"), "onclick") }, "Setting: "), span10({ class: "tip", style: "font-size:x-small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modSetInfo" + mod2), "onclick") }, "?"), div32({ class: "selectContainer" }, modSetBox));
+        let modFilterRow = div32({ class: "selectRow", id: "modFilterText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modFilter" + mod2), "onclick") }, "Target: "), div32({ class: "selectContainer" }, modFilterBox));
+        let modEnvelopeRow = div32({ class: "selectRow", id: "modEnvelopeText" + mod2, style: "margin-bottom: 0.9em; color: currentColor;" }, span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("modEnvelope"), "onclick") }, "Envelope: "), div32({ class: "selectContainer" }, modEnvelopeBox));
         let modTarget = SVG.svg({ style: "transform: translate(0px, 1px);", width: "1.5em", height: "1em", viewBox: "0 0 200 200" }, [
           SVG.path({ d: "M90 155 l0 -45 -45 0 c-25 0 -45 -4 -45 -10 0 -5 20 -10 45 -10 l45 0 0 -45 c0 -25 5 -45 10 -45 6 0 10 20 10 45 l0 45 45 0 c25 0 45 5 45 10 0 6 -20 10 -45 10 l -45 0 0 45 c0 25 -4 45 -10 45 -5 0 -10 -20 -10 -45z" }),
           SVG.path({ d: "M42 158 c-15 -15 -16 -38 -2 -38 6 0 10 7 10 15 0 8 7 15 15 15 8 0 15 5 15 10 0 14 -23 13 -38 -2z" }),
@@ -67638,7 +67529,7 @@ You should be redirected to the song at:<br /><br />
         this._modEnvelopeRows.push(modEnvelopeRow);
         this._modEnvelopeBoxes.push(modEnvelopeBox);
         this._modTargetIndicators.push(modTarget);
-        this._modulatorGroup.appendChild(div31({ style: "margin: 3px 0; font-weight: bold; margin-bottom: 0.7em; text-align: center; color: " + ColorConfig.secondaryText + "; background: " + ColorConfig.uiWidgetBackground + ";" }, ["Modulator " + (mod2 + 1), modTarget]));
+        this._modulatorGroup.appendChild(div32({ style: "margin: 3px 0; font-weight: bold; margin-bottom: 0.7em; text-align: center; color: " + ColorConfig.secondaryText + "; background: " + ColorConfig.uiWidgetBackground + ";" }, ["Modulator " + (mod2 + 1), modTarget]));
         this._modulatorGroup.appendChild(modNameRow);
         this._modulatorGroup.appendChild(modSetRow);
         this._modulatorGroup.appendChild(modFilterRow);
@@ -67992,6 +67883,24 @@ You should be redirected to the song at:<br /><br />
         this.whenUpdated();
       });
       this._flangerTitle.addEventListener("click", () => this.collapseEffect("flanger"));
+      this._flangerMixKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangeFlangerMix(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].flangerMix, Math.min(Config.flangerMixRange, Math.max(0, Math.round(+this._flangerMixKnobInputBox.value)))));
+      });
+      this._flangerMixKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._flangerDelayKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangeFlangerDelay(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].flangerDelay, Math.min(Config.flangerDelayRange, Math.max(0, Math.round(+this._flangerDelayKnobInputBox.value)))));
+      });
+      this._flangerDelayKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._flangerFeedbackKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangeFlangerFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].flangerFeedback, Math.min(Config.flangerFeedbackRange, Math.max(0, Math.round(+this._flangerFeedbackKnobInputBox.value)))));
+      });
+      this._flangerFeedbackKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
       this._flangerMuteButton.addEventListener("click", () => {
         event.stopPropagation();
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
@@ -68000,22 +67909,39 @@ You should be redirected to the song at:<br /><br />
         this.doc.record(new ChangeFlangerMuted(this.doc, oldValue, newValue));
         this._flangerMuteButton.classList.toggle("muted", newValue);
         this._flangerTitle.classList.toggle("muted", instrument.flangerMuted);
-        this._flangerDelaySlider.setMute(instrument.flangerMuted);
-        this._flangerDepthSlider.setMute(instrument.flangerMuted);
-        this._flangerMixSlider.setMute(instrument.flangerMuted);
-        this._flangerFeedbackSlider.setMute(instrument.flangerMuted);
-        this._flangerRateSlider.setMute(instrument.flangerMuted);
+        this._flangerDelayKnob.setMute(instrument.flangerMuted);
+        this._flangerMixKnob.setMute(instrument.flangerMuted);
+        this._flangerFeedbackKnob.setMute(instrument.flangerMuted);
         this._flangerMixText.classList.toggle("muted", instrument.flangerMuted);
         this._flangerDelayText.classList.toggle("muted", instrument.flangerMuted);
-        this._flangerDepthText.classList.toggle("muted", instrument.flangerMuted);
         this._flangerFeedbackText.classList.toggle("muted", instrument.flangerMuted);
-        this._flangerRateText.classList.toggle("muted", instrument.flangerMuted);
-        this.flangerRateNum.classList.toggle("muted", instrument.flangerMuted);
-        this.flangerDelayNum.classList.toggle("muted", instrument.flangerMuted);
-        this.flangerDepthNum.classList.toggle("muted", instrument.flangerMuted);
         this.whenUpdated();
       });
       this._phaserTitle.addEventListener("click", () => this.collapseEffect("phaser"));
+      this._phaserMixKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangePhaserMix(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].phaserMix, Math.min(Config.phaserMixRange - 1, Math.max(0, Math.round(+this._phaserMixKnobInputBox.value)))));
+      });
+      this._phaserMixKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._phaserFreqKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangePhaserFreq(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].phaserFreq, Math.min(Config.phaserFreqRange - 1, Math.max(0, Math.round(+this._phaserFreqKnobInputBox.value)))));
+      });
+      this._phaserFreqKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._phaserFeedbackKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangePhaserFeedback(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].phaserFeedback, Math.min(Config.phaserFeedbackRange - 1, Math.max(0, Math.round(+this._phaserFeedbackKnobInputBox.value)))));
+      });
+      this._phaserFeedbackKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
+      this._phaserStagesKnobInputBox.addEventListener("change", () => {
+        this.doc.record(new ChangePhaserStages(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].phaserStages, Math.min(Config.phaserMaxStages - 1, Math.max(0, Math.round(+this._phaserStagesKnobInputBox.value)))));
+      });
+      this._phaserStagesKnobInputBox.addEventListener("keydown", (event2) => {
+        event2.stopPropagation();
+      });
       this._phaserMuteButton.addEventListener("click", () => {
         event.stopPropagation();
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
@@ -68024,10 +67950,10 @@ You should be redirected to the song at:<br /><br />
         this.doc.record(new ChangePhaserMuted(this.doc, oldValue, newValue));
         this._phaserMuteButton.classList.toggle("muted", newValue);
         this._phaserTitle.classList.toggle("muted", instrument.phaserMuted);
-        this._phaserMixSlider.setMute(instrument.phaserMuted);
-        this._phaserFeedbackSlider.setMute(instrument.phaserMuted);
-        this._phaserFreqSlider.setMute(instrument.phaserMuted);
-        this._phaserStagesSlider.setMute(instrument.phaserMuted);
+        this._phaserMixKnob.setMute(instrument.phaserMuted);
+        this._phaserFeedbackKnob.setMute(instrument.phaserMuted);
+        this._phaserFreqKnob.setMute(instrument.phaserMuted);
+        this._phaserStagesKnob.setMute(instrument.phaserMuted);
         this._phaserMixText.classList.toggle("muted", instrument.phaserMuted);
         this._phaserFreqText.classList.toggle("muted", instrument.phaserMuted);
         this._phaserStagesText.classList.toggle("muted", instrument.phaserMuted);
@@ -68611,8 +68537,8 @@ You should be redirected to the song at:<br /><br />
         //    return this._pitchShiftSlider;
         case Config.modulators.dictionary["chorus"].index:
           return this._chorusSlider;
-        case Config.modulators.dictionary["flanger mix"].index:
-          return this._flangerMixSlider;
+        //case Config.modulators.dictionary["flanger mix"].index:
+        //    return this._flangerMixSlider;
         //case Config.modulators.dictionary["echo"].index:
         //    return this._echoSustainSlider;
         //case Config.modulators.dictionary["echo delay"].index:
@@ -68804,12 +68730,15 @@ You should be redirected to the song at:<br /><br />
           case "effects":
             this.prompt = new EffectsPrompt(this.doc);
             break;
+          case "instrumentSettings":
+            this.prompt = new InstrumentSettingsPrompt(this.doc);
+            break;
           default:
             this.prompt = new TipPrompt(this.doc, promptName);
             break;
         }
         if (this.prompt) {
-          if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt)) {
+          if (!(this.prompt instanceof TipPrompt || this.prompt instanceof LimiterPrompt || this.prompt instanceof CustomChipPrompt || this.prompt instanceof CustomFilterPrompt || this.prompt instanceof VisualLoopControlsPrompt || this.prompt instanceof SustainPrompt || this.prompt instanceof HarmonicsEditorPrompt || this.prompt instanceof SpectrumEditorPrompt || this.prompt instanceof PreferencesPrompt || this.prompt instanceof SequenceEditorPrompt || this.prompt instanceof EffectsPrompt || this.prompt instanceof InstrumentSettingsPrompt)) {
             this._wasPlaying = this.doc.synth.playing;
             this.doc.performance.pause();
           }
@@ -68866,7 +68795,7 @@ You should be redirected to the song at:<br /><br />
         this._instrumentsButtonBar.style.setProperty("--background-color-dim", colors.secondaryChannel);
         const maxInstrumentsPerChannel = this.doc.song.getMaxInstrumentsPerChannel();
         while (this._instrumentButtons.length < channel.instruments.length) {
-          const instrumentButton = button31(String(this._instrumentButtons.length + 1));
+          const instrumentButton = button32(String(this._instrumentButtons.length + 1));
           this._instrumentButtons.push(instrumentButton);
           this._instrumentsButtonBar.insertBefore(instrumentButton, this._instrumentRemoveButton);
         }

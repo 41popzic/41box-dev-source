@@ -170,13 +170,11 @@ export const enum EnvelopeComputeIndex {
     phaserStages,
 
     echoFeedback,
+    flangerDelay,
     //Add more here
 
     //To be added
     //flangerFeedback,
-    //flangerDelay,
-    //flangerDepth,
-    //flangerRate,
 
     length,
 }
@@ -972,7 +970,8 @@ export class Config {
     public static readonly octaveMax: number = 2;
     public static readonly echoDelayStep: number = 0.01;
     public static readonly echoDelayRange: number = 2.00 + Config.echoDelayStep; // Gets stuck on the increment below the max
-    public static readonly echoDelayStepTicks: number = 5; // Old
+    public static readonly oldEchoDelayStepTicks: number = 40; // Old but still used in synth.ts.
+    public static readonly oldEchoDelayRange: number = 24; // Old
     public static readonly echoSustainRange: number = 101;
     public static readonly echoFeedbackRange: number = 24;
     public static readonly echoShelfHz: number = 4000.0; // The cutoff freq of the shelf filter that is used to decay echoes. // Todo: make this user-facing?
@@ -989,14 +988,12 @@ export class Config {
     public static readonly reverbDelayBufferSize: number = 16384; // TODO: Compute a buffer size based on sample rate.
     public static readonly reverbDelayBufferMask: number = Config.reverbDelayBufferSize - 1; // TODO: Compute a buffer size based on sample rate.
     public static readonly reverbDelayRange: number = 24; // The delay between dry and wet
-    public static readonly reverbDelayStepTicks: number = Config.echoDelayStepTicks; // Todo: Make reverb delay beat-based too.
-    public static readonly flangerDelayRange: number = 24;
-    public static readonly flangerDepthRange: number = 32;
-    public static readonly flangerRateRange: number = 57;
-    public static readonly flangerFeedbackRange: number = 32;
-    public static readonly flangerMixRange: number = 51;
-    public static readonly phaserMixRange: number = 32; 
-    public static readonly phaserFeedbackRange: number = 32; 
+    public static readonly reverbDelayStepTicks: number = Config.oldEchoDelayStepTicks; // Todo: Make reverb delay beat-based too.
+    public static readonly flangerDelayRange: number = 1000;
+    public static readonly flangerFeedbackRange: number = 100;
+    public static readonly flangerMixRange: number = 100;
+    public static readonly phaserMixRange: number = 100 + 1; 
+    public static readonly phaserFeedbackRange: number = 100 + 1; 
     public static readonly phaserFreqRange: number = 32; 
     public static readonly phaserMinFreq: number = 8.0; 
     public static readonly phaserMaxFreq: number = 20000.0; 
@@ -1873,16 +1870,8 @@ export class Config {
         { name: "phaserFeedback", computeIndex: EnvelopeComputeIndex.phaserFeedback, displayName: "phaser feedback",  perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: EffectType.phaser, compatibleInstruments: null },
         { name: "phaserStages", computeIndex: EnvelopeComputeIndex.phaserStages, displayName: "phaser stages", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: EffectType.phaser, compatibleInstruments: null },
         { name: "echoFeedback", computeIndex: EnvelopeComputeIndex.echoFeedback, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: EffectType.echo, compatibleInstruments: null },
-        
-        // Controlling filter gain is less obvious and intuitive than controlling filter freq, so to avoid confusion I've disabled it for now...
-        //{name: "noteFilterGain",         computeIndex:       EnvelopeComputeIndex.noteFilterGain0,        displayName: "n. filter # vol",  /*perNote:  true,*/ interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: EffectType.noteFilter, compatibleInstruments: null},
-        /*
-        {name: "eqFilterAllFreqs",       computeIndex: InstrumentAutomationIndex.eqFilterAllFreqs,       displayName: "eq filter freqs",  perNote: false, interleave: false, isFilter:  true, range: null,                               maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "eqFilterFreq",           computeIndex: InstrumentAutomationIndex.eqFilterFreq0,          displayName: "eq filter # freq", perNote: false, interleave:  true, isFilter:  true, range: Config.filterFreqRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "eqFilterGain",           computeIndex: InstrumentAutomationIndex.eqFilterGain0,          displayName: "eq filter # vol",  perNote: false, interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "mixVolume",              computeIndex: InstrumentAutomationIndex.mixVolume,              displayName: "mix volume",       perNote: false, interleave: false, isFilter: false, range: Config.volumeRange,                 maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "envelope#",              computeIndex: null,                                             displayName: "envelope",         perNote: false, interleave: false, isFilter: false, range: Config.defaultAutomationRange,      maxCount: Config.maxEnvelopeCount, effect: null, compatibleInstruments: null}, // maxCount special case for envelopes to be allowed to target earlier ones.
-        */
+        { name: "flangerDelay", computeIndex: EnvelopeComputeIndex.flangerDelay, displayName: "flanger delay", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: EffectType.flanger, compatibleInstruments: null },
+        // Note filter things here deleted until further notice. -41popzic
     ]);
     public static readonly operatorWaves: DictionaryArray<OperatorWave> = toNameMap([
 		{ name: "sine", samples: Config.sineWave },
@@ -2039,8 +2028,9 @@ export class Config {
         { name: "phaser stages", pianoName: "Phaser Stages", maxRawVol: Config.phaserMaxStages, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: EffectType.phaser,
             promptName: "Phaser Stages", promptDesc: [ "This setting controls the number of phaser stages in your insturment, just like the phaser stages slider.", "At $LO, your instrument will have no phaser stages. At $HI, it will be at maximum.", "[OVERWRITING] [$LO - $HI]"], maxIndex: 0, },                       
         { name: "echo feedback", pianoName: "Echo Feedback", maxRawVol: Config.echoFeedbackRange, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: EffectType.echo, maxIndex: 0,
-            promptName: "Instrument Echo Feedback", promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo delay, and this increases up to 2 beats of delay at $HI.", "[OVERWRITING] [$LO - $HI] [~beats ÷12]" ]}, 
-        
+            promptName: "Instrument Echo Feedback", promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo feedback, and this increases up to the maximum feedback at $HI.", "[OVERWRITING] [$LO - $HI]" ]}, 
+        {name: "flanger delay", pianoName: "Flanger Delay", maxRawVol: Config.flangerDelayRange - 1, newNoteVol: Math.ceil((Config.flangerDelayRange - 1) / 2), forSong: false, convertRealFactor: 0, associatedEffect: EffectType.flanger, maxIndex: 0, 
+            promptName: "Flanger Delay", promptDesc: ["This setting controls the flanger delay of your instrument, just like the flanger delay slider.", "At $LO, the delay will be low. At $HI, the delay will be high.", "[OVERWRITING] [$LO - $HI]"]},
     ]);
 }
 

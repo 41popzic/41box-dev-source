@@ -612,7 +612,11 @@ var beepbox = (() => {
     }
     static {
       // Gets stuck on the increment below the max
-      this.echoDelayStepTicks = 5;
+      this.oldEchoDelayStepTicks = 40;
+    }
+    static {
+      // Old but still used in synth.ts.
+      this.oldEchoDelayRange = 24;
     }
     static {
       // Old
@@ -664,29 +668,23 @@ var beepbox = (() => {
     }
     static {
       // The delay between dry and wet
-      this.reverbDelayStepTicks = _Config.echoDelayStepTicks;
+      this.reverbDelayStepTicks = _Config.oldEchoDelayStepTicks;
     }
     static {
       // Todo: Make reverb delay beat-based too.
-      this.flangerDelayRange = 24;
+      this.flangerDelayRange = 1e3;
     }
     static {
-      this.flangerDepthRange = 32;
+      this.flangerFeedbackRange = 100;
     }
     static {
-      this.flangerRateRange = 57;
+      this.flangerMixRange = 100;
     }
     static {
-      this.flangerFeedbackRange = 32;
+      this.phaserMixRange = 100 + 1;
     }
     static {
-      this.flangerMixRange = 51;
-    }
-    static {
-      this.phaserMixRange = 32;
-    }
-    static {
-      this.phaserFeedbackRange = 32;
+      this.phaserFeedbackRange = 100 + 1;
     }
     static {
       this.phaserFreqRange = 32;
@@ -2436,16 +2434,9 @@ var beepbox = (() => {
         { name: "phaserMix", computeIndex: 58 /* phaserMix */, displayName: "phaser", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
         { name: "phaserFeedback", computeIndex: 59 /* phaserFeedback */, displayName: "phaser feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
         { name: "phaserStages", computeIndex: 60 /* phaserStages */, displayName: "phaser stages", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16 /* phaser */, compatibleInstruments: null },
-        { name: "echoFeedback", computeIndex: 61 /* echoFeedback */, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 6 /* echo */, compatibleInstruments: null }
-        // Controlling filter gain is less obvious and intuitive than controlling filter freq, so to avoid confusion I've disabled it for now...
-        //{name: "noteFilterGain",         computeIndex:       EnvelopeComputeIndex.noteFilterGain0,        displayName: "n. filter # vol",  /*perNote:  true,*/ interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: EffectType.noteFilter, compatibleInstruments: null},
-        /*
-        {name: "eqFilterAllFreqs",       computeIndex: InstrumentAutomationIndex.eqFilterAllFreqs,       displayName: "eq filter freqs",  perNote: false, interleave: false, isFilter:  true, range: null,                               maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "eqFilterFreq",           computeIndex: InstrumentAutomationIndex.eqFilterFreq0,          displayName: "eq filter # freq", perNote: false, interleave:  true, isFilter:  true, range: Config.filterFreqRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "eqFilterGain",           computeIndex: InstrumentAutomationIndex.eqFilterGain0,          displayName: "eq filter # vol",  perNote: false, interleave: false, isFilter:  true, range: Config.filterGainRange,             maxCount: Config.filterMaxPoints, effect: null,  compatibleInstruments: null},
-        {name: "mixVolume",              computeIndex: InstrumentAutomationIndex.mixVolume,              displayName: "mix volume",       perNote: false, interleave: false, isFilter: false, range: Config.volumeRange,                 maxCount: 1,    effect: null,                    compatibleInstruments: null},
-        {name: "envelope#",              computeIndex: null,                                             displayName: "envelope",         perNote: false, interleave: false, isFilter: false, range: Config.defaultAutomationRange,      maxCount: Config.maxEnvelopeCount, effect: null, compatibleInstruments: null}, // maxCount special case for envelopes to be allowed to target earlier ones.
-        */
+        { name: "echoFeedback", computeIndex: 61 /* echoFeedback */, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 6 /* echo */, compatibleInstruments: null },
+        { name: "flangerDelay", computeIndex: 62 /* flangerDelay */, displayName: "flanger delay", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 15 /* flanger */, compatibleInstruments: null }
+        // Note filter things here deleted until further notice. -41popzic
       ]);
     }
     static {
@@ -3259,7 +3250,19 @@ var beepbox = (() => {
           associatedEffect: 6 /* echo */,
           maxIndex: 0,
           promptName: "Instrument Echo Feedback",
-          promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo delay, and this increases up to 2 beats of delay at $HI.", "[OVERWRITING] [$LO - $HI] [~beats \xF712]"]
+          promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo feedback, and this increases up to the maximum feedback at $HI.", "[OVERWRITING] [$LO - $HI]"]
+        },
+        {
+          name: "flanger delay",
+          pianoName: "Flanger Delay",
+          maxRawVol: _Config.flangerDelayRange - 1,
+          newNoteVol: Math.ceil((_Config.flangerDelayRange - 1) / 2),
+          forSong: false,
+          convertRealFactor: 0,
+          associatedEffect: 15 /* flanger */,
+          maxIndex: 0,
+          promptName: "Flanger Delay",
+          promptDesc: ["This setting controls the flanger delay of your instrument, just like the flanger delay slider.", "At $LO, the delay will be low. At $HI, the delay will be high.", "[OVERWRITING] [$LO - $HI]"]
         }
       ]);
     }
@@ -3469,122 +3472,6 @@ var beepbox = (() => {
     return combinedAmplitude;
   }
   __name(drawNoiseSpectrum, "drawNoiseSpectrum");
-  var flangerRateValues = [
-    0,
-    // 1
-    78125e-7,
-    // 2
-    0.015625,
-    // 3
-    0.03125,
-    // 4
-    0.046875,
-    // 5
-    0.0625,
-    // 6
-    0.09375,
-    // 7
-    0.125,
-    // 8
-    0.1667,
-    // 9
-    0.2,
-    // 10
-    0.25,
-    // 11
-    0.33,
-    // 12
-    0.4,
-    // 13
-    0.5,
-    // 14
-    0.66,
-    // 15
-    0.75,
-    // 16
-    0.8,
-    // 17
-    0.9,
-    // 18
-    1,
-    // 19
-    1.1,
-    // 20
-    1.2,
-    // 21
-    1.3,
-    // 22
-    1.4,
-    // 23
-    1.5,
-    // 24
-    1.6,
-    // 25
-    1.7,
-    // 26
-    1.8,
-    // 27
-    1.9,
-    // 28
-    2,
-    // 29
-    2.1,
-    // 30
-    2.2,
-    // 31
-    2.3,
-    // 32
-    2.4,
-    // 33
-    2.5,
-    // 34
-    2.6,
-    // 35
-    2.7,
-    // 36
-    2.8,
-    // 37
-    2.9,
-    // 38
-    3,
-    // 39
-    3.1,
-    // 40
-    3.2,
-    // 41
-    3.3,
-    // 42
-    3.4,
-    // 43
-    3.5,
-    // 44
-    3.6,
-    // 45
-    3.7,
-    // 46
-    3.8,
-    // 47
-    3.9,
-    // 48
-    4,
-    // 49
-    4.15,
-    // 50
-    4.3,
-    // 51
-    4.5,
-    // 52
-    4.8,
-    // 53
-    5,
-    // 54
-    5.5,
-    // 55
-    6,
-    // 56
-    8
-    // 57
-  ];
   function getArpeggioPitchIndex(pitchCount, useFastTwoNoteArp, arpeggio) {
     let arpeggioPattern = Config.arpeggioPatterns[pitchCount - 1];
     if (arpeggioPattern != null) {
@@ -6223,8 +6110,6 @@ var beepbox = (() => {
       this.phaserStages = 2;
       this.phaserMuted = false;
       this.flangerDelay = 0;
-      this.flangerDepth = 0;
-      this.flangerRate = 0;
       this.flangerFeedback = 0;
       this.flangerMix = 0;
       this.flangerMuted = false;
@@ -6362,8 +6247,6 @@ var beepbox = (() => {
       this.phaserMix = Config.phaserMixRange - 1;
       this.phaserMuted = false;
       this.flangerDelay = 8;
-      this.flangerDepth = 12;
-      this.flangerRate = 3;
       this.flangerFeedback = 13;
       this.flangerMix = 26;
       this.flangerMuted = false;
@@ -6735,14 +6618,12 @@ var beepbox = (() => {
       }
       if (effectsIncludeEcho(this.effects)) {
         instrumentObject["echoSustain"] = Math.round(100 * this.echoSustain / (Config.echoSustainRange - 1));
-        instrumentObject["echoDelayBeats"] = Math.round(1e3 * (this.echoDelay + 1) * Config.echoDelayStepTicks / (Config.ticksPerPart * Config.partsPerBeat)) / 1e3;
+        instrumentObject["echoDelayBeats"] = this.echoDelay;
         instrumentObject["echoFeedback"] = Math.round(100 * this.echoFeedback / (Config.echoFeedbackRange - 1));
         instrumentObject["echoMuted"] = this.echoMuted;
       }
       if (effectsIncludeFlanger(this.effects)) {
         instrumentObject["flangerDelay"] = this.flangerDelay;
-        instrumentObject["flangerDepth"] = this.flangerDepth;
-        instrumentObject["flangerRate"] = this.flangerRate;
         instrumentObject["flangerFeedback"] = this.flangerFeedback;
         instrumentObject["flangerMix"] = Math.round(100 * this.flangerMix / (Config.flangerMixRange - 1));
         instrumentObject["flangerMuted"] = this.flangerMuted;
@@ -7171,7 +7052,11 @@ var beepbox = (() => {
         this.echoSustain = clamp(0, Config.echoSustainRange, Math.round((Config.echoSustainRange - 1) * (instrumentObject["echoSustain"] | 0) / 100));
       }
       if (instrumentObject["echoDelayBeats"] != void 0) {
-        this.echoDelay = clamp(0, Config.echoDelayRange, Math.round(+instrumentObject["echoDelayBeats"] * (Config.ticksPerPart * Config.partsPerBeat) / Config.echoDelayStepTicks - 1));
+        if (format !== "41box") {
+          this.echoDelay = instrumentObject["echoDelayBeats"] * 100;
+        } else {
+          this.echoDelay = instrumentObject["echoDelayBeats"];
+        }
       }
       if (instrumentObject["echoMuted"] != void 0) {
         this.echoMuted = instrumentObject["echoMuted"];
@@ -7181,12 +7066,6 @@ var beepbox = (() => {
       }
       if (instrumentObject["flangerDelay"] != void 0) {
         this.flangerDelay = clamp(0, Config.flangerDelayRange, instrumentObject["flangerDelay"] | 0);
-      }
-      if (instrumentObject["flangerDepth"] != void 0) {
-        this.flangerDepth = clamp(0, Config.flangerDepthRange, instrumentObject["flangerDepth"] | 0);
-      }
-      if (instrumentObject["flangerRate"] != void 0) {
-        this.flangerRate = clamp(0, Config.flangerRateRange, instrumentObject["flangerRate"] | 0);
       }
       if (instrumentObject["flangerFeedback"] != void 0) {
         this.flangerFeedback = clamp(0, Config.flangerFeedbackRange, instrumentObject["flangerFeedback"] | 0);
@@ -7814,6 +7693,7 @@ var beepbox = (() => {
           if (!Config.modulators[currentIndex].forSong && instrument.modInstruments[modCount] < this.channels[instrument.modChannels[modCount]].instruments.length) {
             let chorusIndex = Config.modulators.dictionary["chorus"].index;
             let flangerMixIndex = Config.modulators.dictionary["flanger mix"].index;
+            let flangerDelayIndex = Config.modulators.dictionary["flanger delay"].index;
             let reverbMixIndex = Config.modulators.dictionary["reverb"].index;
             let panningIndex = Config.modulators.dictionary["pan"].index;
             let panDelayIndex = Config.modulators.dictionary["pan delay"].index;
@@ -7840,87 +7720,91 @@ var beepbox = (() => {
             let perEnvLowerIndex = Config.modulators.dictionary["individual envelope lower bound"].index;
             let perEnvUpperIndex = Config.modulators.dictionary["individual envelope upper bound"].index;
             let instrumentIndex = instrument.modInstruments[modCount];
+            let mod = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex];
             switch (currentIndex) {
               case chorusIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].chorus - Config.modulators[chorusIndex].convertRealFactor;
+                vol = mod.chorus - Config.modulators[chorusIndex].convertRealFactor;
                 break;
               case reverbMixIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].reverb - Config.modulators[reverbMixIndex].convertRealFactor;
+                vol = mod.reverb - Config.modulators[reverbMixIndex].convertRealFactor;
                 break;
               case panningIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pan - Config.modulators[panningIndex].convertRealFactor;
+                vol = mod.pan - Config.modulators[panningIndex].convertRealFactor;
                 break;
               case panDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].panDelay - Config.modulators[panDelayIndex].convertRealFactor;
+                vol = mod.panDelay - Config.modulators[panDelayIndex].convertRealFactor;
                 break;
               case distortionIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].distortion - Config.modulators[distortionIndex].convertRealFactor;
+                vol = mod.distortion - Config.modulators[distortionIndex].convertRealFactor;
                 break;
               case detuneIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].detune;
+                vol = mod.detune;
                 break;
               case vibratoDepthIndex:
-                vol = Math.round(this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
+                vol = Math.round(mod.vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
                 break;
               case vibratoSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
+                vol = mod.vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
                 break;
               case vibratoDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
+                vol = mod.vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
                 break;
               case arpSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
+                vol = mod.arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
                 break;
               case bitCrushIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
+                vol = mod.bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
                 break;
               case freqCrushIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
+                vol = mod.bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
                 break;
               case echoIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoSustain - Config.modulators[echoIndex].convertRealFactor;
-                break;
-              case flangerMixIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                vol = mod.echoSustain - Config.modulators[echoIndex].convertRealFactor;
                 break;
               case echoDelayIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
+                vol = mod.echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
                 break;
               case echoFeedbackIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                vol = mod.echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                break;
+              case flangerMixIndex:
+                vol = mod.flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                break;
+              case flangerDelayIndex:
+                vol = mod.flangerDelay - Config.modulators[flangerDelayIndex].convertRealFactor;
                 break;
               case pitchShiftIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pitchShift;
+                vol = mod.pitchShift;
                 break;
               case ringModIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulation - Config.modulators[ringModIndex].convertRealFactor;
+                vol = mod.ringModulation - Config.modulators[ringModIndex].convertRealFactor;
                 break;
               case ringModHertzIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
+                vol = mod.ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
                 break;
               case granularIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].granular - Config.modulators[granularIndex].convertRealFactor;
+                vol = mod.granular - Config.modulators[granularIndex].convertRealFactor;
                 break;
               case grainAmountIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
+                vol = mod.grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
                 break;
               case grainSizeIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
+                vol = mod.grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
                 break;
               case grainRangeIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
+                vol = mod.grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
                 break;
               case envSpeedIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
+                vol = mod.envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
                 break;
               case perEnvSpeedIndex:
-                vol = Config.perEnvelopeSpeedToIndices[this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
+                vol = Config.perEnvelopeSpeedToIndices[mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
                 break;
               case perEnvLowerIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
+                vol = mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
                 break;
               case perEnvUpperIndex:
-                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
+                vol = mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
                 break;
             }
           }
@@ -8356,11 +8240,9 @@ var beepbox = (() => {
             buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
           }
           if (effectsIncludeFlanger(instrument.effects)) {
-            buffer.push(base64IntToCharCode[instrument.flangerDelay]);
-            buffer.push(base64IntToCharCode[instrument.flangerDepth]);
-            buffer.push(base64IntToCharCode[instrument.flangerRate]);
-            buffer.push(base64IntToCharCode[instrument.flangerFeedback]);
-            buffer.push(base64IntToCharCode[instrument.flangerMix]);
+            writeVLQ(buffer, instrument.flangerMix);
+            writeVLQ(buffer, instrument.flangerDelay);
+            writeVLQ(buffer, instrument.flangerFeedback);
             buffer.push(base64IntToCharCode[instrument.flangerMuted ? 1 : 0]);
           }
           if (effectsIncludeReverb(instrument.effects)) {
@@ -8392,9 +8274,9 @@ var beepbox = (() => {
           }
           if (effectsIncludePhaser(instrument.effects)) {
             buffer.push(base64IntToCharCode[instrument.phaserFreq]);
-            buffer.push(base64IntToCharCode[instrument.phaserFeedback]);
+            writeVLQ(buffer, instrument.phaserFeedback);
             buffer.push(base64IntToCharCode[instrument.phaserStages]);
-            buffer.push(base64IntToCharCode[instrument.phaserMix]);
+            writeVLQ(buffer, instrument.phaserMix);
             buffer.push(base64IntToCharCode[instrument.phaserMuted ? 1 : 0]);
           }
           for (const effect of instrument.effectOrder) {
@@ -10011,12 +9893,18 @@ var beepbox = (() => {
                 }
               }
               if (effectsIncludeFlanger(instrument.effects)) {
-                instrument.flangerDelay = clamp(0, Config.flangerDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerDepth = clamp(0, Config.flangerDepthRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerRate = clamp(0, Config.flangerRateRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerFeedback = clamp(0, Config.flangerFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.flangerMix = clamp(0, Config.flangerMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                if (from41Box && !beforeFour) instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                if (from41Box && !beforeFour) {
+                  const mix = readVLQ(compressed, charIndex);
+                  instrument.flangerMix = mix.value;
+                  charIndex = mix.cursor;
+                  const delay = readVLQ(compressed, charIndex);
+                  instrument.flangerDelay = delay.value;
+                  charIndex = delay.cursor;
+                  const feedback = readVLQ(compressed, charIndex);
+                  instrument.flangerFeedback = feedback.value;
+                  charIndex = feedback.cursor;
+                  instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                }
               }
               if (effectsIncludeReverb(instrument.effects)) {
                 if (fromBeepBox) {
@@ -10054,9 +9942,13 @@ var beepbox = (() => {
               }
               if (effectsIncludePhaser(instrument.effects) && !beforeFour) {
                 instrument.phaserFreq = clamp(0, Config.phaserFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.phaserFeedback = clamp(0, Config.phaserFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                const feedback = readVLQ(compressed, charIndex);
+                instrument.phaserFeedback = feedback.value;
+                charIndex = feedback.cursor;
                 instrument.phaserStages = clamp(0, Config.phaserMaxStages + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                instrument.phaserMix = clamp(0, Config.phaserMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                const mix = readVLQ(compressed, charIndex);
+                instrument.phaserMix = mix.value;
+                charIndex = mix.cursor;
                 if (from41Box && !beforeFour) instrument.phaserMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
               }
               if (from41Box && !beforeFour) {
@@ -12051,7 +11943,7 @@ var beepbox = (() => {
       this._modifiedEnvelopeIndices = [];
       this._modifiedEnvelopeCount = 0;
       this.lowpassCutoffDecayVolumeCompensation = 1;
-      const length = 62 /* length */;
+      const length = 63 /* length */;
       for (let i = 0; i < length; i++) {
         this.envelopeStarts[i] = 1;
         this.envelopeEnds[i] = 1;
@@ -12931,11 +12823,9 @@ var beepbox = (() => {
       this.flangerDelayLineL = null;
       this.flangerDelayLineR = null;
       this.flangerDelayPos = 0;
-      this.flangerPhase = 0;
-      this.flangerDepth = 4e-3;
-      this.flangerDelay = 1e-3;
-      this.flangerRate = 0.25;
-      this.flangerFeedback = 1;
+      this.flangerDelay = 0;
+      this.flangerDelayDelta = 0;
+      this.flangerFeedback = 0;
       this.flangerMix = 0;
       this.flangerMixDelta = 0;
       this.flangerMuted = false;
@@ -13041,7 +12931,7 @@ var beepbox = (() => {
     }
     allocateEchoBuffers(samplesPerTick, echoDelay) {
       const safeEchoDelaySteps = Math.max(Config.echoDelayRange >> 1, echoDelay + 1);
-      const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.echoDelayStepTicks * samplesPerTick);
+      const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.oldEchoDelayStepTicks * samplesPerTick);
       const safeEchoDelayBufferSize = baseEchoDelayBufferSize * 2;
       if (this.echoDelayLineL == null || this.echoDelayLineR == null) {
         this.echoDelayLineL = new Float32Array(safeEchoDelayBufferSize);
@@ -13114,7 +13004,6 @@ var beepbox = (() => {
       if (this.phaserSamplesR != null) for (let i = 0; i < this.phaserSamplesR.length; i++) this.phaserSamplesR[i] = 0;
       if (this.phaserPrevInputsR != null) for (let i = 0; i < this.phaserPrevInputsR.length; i++) this.phaserPrevInputsR[i] = 0;
       this.flangerDelayPos = 0;
-      this.flangerPhase = 0;
       if (this.flangerDelayLineL != null) {
         for (let i = 0; i < this.flangerDelayLineL.length; i++) {
           this.flangerDelayLineL[i] = 0;
@@ -13473,32 +13362,32 @@ var beepbox = (() => {
       if (usesFlanger) {
         const flangerMixEnvelopeStart = envelopeStarts[56 /* flangerMix */];
         const flangerMixEnvelopeEnd = envelopeEnds[56 /* flangerMix */];
+        const flangerDelayEnvelopeStart = envelopeStarts[62 /* flangerDelay */];
+        const flangerDelayEnvelopeEnd = envelopeEnds[62 /* flangerDelay */];
         let useFlangerMixStart = instrument.flangerMix;
         let useFlangerMixEnd = instrument.flangerMix;
+        let useFlangerDelayStart = instrument.flangerDelay;
+        let useFlangerDelayEnd = instrument.flangerDelay;
         if (synth.isModActive(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex)) {
-          useFlangerMixStart = synth.getModValue(
-            Config.modulators.dictionary["flanger mix"].index,
-            channelIndex,
-            instrumentIndex,
-            false
-          );
-          useFlangerMixEnd = synth.getModValue(
-            Config.modulators.dictionary["flanger mix"].index,
-            channelIndex,
-            instrumentIndex,
-            true
-          );
+          useFlangerMixStart = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, false);
+          useFlangerMixEnd = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, true);
         }
-        const flangerMixStart = Math.min(
-          1,
-          flangerMixEnvelopeStart * useFlangerMixStart / (Config.flangerMixRange - 1)
-        );
-        const flangerMixEnd = Math.min(
-          1,
-          flangerMixEnvelopeEnd * useFlangerMixEnd / (Config.flangerMixRange - 1)
-        );
+        if (synth.isModActive(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex)) {
+          useFlangerDelayStart = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, false);
+          useFlangerDelayEnd = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, true);
+        }
+        const flangerMixStart = Math.min(1, flangerMixEnvelopeStart * useFlangerMixStart / (Config.flangerMixRange - 1));
+        const flangerMixEnd = Math.min(1, flangerMixEnvelopeEnd * useFlangerMixEnd / (Config.flangerMixRange - 1));
+        const flangerDelayStart = flangerDelayEnvelopeStart * useFlangerDelayStart / (Config.flangerDelayRange - 1);
+        const flangerDelayEnd = flangerDelayEnvelopeEnd * useFlangerDelayEnd / (Config.flangerDelayRange - 1);
         this.flangerMix = flangerMixStart;
         this.flangerMixDelta = (flangerMixEnd - flangerMixStart) / roundedSamplesPerTick;
+        this.flangerDelay = flangerDelayStart * 0.08;
+        this.flangerDelayDelta = (flangerDelayEnd - flangerDelayStart) / roundedSamplesPerTick * 0.08;
+        if (instrument.flangerDelay === 0) {
+          this.flangerMix = 0;
+        }
+        this.flangerMuted = instrument.flangerMuted;
       }
       if (usesRingModulation) {
         let useRingModStart = instrument.ringModulation;
@@ -13650,9 +13539,6 @@ var beepbox = (() => {
         this.phaserMuted = instrument.phaserMuted;
       }
       if (usesFlanger) {
-        this.flangerDelay = instrument.flangerDelay / (Config.flangerDelayRange - 1) * 0.01;
-        this.flangerDepth = instrument.flangerDepth;
-        this.flangerRate = instrument.flangerRate;
         this.flangerFeedback = instrument.flangerFeedback;
         this.flangerMuted = instrument.flangerMuted;
       }
@@ -18067,75 +17953,56 @@ var beepbox = (() => {
                     const flangerMask = synth.flangerDelayBufferMask >>> 0;
                     const flangerDelayLineL = instrumentState.flangerDelayLineL;
                     const flangerDelayLineR = instrumentState.flangerDelayLineR;
+
                     instrumentState.flangerDelayLineDirty = true;
 
                     let flangerDelayPos = instrumentState.flangerDelayPos & flangerMask;
-                    let flangerPhase = instrumentState.flangerPhase;
+
                     let flangerMix = +instrumentState.flangerMix;
                     const flangerMixDelta = +instrumentState.flangerMixDelta;
-                    let flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685; // Couldn't find any other way to limit the feedback.
 
-                    const flangerBaseDelay = synth.samplesPerSecond * instrumentState.flangerDelay;
+                    let flangerDelay = +instrumentState.flangerDelay;
+                    const flangerDelayDelta = +instrumentState.flangerDelayDelta;
 
-                    const flangerDepth = synth.samplesPerSecond * (instrumentState.flangerDepth / (Config.flangerDepthRange - 1)) * 0.01;
-                    
-                    const flangerRateIndex = Math.round(instrumentState.flangerRate / (Config.flangerRateRange - 1) * (${flangerRateValues.length} - 1));
-                    const flangerRate = ${JSON.stringify(flangerRateValues)}[flangerRateIndex];
-                    const flangerSamplesPerBeat = synth.getSamplesPerTick() * Config.partsPerBeat * Config.ticksPerPart;
-
-                    const flangerRateHz = flangerRate * synth.samplesPerSecond / flangerSamplesPerBeat;
-
-                    const flangerPhaseIncrement = Math.PI * 2.0 * flangerRateHz / synth.samplesPerSecond;
+                    const flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685;
                 `,
           sampleStage: `
-                    const flangerDelay = flangerBaseDelay + flangerDepth * (0.5 + 0.5 * Math.sin(flangerPhase));
+                    const flangerDelaySamples = synth.samplesPerSecond * flangerDelay;
+                    
+                    const flangerReadPosition = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadFloor = Math.floor(flangerReadPosition);
+                    const flangerReadFraction = flangerReadPosition - flangerReadFloor;
 
-                    const flangerDelaySamples = flangerDelay;
-                    const flangerDelayIndex = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadIndexA = flangerReadFloor & flangerMask;
+                    const flangerReadIndexB = (flangerReadFloor + 1) & flangerMask;
 
-                    const flangerDelayIndexFloor = Math.floor(flangerDelayIndex);
-                    const flangerDelayRatio = flangerDelayIndex - flangerDelayIndexFloor;
+                    const flangerTapL =
+                        flangerDelayLineL[flangerReadIndexA] +
+                        (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerDelayIndexInt = flangerDelayIndexFloor;
+                    const flangerTapR =
+                        flangerDelayLineR[flangerReadIndexA] +
+                        (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerTapLA = flangerDelayLineL[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapLB = flangerDelayLineL[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapRA = flangerDelayLineR[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapRB = flangerDelayLineR[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapL = flangerTapLA + (flangerTapLB - flangerTapLA) * flangerDelayRatio;
-
-                    const flangerTapR = flangerTapRA + (flangerTapRB - flangerTapRA) * flangerDelayRatio;
-
-                    flangerDelayLineL[flangerDelayPos] =
-                        sampleL + flangerTapL * flangerFeedback;
-
-                    flangerDelayLineR[flangerDelayPos] =
-                        sampleR + flangerTapR * flangerFeedback;
+                    flangerDelayLineL[flangerDelayPos] = sampleL + flangerTapL * flangerFeedback;
+                    flangerDelayLineR[flangerDelayPos] = sampleR + flangerTapR * flangerFeedback;
 
                     const dryGain = Math.cos(flangerMix * Math.PI * 0.5);
                     const wetGain = Math.sin(flangerMix * Math.PI * 0.5);
 
                     sampleL = sampleL * dryGain + flangerTapL * wetGain;
                     sampleR = sampleR * dryGain + flangerTapR * wetGain;
-                    
-                    flangerMix += flangerMixDelta;
-                    
-                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;  
 
-                    flangerPhase += flangerPhaseIncrement;
-                    if (flangerPhase >= Math.PI * 2.0) {
-                        flangerPhase -= Math.PI * 2.0;
-                    }
+                    flangerMix += flangerMixDelta;
+                    flangerDelay += flangerDelayDelta;
+
+                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;
                 `,
           saveStage: `
                     Synth.sanitizeDelayLine(flangerDelayLineL, flangerDelayPos, flangerMask);
                     Synth.sanitizeDelayLine(flangerDelayLineR, flangerDelayPos, flangerMask);
+
                     instrumentState.flangerDelayPos = flangerDelayPos;
-                    instrumentState.flangerPhase = flangerPhase;
                 `
         },
         [6 /* echo */]: {

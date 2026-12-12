@@ -151,7 +151,9 @@ export class Knob {
         const delta = this._lastY - event.clientY;
         this._lastY = event.clientY;
 
-        this.setValue(this._value + delta * this._step);
+        const sensitivity = (this._max - this._min) / 75;
+
+        this.setValue(this._value + delta * sensitivity);
     };
 
     private _whenPointerUp = (): void => {
