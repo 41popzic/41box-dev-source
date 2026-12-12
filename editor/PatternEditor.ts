@@ -317,26 +317,18 @@ export class PatternEditor {
         }
     }
 
+
     private _getMinDivision(): number {
-        if (this.controlMode && this._mouseHorizontal)
-            return 1;
-        if (!this._doc.synth.song.rhythmEnabled) { 
-            return 1 
-        } else { 
-            return Math.round(Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat); 
-        } 
+        if (!this._doc.song.rhythmEnabled || (this.controlMode && this._mouseHorizontal)) return 1;
+        return Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat;
     }
 
     private _snapToMinDivision(input: number): number {
         const stepsPerBeat = Config.rhythms[this._doc.song.rhythm].stepsPerBeat;
 
-        const step = Math.round(
-            input * stepsPerBeat / Config.partsPerBeat
-        );
+        const step = Math.round(input * stepsPerBeat / Config.partsPerBeat);
 
-        return Math.round(
-            step * Config.partsPerBeat / stepsPerBeat
-        );
+        return Math.round(step * Config.partsPerBeat / stepsPerBeat * 1000) / 1000;
     }
 
     private _updateCursorStatus(): void {
@@ -346,12 +338,13 @@ export class PatternEditor {
 
         const minDivision: number = this._getMinDivision();
         this._cursor.exactPart = this._mouseX / this._partWidth;
-        this._cursor.part =
+        this._cursor.part = Math.round(
             Math.floor(
                 Math.max(0,
-                    Math.min(this._doc.song.beatsPerBar * Config.partsPerBeat - minDivision, this._cursor.exactPart)
-                )
-                / minDivision) * minDivision;
+                    Math.min(this._doc.song.partsPerPattern - minDivision, this._cursor.exactPart)
+                ) / minDivision
+            ) * minDivision * 1000
+        ) / 1000;
 
         let foundNote: boolean = false;
 
@@ -532,24 +525,15 @@ export class PatternEditor {
                 }
             } else {
                 this._cursor.start = fullBeats * Config.partsPerBeat;
-
-                let division = Config.partsPerBeat % defaultLength == 0
-                    ? defaultLength
-                    : Math.min(defaultLength, maxDivision);
-
+                let division = Config.partsPerBeat % defaultLength == 0 ? defaultLength : Math.min(defaultLength, maxDivision);
                 while (division < maxDivision && Config.partsPerBeat % division != 0) {
                     division++;
                 }
-
-                if (Config.partsPerBeat % defaultLength == 0) {
-                    this._cursor.start += Math.floor(modMouse / division) * division;
-                } else {
-                    this._cursor.start += this._snapToMinDivision(modMouse);
-                }
+                this._cursor.start += Math.floor(modMouse / division) * division;
             }
             this._cursor.end = this._cursor.start + defaultLength;
             let forceStart: number = 0;
-            let forceEnd: number = this._doc.song.beatsPerBar * Config.partsPerBeat;
+            let forceEnd: number = this._doc.song.partsPerPattern;
             if (this._cursor.prevNote != null) {
                 forceStart = this._cursor.prevNote.end;
             }
@@ -2131,10 +2115,10 @@ export class PatternEditor {
             const minDivision: number = this._getMinDivision();
             const currentPart: number = this._snapToMinDivision(this._mouseX / this._partWidth);
             if (this._draggingStartOfSelection) {
-                sequence.append(new ChangePatternSelection(this._doc, Math.max(0, Math.min(this._doc.song.beatsPerBar * Config.partsPerBeat, currentPart)), this._doc.selection.patternSelectionEnd));
+                sequence.append(new ChangePatternSelection(this._doc, Math.max(0, Math.min(this._doc.song.partsPerPattern, currentPart)), this._doc.selection.patternSelectionEnd));
                 this._updateSelection();
             } else if (this._draggingEndOfSelection) {
-                sequence.append(new ChangePatternSelection(this._doc, this._doc.selection.patternSelectionStart, Math.max(0, Math.min(this._doc.song.beatsPerBar * Config.partsPerBeat, currentPart))));
+                sequence.append(new ChangePatternSelection(this._doc, this._doc.selection.patternSelectionStart, Math.max(0, Math.min(this._doc.song.partsPerPattern, currentPart))));
                 this._updateSelection();
             } else if (this._draggingSelectionContents) {
                 const pattern: Pattern | null = this._doc.getCurrentPattern(this._barOffset);
@@ -2145,7 +2129,7 @@ export class PatternEditor {
                     this._doc.setProspectiveChange(this._dragChange);
 
                     let scale = this._doc.song.scale == Config.scales.dictionary["Custom"].index ? this._doc.song.scaleCustom : Config.scales[this._doc.song.scale].flags;
-                    const notesInScale: number = scale.filter((x: boolean) => x).length;
+                    const notesInScale: number = scale.filter(x => x).length;
                     const pitchRatio: number = this._doc.song.getChannelIsNoise(this._doc.channel) ? 1 : 12 / notesInScale;
                     const draggedParts: number = Math.round((this._mouseX - this._mouseXStart) / (this._partWidth * minDivision)) * minDivision;
                     const draggedTranspose: number = Math.round((this._mouseYStart - this._mouseY) / (this._pitchHeight * pitchRatio));
@@ -2227,7 +2211,7 @@ export class PatternEditor {
                     }
 
                     let defaultLength: number = minDivision;
-                    for (let i: number = minDivision; i <= this._doc.song.beatsPerBar * Config.partsPerBeat; i += minDivision) {
+                    for (let i: number = minDivision; i <= this._doc.song.partsPerPattern; i += minDivision) {
                         if (minDivision == 1) {
                             if (i < 5) {
                                 // Allow small lengths.
@@ -2281,7 +2265,7 @@ export class PatternEditor {
                     }
                     const continuesLastPattern: boolean = (start < 0 && this._doc.channel < this._doc.song.pitchChannelCount + this._doc.song.noiseChannelCount);
                     if (start < 0) start = 0;
-                    if (end > this._doc.song.beatsPerBar * Config.partsPerBeat) end = this._doc.song.beatsPerBar * Config.partsPerBeat;
+                    if (end > this._doc.song.partsPerPattern) end = this._doc.song.partsPerPattern;
 
                     if (start < end) {
                         sequence.append(new ChangeEnsurePatternExists(this._doc, this._doc.channel, this._doc.bar));
@@ -2325,7 +2309,7 @@ export class PatternEditor {
                     let shiftedTime: number = Math.round((this._cursor.curNote.start + shiftedPin.time + shift) / minDivision) * minDivision;
                     const continuesLastPattern: boolean = (shiftedTime < 0.0 && this._doc.channel < this._doc.song.pitchChannelCount + this._doc.song.noiseChannelCount);
                     if (shiftedTime < 0) shiftedTime = 0;
-                    if (shiftedTime > this._doc.song.beatsPerBar * Config.partsPerBeat) shiftedTime = this._doc.song.beatsPerBar * Config.partsPerBeat;
+                    if (shiftedTime > this._doc.song.partsPerPattern) shiftedTime = this._doc.song.partsPerPattern;
 
                     if (this._pattern == null) throw new Error();
 
@@ -2396,7 +2380,7 @@ export class PatternEditor {
                     if (this._doc.song.getChannelIsMod(this._doc.channel) && this.controlMode) {
                         // Link bend to the next note over
                         if (bendPart >= this._cursor.curNote.pins[this._cursor.curNote.pins.length - 1].time) {
-                            if (this._cursor.curNote.start + this._cursor.curNote.pins[this._cursor.curNote.pins.length - 1].time < this._doc.song.beatsPerBar * Config.partsPerBeat) {
+                            if (this._cursor.curNote.start + this._cursor.curNote.pins[this._cursor.curNote.pins.length - 1].time < this._doc.song.partsPerPattern) {
                                 for (const note of this._pattern!.notes) {
                                     if (note.start == this._cursor.curNote.start + this._cursor.curNote.pins[this._cursor.curNote.pins.length - 1].time && note.pitches[0] == this._cursor.curNote.pitches[0]) {
                                         sequence.append(new ChangeSizeBend(this._doc, note, note.pins[0].time, bendSize, bendInterval, this.shiftMode));
@@ -2432,7 +2416,7 @@ export class PatternEditor {
 
                                 if (prevPattern != null && prevPattern.instruments[0] == this._pattern!.instruments[0]) {
                                     for (const note of prevPattern.notes) {
-                                        if (note.end == this._doc.song.beatsPerBar * Config.partsPerBeat && note.pitches[0] == this._cursor.curNote.pitches[0]) {
+                                        if (note.end == this._doc.song.partsPerPattern && note.pitches[0] == this._cursor.curNote.pitches[0]) {
                                             sequence.append(new ChangeSizeBend(this._doc, note, note.pins[note.pins.length - 1].time, bendSize, bendInterval, this.shiftMode));
                                         }
                                     }
@@ -2465,7 +2449,7 @@ export class PatternEditor {
                         bendEnd = currentPart;
                     }
                     if (bendEnd < 0) bendEnd = 0;
-                    if (bendEnd > this._doc.song.beatsPerBar * Config.partsPerBeat) bendEnd = this._doc.song.beatsPerBar * Config.partsPerBeat;
+                    if (bendEnd > this._doc.song.partsPerPattern) bendEnd = this._doc.song.partsPerPattern;
                     if (bendEnd > this._cursor.curNote.end) {
                         sequence.append(new ChangeNoteTruncate(this._doc, this._pattern, this._cursor.curNote.start, bendEnd, this._cursor.curNote));
                     }

@@ -446,6 +446,10 @@ class BitFieldWriter {
     }
 
     public writePartDuration(value: number): void {
+        if (!Number.isInteger(value) || value < 1 || value > 1000000) {
+            console.error("invalid part duration", value);
+        }
+
         this.writeLongTail(1, 3, value);
     }
 
@@ -505,7 +509,7 @@ export class Note {
     public end: number;
     public continuesLastPattern: boolean;
 
-public constructor(pitch: number, start: number, end: number, size: number, fadeout: boolean = false) { this.pitches = [pitch]; this.pins = [makeNotePin(0, 0, size), makeNotePin(0, end - start, fadeout ? 0 : size)]; this.start = start; this.end = end; this.continuesLastPattern = false; }
+    public constructor(pitch: number, start: number, end: number, size: number, fadeout: boolean = false) { this.pitches = [pitch]; this.pins = [makeNotePin(0, 0, size), makeNotePin(0, end - start, fadeout ? 0 : size)]; this.start = start; this.end = end; this.continuesLastPattern = false; }
 
     public pickMainInterval(): number {
         let longestFlatIntervalDuration: number = 0;
@@ -3673,6 +3677,10 @@ export class Song {
         }
     }
 
+    public get partsPerPattern() {
+        return this.beatsPerBar * Config.partsPerBeat;
+    }
+
     // Returns the ideal new note volume when dragging (max volume for a normal note, a "neutral" value for mod notes based on how they work)
     public getNewNoteVolume = (isMod: boolean, modChannel?: number, modInstrument?: number, modCount?: number): number => {
         if (!isMod || modChannel == undefined || modInstrument == undefined || modCount == undefined)
@@ -4623,6 +4631,7 @@ export class Song {
             let lastPitch: number = (isNoiseChannel ? 4 : octaveOffset);
             const recentPitches: number[] = isModChannel ? [0, 1, 2, 3, 4, 5] : (isNoiseChannel ? [4, 6, 7, 2, 3, 8, 0, 10] : [0, 7, 12, 19, 24, -5, -12]);
             const recentShapes: string[] = [];
+            const patternTimingScale: number = 1000; // For serializing odd rhythms -41popzic
             for (let i: number = 0; i < recentPitches.length; i++) {
                 recentPitches[i] += octaveOffset;
             }
@@ -4645,13 +4654,13 @@ export class Song {
                         if (note.start < curPart && isModChannel) {
                             bits.write(2, 0); // rest, then...
                             bits.write(1, 1); // negative offset
-                            bits.writePartDuration(curPart - note.start);
+                            bits.writePartDuration(Math.round((curPart - note.start) * patternTimingScale));
                         }
 
                         if (note.start > curPart) {
                             bits.write(2, 0); // rest
                             if (isModChannel) bits.write(1, 0); // positive offset, only needed for mod channels
-                            bits.writePartDuration(note.start - curPart);
+                            bits.writePartDuration(Math.round((note.start - curPart) * patternTimingScale));
                         }
 
                         shapeBits.clear();
@@ -4691,7 +4700,7 @@ export class Song {
                             } else {
                                 shapeBits.write(1, 0);
                             }
-                            shapeBits.writePartDuration(pin.time - shapePart);
+                            shapeBits.writePartDuration(Math.round((pin.time - shapePart) * patternTimingScale));
                             shapePart = pin.time;
                             if (!isModChannel) {
                                 shapeBits.write(bitsPerNoteSize, pin.size);
@@ -4758,7 +4767,7 @@ export class Song {
                     if (curPart < this.beatsPerBar * Config.partsPerBeat + (+isModChannel)) {
                         bits.write(2, 0); // rest
                         if (isModChannel) bits.write(1, 0); // positive offset
-                        bits.writePartDuration(this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart);
+                        bits.writePartDuration(Math.round((this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart) * patternTimingScale));
                     }
                 } else {
                     bits.write(1, 0);
@@ -6764,7 +6773,7 @@ export class Song {
                 let largerChords: boolean = !((beforeFour && fromJummBox) || fromBeepBox);
                 let recentPitchBitLength: number = (largerChords ? 4 : 3);
                 let recentPitchLength: number = (largerChords ? 16 : 8);
-                let useFortyOneScale: number = (from41Box && beforeFour) ? 10 : 1;
+                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 10 : 0.001) : 1;
                 if (beforeThree && fromBeepBox) {
                     channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
 
@@ -7140,7 +7149,7 @@ export class Song {
                                     }
                                 }
 
-                                curPart = validateRange(0, this.beatsPerBar * Config.partsPerBeat, note.end);
+                                curPart = validateRange(0, this.beatsPerBar * Config.partsPerBeat, Math.min(this.beatsPerBar * Config.partsPerBeat, note.end));
                             }
                         }
                         newNotes.length = noteCount;
@@ -8101,7 +8110,8 @@ export class Song {
                 seq.fromJsonObject(sequence, jsonFormat);
                 this.sequences.push(seq);
             }
-            console.log(this.sequences)
+            //console.log(this.sequences)
+            // Hey slarmoo was this meant to be uncommented? -41popzic
         }
 
         let maxInstruments: number = 1;
