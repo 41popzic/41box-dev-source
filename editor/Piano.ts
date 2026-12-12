@@ -160,7 +160,8 @@ export class Piano {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
-        if (this._mouseDown || this._mouseOver) this._doc.synth.maintainLiveInput();
+        if (!this._mouseDown && !this._mouseOver) return;
+        this._doc.synth.maintainLiveInput();
         const boundingRect: ClientRect = this.container.getBoundingClientRect();
         //this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
         this._mouseY = ((event.clientY || event.pageY) - boundingRect.top) * this._editorHeight / (boundingRect.bottom - boundingRect.top);

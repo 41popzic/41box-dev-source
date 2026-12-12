@@ -18797,7 +18797,7 @@ li.select2-results__option[role=group] > strong:hover {
         const playhead = Math.min(512, Math.max(0, this._notchSpace * this._doc.synth.playhead - 2));
         if (this._renderedPlayhead != playhead) {
           this._renderedPlayhead = playhead;
-          this._playhead.setAttribute("x", "" + playhead);
+          this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
         }
       }, "animatePlayhead");
       this._whenMouseOver = /* @__PURE__ */ __name((event2) => {
@@ -18833,6 +18833,7 @@ li.select2-results__option[role=group] > strong:hover {
         }
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseOver && !this._mouseDown) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = (event2.clientX || event2.pageX) - boundingRect.left;
         this._whenCursorMoved();
@@ -42507,7 +42508,8 @@ li.select2-results__option[role=group] > strong:hover {
         this._updatePreview();
       }, "_whenMousePressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
-        if (this._mouseDown || this._mouseOver) this._doc.synth.maintainLiveInput();
+        if (!this._mouseDown && !this._mouseOver) return;
+        this._doc.synth.maintainLiveInput();
         const boundingRect = this.container.getBoundingClientRect();
         this._mouseY = ((event2.clientY || event2.pageY) - boundingRect.top) * this._editorHeight / (boundingRect.bottom - boundingRect.top);
         if (isNaN(this._mouseY)) this._mouseY = 0;
@@ -46470,6 +46472,7 @@ You should be redirected to the song at:<br /><br />
         this._whenCursorPressed();
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseOver && !this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event2.clientX || event2.pageX) - boundingRect.left) * this._editorWidth / (boundingRect.right - boundingRect.left);
@@ -48861,6 +48864,7 @@ You should be redirected to the song at:<br /><br />
         this._whenCursorMoved();
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event2.clientX || event2.pageX) - boundingRect.left) * this._editorWidth / (boundingRect.right - boundingRect.left);
@@ -50478,7 +50482,7 @@ You should be redirected to the song at:<br /><br />
           this._label.style.setProperty("transform", "translate(0px, -1.5px)");
         } else {
           this._label.setAttribute("font-size", "20");
-          this._label.style.setProperty("transform", "translate(0px, 0px)");
+          this._label.style.removeProperty("transform");
         }
         this._renderedIndex = index;
         this._text.data = String(index);
@@ -51544,6 +51548,7 @@ You should be redirected to the song at:<br /><br />
         this._whenCursorPressed();
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = (event2.clientX || event2.pageX) - boundingRect.left;
@@ -52287,6 +52292,7 @@ You should be redirected to the song at:<br /><br />
         this._startedScrolling = false;
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseOver && !this._mouseDown) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = (event2.clientX || event2.pageX) - boundingRect.left;
         this._whenCursorMoved();
@@ -56732,6 +56738,7 @@ You should be redirected to the song at:<br /><br />
         this._whenCursorMoved();
       }, "_whenTouchPressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event2.clientX || event2.pageX) - boundingRect.left) * this._editorWidth / (boundingRect.right - boundingRect.left);
@@ -58786,10 +58793,7 @@ You should be redirected to the song at:<br /><br />
         const playheadBar = Math.floor(this._doc.synth.playhead);
         if (this._renderedPlayhead != playheadBar) {
           this._renderedPlayhead = playheadBar;
-          this._beathead.setAttribute(
-            "x",
-            "" + playheadBar * this._barWidth
-          );
+          this._beathead.setAttribute("x", "" + playheadBar * this._barWidth);
         }
         window.requestAnimationFrame(this._animateBeathead);
       }, "_animateBeathead");
@@ -58797,7 +58801,7 @@ You should be redirected to the song at:<br /><br />
         const playhead = this._barWidth * this._doc.synth.playhead - 2;
         if (this._renderedPlayhead != playhead) {
           this._renderedPlayhead = playhead;
-          this._playhead.setAttribute("x", "" + playhead);
+          this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
         }
         if (this._doc.synth.playing) {
           this._playhead.setAttribute("visibility", "visible");
@@ -58833,6 +58837,7 @@ You should be redirected to the song at:<br /><br />
       this._whenMouseOut = /* @__PURE__ */ __name((event2) => {
         if (!this._mouseOver) return;
         this._mouseOver = false;
+        this._updatePreview();
       }, "_whenMouseOut");
       this._whenMousePressed = /* @__PURE__ */ __name((event2) => {
         event2.preventDefault();
@@ -58856,6 +58861,7 @@ You should be redirected to the song at:<br /><br />
         }
       }, "_whenMousePressed");
       this._whenMouseMoved = /* @__PURE__ */ __name((event2) => {
+        if (!this._mouseOver && !this._mousePressed) return;
         this._updateMousePos(event2);
         if (this._mousePressed) {
           if (this._mouseStartBar != this._mouseBar || this._mouseStartChannel != this._mouseChannel) {

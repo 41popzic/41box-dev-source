@@ -226,6 +226,7 @@ export class FilterEditor {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
+        if (!this._mouseOver && !this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event.clientX || event.pageX) - boundingRect.left) * this._editorWidth / (boundingRect.right - boundingRect.left);

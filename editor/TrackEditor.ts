@@ -164,11 +164,7 @@ export class TrackEditor {
 
         if (this._renderedPlayhead != playheadBar) {
             this._renderedPlayhead = playheadBar;
-
-            this._beathead.setAttribute(
-                "x",
-                "" + (playheadBar * this._barWidth)
-            );
+            this._beathead.setAttribute("x", "" + (playheadBar * this._barWidth));
         }
 
         window.requestAnimationFrame(this._animateBeathead);
@@ -178,7 +174,7 @@ export class TrackEditor {
         const playhead = (this._barWidth * this._doc.synth.playhead - 2);
         if (this._renderedPlayhead != playhead) {
             this._renderedPlayhead = playhead;
-            this._playhead.setAttribute("x", "" + playhead);
+            this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
         }
 
         if (this._doc.synth.playing) {
@@ -245,6 +241,7 @@ export class TrackEditor {
     private _whenMouseOut = (event: MouseEvent): void => {
         if (!this._mouseOver) return;
         this._mouseOver = false;
+        this._updatePreview();
     }
 
     private _updateMousePos(event: MouseEvent): void {
@@ -281,6 +278,7 @@ export class TrackEditor {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
+        if (!this._mouseOver && !this._mousePressed) return;
         this._updateMousePos(event);
         if (this._mousePressed) {
             if (this._mouseStartBar != this._mouseBar || this._mouseStartChannel != this._mouseChannel) {

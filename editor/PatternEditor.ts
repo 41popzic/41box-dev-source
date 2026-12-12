@@ -764,7 +764,9 @@ export class PatternEditor {
                 localPlayhead += (modPlayhead - localPlayhead) * 0.2;
             }
             this._svgPlayhead.setAttribute("x", "" + prettyNumber(localPlayhead * this._editorWidth - 2));
+            
             //this._svgPlayhead.setAttribute("x", "" + (this._editorWidth / 2));
+            // The line above is above this line
 
             const currentBeat = Math.floor(localPlayhead * this._doc.song.beatsPerBar);
 
