@@ -64387,7 +64387,7 @@ You should be redirected to the song at:<br /><br />
           ),
           div32(
             { class: "selectRow" },
-            span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("songeq"), "onclick") }, span10("song EQ")),
+            span10({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("songeq"), "onclick") }, span10("EQ")),
             this._songEqFilterZoom,
             this._songEqFilterEditor.container
           ),

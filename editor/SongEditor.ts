@@ -1713,7 +1713,7 @@ export class SongEditor {
                 //),
             ),
             div({ class: "selectRow" },
-                span({ class: "tip", onclick: () => this._openPrompt("songeq") }, span("song EQ")),
+                span({ class: "tip", onclick: () => this._openPrompt("songeq") }, span("EQ")),
                 this._songEqFilterZoom,
                 this._songEqFilterEditor.container,
             ),
