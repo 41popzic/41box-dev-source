@@ -777,10 +777,7 @@ export class PatternEditor {
 
             const elapsed = Math.min(timestamp - this._lastObservedTime, 50);
 
-            let localPlayhead =
-                synthPlayhead +
-                this._playheadSpeed * elapsed -
-                (this._doc.bar + this._barOffset);
+            let localPlayhead = synthPlayhead + this._playheadSpeed * elapsed - (this._doc.bar + this._barOffset);
 
             this.playheadX = localPlayhead;
             this._svgPlayhead.setAttribute("x", "" + prettyNumber(localPlayhead * this._editorWidth - 2));

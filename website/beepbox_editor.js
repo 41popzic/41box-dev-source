@@ -736,13 +736,13 @@ var beepbox = (() => {
       this.patternInstrumentCountMax = 10;
     }
     static {
-      this.partsPerBeat = 240;
+      this.partsPerBeat = 24;
     }
     static {
       this.ticksPerPart = 2;
     }
     static {
-      this.ticksPerArpeggio = 30;
+      this.ticksPerArpeggio = 3;
     }
     static {
       this.arpeggioPatterns = [[0], [0, 1], [0, 1, 2, 1], [0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]];
@@ -1211,7 +1211,7 @@ var beepbox = (() => {
       this.fadeInRange = 10;
     }
     static {
-      this.fadeOutTicks = [-240, -120, -60, -30, -10, 60, 120, 240, 480, 720, 960];
+      this.fadeOutTicks = [-24, -12, -6, -3, -1, 6, 12, 24, 48, 72, 96];
     }
     static {
       this.fadeOutNeutral = 4;
@@ -21703,11 +21703,11 @@ li.select2-results__option[role=group] > strong:hover {
             // Note that the old slide transition has the same name as a new slide transition that is different.
             // Only apply legacy settings if the instrument JSON was created before, based on the presence
             // of the fade in/out fields.
-            "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-            "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-            "hard fade": { transition: "normal", fadeInSeconds: 0, fadeOutTicks: 480 },
-            "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-            "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 }
+            "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+            "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+            "hard fade": { transition: "normal", fadeInSeconds: 0, fadeOutTicks: 48 },
+            "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+            "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 }
           }[transitionProperty];
           if (legacySettings != void 0) {
             transition = Config.transitions.dictionary[legacySettings.transition];
@@ -24306,15 +24306,15 @@ li.select2-results__option[role=group] > strong:hover {
           {
             if (beforeNine && fromBeepBox || (fromJummBox && beforeFive || beforeFour && fromGoldBox)) {
               const legacySettings = [
-                { transition: "interrupt", fadeInSeconds: 0, fadeOutTicks: -10 },
-                { transition: "normal", fadeInSeconds: 0, fadeOutTicks: -30 },
-                { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-                { transition: "normal", fadeInSeconds: 0, fadeOutTicks: 480 },
-                { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-                { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
-                { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 }
+                { transition: "interrupt", fadeInSeconds: 0, fadeOutTicks: -1 },
+                { transition: "normal", fadeInSeconds: 0, fadeOutTicks: -3 },
+                { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+                { transition: "normal", fadeInSeconds: 0, fadeOutTicks: 48 },
+                { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+                { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
+                { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 }
               ];
               if (beforeThree && fromBeepBox) {
                 const channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
@@ -25359,7 +25359,7 @@ li.select2-results__option[role=group] > strong:hover {
             let largerChords = !(beforeFour && fromJummBox || fromBeepBox);
             let recentPitchBitLength = largerChords ? 4 : 3;
             let recentPitchLength = largerChords ? 16 : 8;
-            let useFortyOneScale = !from41Box ? 10 : 1;
+            let useFortyOneScale = from41Box && beforeFour ? 10 : 1;
             if (beforeThree && fromBeepBox) {
               channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               charIndex++;
@@ -25545,7 +25545,7 @@ li.select2-results__option[role=group] > strong:hover {
                         let pinObj = {};
                         pinObj.pitchBend = bits.read(1) == 1;
                         if (pinObj.pitchBend) shape.bendCount++;
-                        shape.length += beforeSeven && fromBeepBox ? bits.readLegacyPartDuration() * Config.partsPerBeat / Config.rhythms[this.rhythm].stepsPerBeat : bits.readPartDuration() * (from41Box ? 1 : 10);
+                        shape.length += beforeSeven && fromBeepBox ? bits.readLegacyPartDuration() * Config.partsPerBeat / Config.rhythms[this.rhythm].stepsPerBeat : bits.readPartDuration() * useFortyOneScale;
                         pinObj.time = shape.length;
                         if (fromBeepBox) {
                           pinObj.size = bits.read(2) * 2;
@@ -26920,7 +26920,7 @@ li.select2-results__option[role=group] > strong:hover {
           const noteLengthTicks = noteEndTick - noteStartTick;
           const maximumSlideTicks = noteLengthTicks;
           let slideTicks = instrument.slideTicks;
-          slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks * 3);
+          slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks / 3);
           if (tone.prevNote != null && !tone.forceContinueAtStart) {
             if (tickTimeStartReal - noteStartTick < slideTicks) {
               prevSlideStart = true;
@@ -30465,7 +30465,7 @@ li.select2-results__option[role=group] > strong:hover {
                   noteEndPart = Math.min(Config.partsPerBeat * this.song.beatsPerBar, noteEndPart + strumOffsetParts);
                 }
                 if (!transition2.continues && !forceContinueAtStart || prevNoteForThisTone == null) {
-                  if (useStrumSpeed) strumOffsetParts += instrument.strumParts * 10;
+                  if (useStrumSpeed) strumOffsetParts += instrument.strumParts;
                 }
                 const atNoteStart = Config.ticksPerPart * noteStartPart == currentTick;
                 let tone;
@@ -30871,7 +30871,7 @@ li.select2-results__option[role=group] > strong:hover {
         let vibratoAmplitudeStart;
         let vibratoAmplitudeEnd;
         if (instrument.vibrato == Config.vibratos.length) {
-          delayTicks = instrument.vibratoDelay * 20;
+          delayTicks = instrument.vibratoDelay * 2;
           if (instrument.vibratoDelay == Config.modulators.dictionary["vibrato delay"].maxRawVol)
             delayTicks = Number.POSITIVE_INFINITY;
           vibratoAmplitudeStart = instrument.vibratoDepth;

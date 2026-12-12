@@ -2657,11 +2657,11 @@ export class Instrument {
                     // Note that the old slide transition has the same name as a new slide transition that is different.
                     // Only apply legacy settings if the instrument JSON was created before, based on the presence
                     // of the fade in/out fields.
-                    "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                    "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-                    "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 480 },
-                    "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-                    "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
+                    "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                    "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+                    "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 48 },
+                    "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+                    "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
                 })[transitionProperty];
                 if (legacySettings != undefined) {
                     transition = Config.transitions.dictionary[legacySettings.transition];
@@ -5639,15 +5639,15 @@ export class Song {
                 if ((beforeNine && fromBeepBox) || ((fromJummBox && beforeFive) || (beforeFour && fromGoldBox))) {
                     // this tag was used for a combination of transition and fade in/out.
                     const legacySettings = [
-                        { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                        { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                        { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                        { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                        { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-                        { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 480 },
-                        { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-                        { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
-                        { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
+                        { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                        { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                        { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                        { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                        { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+                        { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 48 },
+                        { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+                        { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
+                        { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
                     ];
                     if (beforeThree && fromBeepBox) {
                         const channelIndex: number = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
@@ -6764,7 +6764,7 @@ export class Song {
                 let largerChords: boolean = !((beforeFour && fromJummBox) || fromBeepBox);
                 let recentPitchBitLength: number = (largerChords ? 4 : 3);
                 let recentPitchLength: number = (largerChords ? 16 : 8);
-                let useFortyOneScale: number = !from41Box ? 10 : 1;
+                let useFortyOneScale: number = (from41Box && beforeFour) ? 10 : 1;
                 if (beforeThree && fromBeepBox) {
                     channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
 
@@ -7025,7 +7025,7 @@ export class Song {
                                         if (pinObj.pitchBend) shape.bendCount++;
                                         shape.length += (beforeSeven && fromBeepBox)
                                             ? bits.readLegacyPartDuration() * Config.partsPerBeat / Config.rhythms[this.rhythm].stepsPerBeat
-                                            : bits.readPartDuration() * (from41Box ? 1 : 10);
+                                            : bits.readPartDuration() * useFortyOneScale;
                                         pinObj.time = shape.length;
                                         if (fromBeepBox) {
                                             pinObj.size = bits.read(2) * 2;
@@ -8031,7 +8031,7 @@ export class Song {
             importedPartsPerBeat = (jsonObject["ticksPerBeat"] | 0) || 4;
             this.rhythm = Config.rhythms.findIndex(rhythm => rhythm.stepsPerBeat == importedPartsPerBeat);
             if (this.rhythm == -1) {
-                this.rhythm = 3; //default rhythm
+                this.rhythm = 3; //default rhythm, 4ths
             }
         }
 
@@ -8617,7 +8617,7 @@ class EnvelopeComputer {
                 //if (synth.isModActive(Config.modulators.dictionary["slide speed"].index, channelIndex, instrumentIndex)) { //modulation
                 //    slideTicks = Config.maxSlideTicks + 1 - synth.getModValue(Config.modulators.dictionary["slide speed"].index, channelIndex, instrumentIndex, false);
                 //}
-                slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks * 3); // Strange
+                slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks / 3); // Strange
                 if (tone.prevNote != null && !tone.forceContinueAtStart) {
                     if (tickTimeStartReal - noteStartTick < slideTicks) {
                         prevSlideStart = true;
@@ -12837,7 +12837,7 @@ if (playSong && !this.countInMetronome) {
                             }
                             if ((!transition.continues && !forceContinueAtStart) || prevNoteForThisTone == null) {
                                 // if (useStrumSpeed) strumOffsetParts += Config.strumSpeedScale[instrument.strumParts];
-                                if (useStrumSpeed) strumOffsetParts += (instrument.strumParts * 10); // I should probably find a better way than this
+                                if (useStrumSpeed) strumOffsetParts += (instrument.strumParts); // I should probably find a better way than this
                             }
 
                             const atNoteStart: boolean = (Config.ticksPerPart * noteStartPart == currentTick);
@@ -13328,7 +13328,7 @@ if (playSong && !this.countInMetronome) {
             let vibratoAmplitudeEnd: number;
             // Custom vibrato
             if (instrument.vibrato == Config.vibratos.length) {
-                delayTicks = instrument.vibratoDelay * 20; // Delay was changed from parts to ticks in BB v9
+                delayTicks = instrument.vibratoDelay * 2; // Delay was changed from parts to ticks in BB v9
                 // Special case: if vibrato delay is max, NEVER vibrato.
                 if (instrument.vibratoDelay == Config.modulators.dictionary["vibrato delay"].maxRawVol)
                     delayTicks = Number.POSITIVE_INFINITY;

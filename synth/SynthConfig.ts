@@ -453,7 +453,7 @@ export function getLocalStorageItem<T>(key: string, defaultValue: T): T | string
 
 // @HACK: This just assumes these exist, regardless of whether they actually do
 // or not.
-declare global {
+declare global { // UB offline? I guess I should change these to 41Box... -41popzic
     const OFFLINE: boolean; // for UB offline
     const getDirname: () => Promise<string>; // for UB offline
     const pathJoin: (...parts: string[]) => Promise<string>; // for UB offline
@@ -1008,9 +1008,9 @@ export class Config {
     public static readonly instrumentCountMin: number = 1;
     public static readonly layeredInstrumentCountMax: number = 10;
     public static readonly patternInstrumentCountMax: number = 10;
-    public static readonly partsPerBeat: number = 240;
+    public static readonly partsPerBeat: number = 24;
 	public static readonly ticksPerPart: number = 2;
-	public static readonly ticksPerArpeggio: number = 30;
+	public static readonly ticksPerArpeggio: number = 3;
     public static readonly arpeggioPatterns: ReadonlyArray<ReadonlyArray<number>> = [[0], [0, 1], [0, 1, 2, 1], [0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7] ];
 	public static readonly rhythms: DictionaryArray<Rhythm> = toNameMap([
         { name: "÷1", stepsPerBeat: 1, /*ticksPerArpeggio: 4, arpeggioPatterns: [[0], [0, 0, 1, 1], [0, 1, 2, 1], [0, 1, 2, 3]]*/ roundUpThresholds: null },
@@ -1211,7 +1211,7 @@ export class Config {
     public static readonly filterSimplePeakRange: number = 8;
 
     public static readonly fadeInRange: number = 10;
-    public static readonly fadeOutTicks: ReadonlyArray<number> = [-240, -120, -60, -30, -10, 60, 120, 240, 480, 720, 960];
+    public static readonly fadeOutTicks: ReadonlyArray<number> = [-24, -12, -6, -3, -1, 6, 12, 24, 48, 72, 96];
     public static readonly fadeOutNeutral: number = 4;
     public static get drumsetFadeOutTicks(): number {
         return this.partsPerBeat;
