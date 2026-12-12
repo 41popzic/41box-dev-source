@@ -169,6 +169,10 @@ export class PatternEditor {
     private _renderedNoteRangeHighestNoteLimit: number = -1;
     private _followPlayheadBar: number = -1;
 
+    private _lastObservedPlayhead: number = 0;
+    private _lastObservedTime: number = 0;
+    private _playheadSpeed: number = 0;
+
     private readonly _patternBorderLeft = SVG.line({x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden",});
 
     private readonly _patternBorderRight = SVG.line({x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden",});
@@ -755,14 +759,30 @@ export class PatternEditor {
                 }
             }
 
-            let localPlayhead = this._doc.synth.playhead - (this._doc.bar + this._barOffset);
-            this.playheadX = localPlayhead;
+            const synthPlayhead = this._doc.synth.playhead;
 
-            if (Math.abs(modPlayhead - localPlayhead) > 0.1) {
-                localPlayhead = modPlayhead;
-            } else {
-                localPlayhead += (modPlayhead - localPlayhead) * 0.2;
+            if (synthPlayhead != this._lastObservedPlayhead) {
+                const elapsed = timestamp - this._lastObservedTime;
+                const difference = synthPlayhead - this._lastObservedPlayhead;
+
+                if (elapsed > 0 && Math.abs(difference) < 0.1) {
+                    this._playheadSpeed = difference / elapsed;
+                } else {
+                    this._playheadSpeed = 0;
+                }
+
+                this._lastObservedPlayhead = synthPlayhead;
+                this._lastObservedTime = timestamp;
             }
+
+            const elapsed = Math.min(timestamp - this._lastObservedTime, 50);
+
+            let localPlayhead =
+                synthPlayhead +
+                this._playheadSpeed * elapsed -
+                (this._doc.bar + this._barOffset);
+
+            this.playheadX = localPlayhead;
             this._svgPlayhead.setAttribute("x", "" + prettyNumber(localPlayhead * this._editorWidth - 2));
             
             //this._svgPlayhead.setAttribute("x", "" + (this._editorWidth / 2));

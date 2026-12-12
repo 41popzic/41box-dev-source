@@ -53640,6 +53640,9 @@ You should be redirected to the song at:<br /><br />
       this._renderedNoteRangeLowestNoteLimit = -1;
       this._renderedNoteRangeHighestNoteLimit = -1;
       this._followPlayheadBar = -1;
+      this._lastObservedPlayhead = 0;
+      this._lastObservedTime = 0;
+      this._playheadSpeed = 0;
       this._patternBorderLeft = SVG.line({ x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden" });
       this._patternBorderRight = SVG.line({ x1: 0, y1: 0, x2: 0, y2: 0, stroke: ColorConfig.loopAccent, "stroke-width": 2, "pointer-events": "none", visibility: "hidden" });
       this._validateModDragLabelInput = /* @__PURE__ */ __name((event2) => {
@@ -53708,13 +53711,21 @@ You should be redirected to the song at:<br /><br />
               element.style.opacity = "0";
             }
           }
-          let localPlayhead = this._doc.synth.playhead - (this._doc.bar + this._barOffset);
-          this.playheadX = localPlayhead;
-          if (Math.abs(modPlayhead - localPlayhead) > 0.1) {
-            localPlayhead = modPlayhead;
-          } else {
-            localPlayhead += (modPlayhead - localPlayhead) * 0.2;
+          const synthPlayhead = this._doc.synth.playhead;
+          if (synthPlayhead != this._lastObservedPlayhead) {
+            const elapsed2 = timestamp - this._lastObservedTime;
+            const difference = synthPlayhead - this._lastObservedPlayhead;
+            if (elapsed2 > 0 && Math.abs(difference) < 0.1) {
+              this._playheadSpeed = difference / elapsed2;
+            } else {
+              this._playheadSpeed = 0;
+            }
+            this._lastObservedPlayhead = synthPlayhead;
+            this._lastObservedTime = timestamp;
           }
+          const elapsed = Math.min(timestamp - this._lastObservedTime, 50);
+          let localPlayhead = synthPlayhead + this._playheadSpeed * elapsed - (this._doc.bar + this._barOffset);
+          this.playheadX = localPlayhead;
           this._svgPlayhead.setAttribute("x", "" + prettyNumber(localPlayhead * this._editorWidth - 2));
           const currentBeat = Math.floor(localPlayhead * this._doc.song.beatsPerBar);
           const beatProgress = localPlayhead * this._doc.song.beatsPerBar % 1;
