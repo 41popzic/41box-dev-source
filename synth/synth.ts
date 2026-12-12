@@ -2451,7 +2451,7 @@ export class Instrument {
         }
         if (this.type != InstrumentType.drumset) {
             instrumentObject["fadeInSeconds"] = Math.round(10000 * fadeInSettingToSeconds(this.fadeIn)) / 10000;
-            instrumentObject["fadeOutTicks"] = fadeOutSettingToTicks(this.fadeOut); // No backward compatibility sigh
+            instrumentObject["fadeOutTicks"] = fadeOutSettingToTicks(this.fadeOut);
         }
 
         if (this.type != InstrumentType.mod) {
@@ -2648,12 +2648,12 @@ export class Instrument {
             let transition: Transition | undefined = Config.transitions.dictionary[transitionProperty];
             if (instrumentObject["fadeInSeconds"] == undefined || instrumentObject["fadeOutTicks"] == undefined) {
                 const legacySettings = (<any>{
-                    "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                    "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                    "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                    "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                    "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                    "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
+                    "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                    "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                    "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                    "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                    "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                    "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
                     // Note that the old slide transition has the same name as a new slide transition that is different.
                     // Only apply legacy settings if the instrument JSON was created before, based on the presence
                     // of the fade in/out fields.
@@ -2688,7 +2688,7 @@ export class Instrument {
             this.fadeIn = secondsToFadeInSetting(+instrumentObject["fadeInSeconds"]);
         }
         if (instrumentObject["fadeOutTicks"] != undefined) {
-            this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"] * (jsonFormat == "41box" ? 1 : 10));
+            this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"]);
         }
 
         {

@@ -531,8 +531,10 @@ var beepbox = (function (exports) {
     Config.tempoMax = 1024;
     Config.octaveMin = -2;
     Config.octaveMax = 2;
-    Config.echoDelayRange = 192;
-    Config.echoDelayStepTicks = 5;
+    Config.echoDelayStep = 0.01;
+    Config.echoDelayRange = 2.00 + _a$1.echoDelayStep;
+    Config.oldEchoDelayStepTicks = 40;
+    Config.oldEchoDelayRange = 24;
     Config.echoSustainRange = 101;
     Config.echoFeedbackRange = 24;
     Config.echoShelfHz = 4000.0;
@@ -547,14 +549,12 @@ var beepbox = (function (exports) {
     Config.reverbDelayBufferSize = 16384;
     Config.reverbDelayBufferMask = _a$1.reverbDelayBufferSize - 1;
     Config.reverbDelayRange = 24;
-    Config.reverbDelayStepTicks = _a$1.echoDelayStepTicks;
-    Config.flangerDelayRange = 24;
-    Config.flangerDepthRange = 32;
-    Config.flangerRateRange = 57;
-    Config.flangerFeedbackRange = 32;
-    Config.flangerMixRange = 51;
-    Config.phaserMixRange = 32;
-    Config.phaserFeedbackRange = 32;
+    Config.reverbDelayStepTicks = _a$1.oldEchoDelayStepTicks;
+    Config.flangerDelayRange = 1000;
+    Config.flangerFeedbackRange = 100;
+    Config.flangerMixRange = 100;
+    Config.phaserMixRange = 100 + 1;
+    Config.phaserFeedbackRange = 100 + 1;
     Config.phaserFreqRange = 32;
     Config.phaserMinFreq = 8.0;
     Config.phaserMaxFreq = 20000.0;
@@ -569,9 +569,9 @@ var beepbox = (function (exports) {
     Config.instrumentCountMin = 1;
     Config.layeredInstrumentCountMax = 10;
     Config.patternInstrumentCountMax = 10;
-    Config.partsPerBeat = 240;
+    Config.partsPerBeat = 24;
     Config.ticksPerPart = 2;
-    Config.ticksPerArpeggio = 30;
+    Config.ticksPerArpeggio = 3;
     Config.arpeggioPatterns = [[0], [0, 1], [0, 1, 2, 1], [0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]];
     Config.rhythms = toNameMap([
         { name: "÷1", stepsPerBeat: 1, roundUpThresholds: null },
@@ -747,7 +747,7 @@ var beepbox = (function (exports) {
     Config.filterSimpleCutRange = 11;
     Config.filterSimplePeakRange = 8;
     Config.fadeInRange = 10;
-    Config.fadeOutTicks = [-240, -120, -60, -30, -10, 60, 120, 240, 480, 720, 960];
+    Config.fadeOutTicks = [-24, -12, -6, -3, -1, 6, 12, 24, 48, 72, 96];
     Config.fadeOutNeutral = 4;
     Config.transitions = toNameMap([
         { name: "normal", isSeamless: false, continues: false, slides: false, slideTicks: 3, includeAdjacentPatterns: false },
@@ -819,7 +819,6 @@ var beepbox = (function (exports) {
         { name: "buried", voices: 2, spread: 0.036, offset: -36.0, expression: 1.4, sign: 1.0 },
         { name: "corrupt", voices: 2, spread: 18.0, offset: 48.0, expression: 0.7, sign: 0.7 },
     ]);
-    Config.customUnisonIndex = 63;
     Config.effectNames = ["reverb", "chorus", "panning", "distortion", "bitcrusher", "note filter", "echo", "pitch shift", "detune", "vibrato", "transition type", "chord type", "note range", "ring mod", "granular", "flanger", "phaser"];
     Config.effectOrder = [2, 10, 11, 7, 8, 9, 5, 14, 3, 4, 1, 6, 0, 13, 12, 16, 15,];
     Config.noteSizeMax = 6;
@@ -1035,6 +1034,7 @@ var beepbox = (function (exports) {
         { name: "rise", type: 13, speed: 32.0 },
         { name: "blip", type: 14, speed: 6.0 },
         { name: "fall", type: 15, speed: 6.0 },
+        { name: "sequence", type: 16, speed: 1.0 }
     ]);
     Config.feedbacks = toNameMap([
         { name: "1⟲", indices: [[1], [], [], []] },
@@ -1220,6 +1220,9 @@ var beepbox = (function (exports) {
     Config.perEnvelopeBoundMax = 2;
     Config.randomEnvelopeSeedMax = 63;
     Config.randomEnvelopeStepsMax = 32;
+    Config.maxEnvelopeSequenceCount = 16;
+    Config.envelopeSequenceHeightMax = 16;
+    Config.envelopeSequenceLengthMax = 16;
     Config.pickedStringDispersionCenterFreq = 6000.0;
     Config.pickedStringDispersionFreqScale = 0.3;
     Config.pickedStringDispersionFreqMult = 4.0;
@@ -1273,6 +1276,7 @@ var beepbox = (function (exports) {
         { name: "phaserFeedback", computeIndex: 59, displayName: "phaser feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16, compatibleInstruments: null },
         { name: "phaserStages", computeIndex: 60, displayName: "phaser stages", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 16, compatibleInstruments: null },
         { name: "echoFeedback", computeIndex: 61, displayName: "echo feedback", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 6, compatibleInstruments: null },
+        { name: "flangerDelay", computeIndex: 62, displayName: "flanger delay", perNote: false, interleave: false, isFilter: false, maxCount: 1, effect: 15, compatibleInstruments: null },
     ]);
     Config.operatorWaves = toNameMap([
         { name: "sine", samples: _a$1.sineWave },
@@ -1423,8 +1427,10 @@ var beepbox = (function (exports) {
             promptName: "Phaser Feedback", promptDesc: ["This setting controls the phaser feedback of your insturment, just like the phaser feedback slider.", "At $LO, your instrument will have no phaser feedback. At $HI, it will be at maximum.", "[OVERWRITING] [$LO - $HI]"], maxIndex: 0, },
         { name: "phaser stages", pianoName: "Phaser Stages", maxRawVol: _a$1.phaserMaxStages, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: 16,
             promptName: "Phaser Stages", promptDesc: ["This setting controls the number of phaser stages in your insturment, just like the phaser stages slider.", "At $LO, your instrument will have no phaser stages. At $HI, it will be at maximum.", "[OVERWRITING] [$LO - $HI]"], maxIndex: 0, },
-        { name: "echo feedback", pianoName: "Echo Feedback", maxRawVol: _a$1.echoDelayRange, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: 6, maxIndex: 0,
-            promptName: "Instrument Echo Feedback", promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo delay, and this increases up to 2 beats of delay at $HI.", "[OVERWRITING] [$LO - $HI] [~beats ÷12]"] },
+        { name: "echo feedback", pianoName: "Echo Feedback", maxRawVol: _a$1.echoFeedbackRange, newNoteVol: 0, forSong: false, convertRealFactor: 0, associatedEffect: 6, maxIndex: 0,
+            promptName: "Instrument Echo Feedback", promptDesc: ["This setting controls the echo feedback of your instrument, just like the echo feedback knob.", "At $LO, your instrument will have very little echo feedback, and this increases up to the maximum feedback at $HI.", "[OVERWRITING] [$LO - $HI]"] },
+        { name: "flanger delay", pianoName: "Flanger Delay", maxRawVol: _a$1.flangerDelayRange - 1, newNoteVol: Math.ceil((_a$1.flangerDelayRange - 1) / 2), forSong: false, convertRealFactor: 0, associatedEffect: 15, maxIndex: 0,
+            promptName: "Flanger Delay", promptDesc: ["This setting controls the flanger delay of your instrument, just like the flanger delay slider.", "At $LO, the delay will be low. At $HI, the delay will be high.", "[OVERWRITING] [$LO - $HI]"] },
     ]);
     function centerWave(wave) {
         let sum = 0.0;
@@ -1641,65 +1647,6 @@ var beepbox = (function (exports) {
         }
         return combinedAmplitude;
     }
-    const flangerRateValues = [
-        0,
-        0.0078125,
-        0.015625,
-        0.03125,
-        0.046875,
-        0.0625,
-        0.09375,
-        0.125,
-        0.1667,
-        0.2,
-        0.25,
-        0.33,
-        0.4,
-        0.5,
-        0.66,
-        0.75,
-        0.8,
-        0.9,
-        1,
-        1.1,
-        1.2,
-        1.3,
-        1.4,
-        1.5,
-        1.6,
-        1.7,
-        1.8,
-        1.9,
-        2,
-        2.1,
-        2.2,
-        2.3,
-        2.4,
-        2.5,
-        2.6,
-        2.7,
-        2.8,
-        2.9,
-        3,
-        3.1,
-        3.2,
-        3.3,
-        3.4,
-        3.5,
-        3.6,
-        3.7,
-        3.8,
-        3.9,
-        4,
-        4.15,
-        4.3,
-        4.5,
-        4.8,
-        5,
-        5.5,
-        6,
-        8,
-    ];
     function getArpeggioPitchIndex(pitchCount, useFastTwoNoteArp, arpeggio) {
         let arpeggioPattern = Config.arpeggioPatterns[pitchCount - 1];
         if (arpeggioPattern != null) {
@@ -13751,6 +13698,24 @@ var beepbox = (function (exports) {
             ])
         }
     ]);
+    EditorConfig.unmodifiedPresets = toNameMap([
+        {
+            name: "Unmodified", presets: toNameMap([
+                { name: "chip", generalMidi: false, settings: { "type": "chip", "eqFilter": [], "effects": ["aliasing"], "fadeInSeconds": 0, "fadeOutTicks": -1, "chord": "arpeggio", "wave": "square", "unison": "none", "envelopes": [] } },
+                { name: "chip (custom)", generalMidi: false, settings: { "type": "custom chip", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 6, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters1": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "wave": "triangle", "unison": "none", "customChipWave": { "0": -24, "1": -24, "2": -24, "3": -24, "4": -24, "5": -24, "6": -24, "7": -24, "8": -24, "9": -24, "10": -24, "11": -24, "12": -24, "13": -24, "14": -24, "15": -24, "16": -24, "17": -24, "18": -24, "19": -24, "20": -24, "21": -24, "22": -24, "23": -24, "24": -24, "25": -24, "26": -24, "27": -24, "28": -24, "29": -24, "30": -24, "31": -24, "32": 24, "33": 24, "34": 24, "35": 24, "36": 24, "37": 24, "38": 24, "39": 24, "40": 24, "41": 24, "42": 24, "43": 24, "44": 24, "45": 24, "46": 24, "47": 24, "48": 24, "49": 24, "50": 24, "51": 24, "52": 24, "53": 24, "54": 24, "55": 24, "56": 24, "57": 24, "58": 24, "59": 24, "60": 24, "61": 24, "62": 24, "63": 24 }, "customChipWaveIntegral": { "0": 0, "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 0, "12": 0, "13": 0, "14": 0, "15": 0, "16": 0, "17": 0, "18": 0, "19": 0, "20": 0, "21": 0, "22": 0, "23": 0, "24": 0, "25": 0, "26": 0, "27": 0, "28": 0, "29": 0, "30": 0, "31": 0, "32": 0, "33": 0, "34": 0, "35": 0, "36": 0, "37": 0, "38": 0, "39": 0, "40": 0, "41": 0, "42": 0, "43": 0, "44": 0, "45": 0, "46": 0, "47": 0, "48": 0, "49": 0, "50": 0, "51": 0, "52": 0, "53": 0, "54": 0, "55": 0, "56": 0, "57": 0, "58": 0, "59": 0, "60": 0, "61": 0, "62": 0, "63": 0, "64": 0 }, "envelopes": [] } },
+                { name: "pulse width", generalMidi: false, settings: { "type": "PWM", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "pulseWidth": 50, "decimalOffset": 0, "unison": "none", "envelopes": [], "isDrum": false } },
+                { name: "supersaw", generalMidi: false, settings: { "type": "supersaw", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "pulseWidth": 50, "decimalOffset": 0, "dynamism": 100, "spread": 50, "shape": 0, "envelopes": [], "isDrum": false } },
+                { name: "FM", generalMidi: false, settings: { "type": "FM", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "algorithm": "1 2 3 4", "feedbackType": "1⟲", "feedbackAmplitude": 0, "operators": [{ "frequency": "1×", "amplitude": 15, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }], "envelopes": [] } },
+                { name: "FM (6-op)", generalMidi: false, settings: { "type": "FM6op", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters1": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "algorithm": "1 2 3 4 5 6", "feedbackType": "1⟲", "feedbackAmplitude": 0, "operators": [{ "frequency": "1×", "amplitude": 15, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }, { "frequency": "1×", "amplitude": 0, "waveform": "sine", "pulseWidth": 5 }], "envelopes": [] } },
+                { name: "noise", generalMidi: false, settings: { "type": "noise", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "discreteEnvelope": false, "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "unison": "none", "wave": "white", "envelopes": [], "isDrum": false } },
+                { name: "harmonics", generalMidi: false, settings: { "type": "harmonics", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "harmonics": [100, 0, 0, 100, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "unison": "none", "envelopes": [], "isDrum": false } },
+                { name: "picked string", generalMidi: false, settings: { "type": "Picked String", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "harmonics": [100, 0, 0, 100, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "unison": "none", "stringSustain": 71, "envelopes": [], "isDrum": false } },
+                { name: "spectrum", generalMidi: false, settings: { "type": "spectrum", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "spectrum": [100, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 57, 0, 0, 57, 0, 43, 0, 43, 0, 0, 29, 0, 29, 0, 14, 14, 14, 0, 0], "unison": "none", "envelopes": [], "isDrum": false } },
+                { name: "noise", generalMidi: false, isNoise: true, settings: { "type": "noise", "volume": 0, "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "discreteEnvelope": false, "effects": ["panning"], "pan": 0, "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "unison": "none", "wave": "white", "envelopes": [], "isDrum": false } },
+                { name: "spectrum", generalMidi: false, isNoise: true, settings: { "type": "spectrum", "eqFilter": [], "eqFilterType": false, "eqSimpleCut": 10, "eqSimplePeak": 0, "envelopeSpeed": 12, "eqSubFilters0": [], "effects": [], "panDelay": 10, "fadeInSeconds": 0, "fadeOutTicks": -1, "spectrum": [100, 86, 71, 71, 71, 57, 57, 57, 57, 57, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 43, 29, 29, 29, 29, 29, 29, 29, 29, 29], "unison": "none", "envelopes": [] } },
+            ])
+        }
+    ]);
 
     function scaleElementsByFactor(array, factor) {
         for (let i = 0; i < array.length; i++) {
@@ -14482,6 +14447,28 @@ var beepbox = (function (exports) {
     }
     const base64IntToCharCode = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 45, 95];
     const base64CharCodeToInt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 62, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0, 0, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 0, 0, 0, 0, 63, 0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 0, 0, 0, 0, 0];
+    function writeVLQ(buffer, value, scale = 1) {
+        value = Math.max(0, Math.floor(value) * scale);
+        while (value >= 0x20) {
+            buffer.push(base64IntToCharCode[(value & 0x1f) | 0x20]);
+            value = Math.floor(value / 32);
+        }
+        buffer.push(base64IntToCharCode[value & 0x1f]);
+    }
+    function readVLQ(str, cursor) {
+        var _a;
+        let value = 0;
+        let multiplier = 1;
+        let chunk = 0;
+        do {
+            if (cursor >= str.length)
+                break;
+            chunk = (_a = base64CharCodeToInt[str.charCodeAt(cursor++)]) !== null && _a !== void 0 ? _a : 0;
+            value += (chunk & 0x1f) * multiplier;
+            multiplier *= 32;
+        } while ((chunk & 0x20) !== 0);
+        return { value, cursor };
+    }
     class BitFieldReader {
         constructor(source, startIndex, stopIndex) {
             this._bits = [];
@@ -14519,6 +14506,9 @@ var beepbox = (function (exports) {
                 }
             }
             return result;
+        }
+        base64CharsRead() {
+            return Math.ceil(this._readIndex / 6);
         }
         readPartDuration() {
             return this.readLongTail(1, 3);
@@ -15401,6 +15391,78 @@ var beepbox = (function (exports) {
             }
         }
     }
+    class SequenceSettings {
+        constructor() {
+            this.height = 4;
+            this.length = 4;
+            this.values = [1, 4, 1, 2];
+            this.interpolated = false;
+            this.looped = true;
+            this.reset();
+        }
+        reset() {
+            this.height = 4;
+            this.length = 4;
+            this.values = [0, 3, 1, 2];
+            this.interpolated = false;
+            this.looped = true;
+        }
+        toJsonObject() {
+            const sequenceObject = {
+                "height": this.height,
+                "length": this.length,
+                "values": this.values,
+                "interpolated": this.interpolated,
+                "looped": this.looped
+            };
+            return sequenceObject;
+        }
+        fromJsonObject(sequenceObject, format) {
+            this.reset();
+            if (sequenceObject["height"] != undefined) {
+                this.height = sequenceObject["height"];
+            }
+            if (sequenceObject["length"] != undefined) {
+                this.length = sequenceObject["length"];
+            }
+            if (sequenceObject["values"] != undefined) {
+                this.values = sequenceObject["values"];
+            }
+            if (sequenceObject["interpolated"] != undefined) {
+                this.interpolated = sequenceObject["interpolated"];
+            }
+            if (sequenceObject["looped"] != undefined) {
+                this.looped = sequenceObject["looped"];
+            }
+        }
+        copy() {
+            const copy = new SequenceSettings();
+            copy.height = this.height;
+            copy.length = this.length;
+            copy.values = this.values.slice();
+            copy.interpolated = this.interpolated;
+            copy.looped = this.looped;
+            return copy;
+        }
+        isSame(other) {
+            if (this.height != other.height)
+                return false;
+            else if (this.length != other.length)
+                return false;
+            else if (this.interpolated != other.interpolated)
+                return false;
+            else if (this.looped != other.looped)
+                return false;
+            else {
+                for (var i = 0; i < this.length; i++) {
+                    if (other.values[i] != this.values[i]) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+    }
     class EnvelopeSettings {
         constructor(isNoiseEnvelope) {
             this.isNoiseEnvelope = isNoiseEnvelope;
@@ -15438,7 +15500,7 @@ var beepbox = (function (exports) {
             this.waveform = 0;
             this.discrete = false;
         }
-        toJsonObject() {
+        toJsonObject(sequenceSettings) {
             const envelopeObject = {
                 "target": Config.instrumentAutomationTargets[this.target].name,
                 "envelope": Config.newEnvelopes[this.envelope].name,
@@ -15463,6 +15525,11 @@ var beepbox = (function (exports) {
             else if (Config.newEnvelopes[this.envelope].name == "lfo") {
                 envelopeObject["waveform"] = this.waveform;
                 envelopeObject["steps"] = this.steps;
+            }
+            else if (Config.newEnvelopes[this.envelope].name == "sequence") {
+                envelopeObject["waveform"] = this.waveform;
+                if (sequenceSettings)
+                    envelopeObject["sequenceSettings"] = sequenceSettings.toJsonObject();
             }
             return envelopeObject;
         }
@@ -15689,8 +15756,6 @@ var beepbox = (function (exports) {
             this.phaserStages = 2;
             this.phaserMuted = false;
             this.flangerDelay = 0;
-            this.flangerDepth = 0;
-            this.flangerRate = 0;
             this.flangerFeedback = 0;
             this.flangerMix = 0;
             this.flangerMuted = false;
@@ -15784,7 +15849,7 @@ var beepbox = (function (exports) {
             this.reverbShelfGain = 6;
             this.reverbMuted = false;
             this.echoSustain = Math.floor((Config.echoSustainRange - 1) * 0.5);
-            this.echoDelay = Math.floor((Config.echoDelayRange - 1) * 0.5);
+            this.echoDelay = Config.echoDelayRange / 2 / Config.echoDelayStep;
             this.echoFeedback = 15;
             this.echoMuted = false;
             this.eqFilter.reset();
@@ -15821,8 +15886,6 @@ var beepbox = (function (exports) {
             this.phaserMix = Config.phaserMixRange - 1;
             this.phaserMuted = false;
             this.flangerDelay = 8;
-            this.flangerDepth = 12;
-            this.flangerRate = 3;
             this.flangerFeedback = 13;
             this.flangerMix = 26;
             this.flangerMuted = false;
@@ -16084,7 +16147,7 @@ var beepbox = (function (exports) {
                 this.addEnvelope(Config.instrumentAutomationTargets.dictionary["feedbackAmplitude"].index, 0, legacyFeedbackEnv.index, false);
             }
         }
-        toJsonObject() {
+        toJsonObject(songSequences) {
             const instrumentObject = {
                 "type": Config.instrumentTypeNames[this.type],
                 "volume": this.volume,
@@ -16200,14 +16263,12 @@ var beepbox = (function (exports) {
             }
             if (effectsIncludeEcho(this.effects)) {
                 instrumentObject["echoSustain"] = Math.round(100 * this.echoSustain / (Config.echoSustainRange - 1));
-                instrumentObject["echoDelayBeats"] = Math.round(1000 * (this.echoDelay + 1) * Config.echoDelayStepTicks / (Config.ticksPerPart * Config.partsPerBeat)) / 1000;
+                instrumentObject["echoDelayBeats"] = this.echoDelay;
                 instrumentObject["echoFeedback"] = Math.round(100 * this.echoFeedback / (Config.echoFeedbackRange - 1));
                 instrumentObject["echoMuted"] = this.echoMuted;
             }
             if (effectsIncludeFlanger(this.effects)) {
                 instrumentObject["flangerDelay"] = this.flangerDelay;
-                instrumentObject["flangerDepth"] = this.flangerDepth;
-                instrumentObject["flangerRate"] = this.flangerRate;
                 instrumentObject["flangerFeedback"] = this.flangerFeedback;
                 instrumentObject["flangerMix"] = Math.round(100 * this.flangerMix / (Config.flangerMixRange - 1));
                 instrumentObject["flangerMuted"] = this.flangerMuted;
@@ -16364,12 +16425,12 @@ var beepbox = (function (exports) {
             }
             const envelopes = [];
             for (let i = 0; i < this.envelopeCount; i++) {
-                envelopes.push(this.envelopes[i].toJsonObject());
+                envelopes.push(this.envelopes[i].toJsonObject(Config.newEnvelopes[this.envelopes[i].envelope].type == 16 && songSequences ? songSequences[this.envelopes[i].waveform] : undefined));
             }
             instrumentObject["envelopes"] = envelopes;
             return instrumentObject;
         }
-        fromJsonObject(instrumentObject, isNoiseChannel, isModChannel, useSlowerRhythm, useFastTwoNoteArp, legacyGlobalReverb = 0, jsonFormat = Config.jsonFormat) {
+        fromJsonObject(instrumentObject, isNoiseChannel, isModChannel, useSlowerRhythm, useFastTwoNoteArp, songSequences, legacyGlobalReverb = 0, jsonFormat = Config.jsonFormat) {
             var _a, _b, _c;
             if (instrumentObject == undefined)
                 instrumentObject = {};
@@ -16415,17 +16476,17 @@ var beepbox = (function (exports) {
                 let transition = Config.transitions.dictionary[transitionProperty];
                 if (instrumentObject["fadeInSeconds"] == undefined || instrumentObject["fadeOutTicks"] == undefined) {
                     const legacySettings = {
-                        "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                        "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                        "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                        "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                        "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                        "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                        "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                        "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-                        "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 480 },
-                        "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-                        "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
+                        "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                        "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                        "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                        "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                        "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                        "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                        "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                        "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+                        "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 48 },
+                        "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+                        "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
                     }[transitionProperty];
                     if (legacySettings != undefined) {
                         transition = Config.transitions.dictionary[legacySettings.transition];
@@ -16449,7 +16510,7 @@ var beepbox = (function (exports) {
                 this.fadeIn = secondsToFadeInSetting(+instrumentObject["fadeInSeconds"]);
             }
             if (instrumentObject["fadeOutTicks"] != undefined) {
-                this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"] * (jsonFormat == "41box" ? 1 : 10));
+                this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"]);
             }
             {
                 const chordProperty = instrumentObject["chord"];
@@ -16669,7 +16730,12 @@ var beepbox = (function (exports) {
                 this.echoSustain = clamp(0, Config.echoSustainRange, Math.round((Config.echoSustainRange - 1) * (instrumentObject["echoSustain"] | 0) / 100));
             }
             if (instrumentObject["echoDelayBeats"] != undefined) {
-                this.echoDelay = clamp(0, Config.echoDelayRange, Math.round((+instrumentObject["echoDelayBeats"]) * (Config.ticksPerPart * Config.partsPerBeat) / Config.echoDelayStepTicks - 1.0));
+                if (format !== "41box") {
+                    this.echoDelay = (instrumentObject["echoDelayBeats"]) * 100;
+                }
+                else {
+                    this.echoDelay = instrumentObject["echoDelayBeats"];
+                }
             }
             if (instrumentObject["echoMuted"] != undefined) {
                 this.echoMuted = instrumentObject["echoMuted"];
@@ -16679,12 +16745,6 @@ var beepbox = (function (exports) {
             }
             if (instrumentObject["flangerDelay"] != undefined) {
                 this.flangerDelay = clamp(0, Config.flangerDelayRange, instrumentObject["flangerDelay"] | 0);
-            }
-            if (instrumentObject["flangerDepth"] != undefined) {
-                this.flangerDepth = clamp(0, Config.flangerDepthRange, instrumentObject["flangerDepth"] | 0);
-            }
-            if (instrumentObject["flangerRate"] != undefined) {
-                this.flangerRate = clamp(0, Config.flangerRateRange, instrumentObject["flangerRate"] | 0);
             }
             if (instrumentObject["flangerFeedback"] != undefined) {
                 this.flangerFeedback = clamp(0, Config.flangerFeedbackRange, instrumentObject["flangerFeedback"] | 0);
@@ -17163,6 +17223,27 @@ var beepbox = (function (exports) {
                         else {
                             discreteEnvelope = tempEnvelope.discrete;
                         }
+                        if (Config.newEnvelopes[tempEnvelope.envelope].type == 16 && envelopeArray[i]["sequenceSettings"]) {
+                            const potentialSequence = new SequenceSettings();
+                            potentialSequence.fromJsonObject(envelopeArray[i]["sequenceSettings"], Config.jsonFormat);
+                            let found = -1;
+                            for (let seq = 0; seq < songSequences.length; seq++) {
+                                const sequence = songSequences[seq];
+                                if (sequence.isSame(potentialSequence)) {
+                                    found = seq;
+                                    break;
+                                }
+                            }
+                            if (found > -1) {
+                                tempEnvelope.waveform = found;
+                            }
+                            else {
+                                if (songSequences.length < Config.maxEnvelopeSequenceCount) {
+                                    tempEnvelope.waveform = songSequences.length;
+                                    songSequences.push(potentialSequence);
+                                }
+                            }
+                        }
                         this.addEnvelope(tempEnvelope.target, tempEnvelope.index, tempEnvelope.envelope, true, pitchEnvelopeStart, pitchEnvelopeEnd, envelopeInverse, tempEnvelope.perEnvelopeSpeed, tempEnvelope.perEnvelopeLowerBound, tempEnvelope.perEnvelopeUpperBound, tempEnvelope.steps, tempEnvelope.seed, tempEnvelope.waveform, discreteEnvelope);
                     }
                 }
@@ -17338,6 +17419,7 @@ var beepbox = (function (exports) {
             this.eqFilterSimpleCut = Config.filterSimpleCutRange - 1;
             this.eqFilterSimplePeak = 0;
             this.eqSubFilters = [];
+            this.sequences = [new SequenceSettings()];
             this.getNewNoteVolume = (isMod, modChannel, modInstrument, modCount) => {
                 if (!isMod || modChannel == undefined || modInstrument == undefined || modCount == undefined)
                     return Config.noteSizeMax;
@@ -17352,6 +17434,7 @@ var beepbox = (function (exports) {
                     if (!Config.modulators[currentIndex].forSong && instrument.modInstruments[modCount] < this.channels[instrument.modChannels[modCount]].instruments.length) {
                         let chorusIndex = Config.modulators.dictionary["chorus"].index;
                         let flangerMixIndex = Config.modulators.dictionary["flanger mix"].index;
+                        let flangerDelayIndex = Config.modulators.dictionary["flanger delay"].index;
                         let reverbMixIndex = Config.modulators.dictionary["reverb"].index;
                         let panningIndex = Config.modulators.dictionary["pan"].index;
                         let panDelayIndex = Config.modulators.dictionary["pan delay"].index;
@@ -17378,87 +17461,91 @@ var beepbox = (function (exports) {
                         let perEnvLowerIndex = Config.modulators.dictionary["individual envelope lower bound"].index;
                         let perEnvUpperIndex = Config.modulators.dictionary["individual envelope upper bound"].index;
                         let instrumentIndex = instrument.modInstruments[modCount];
+                        let mod = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex];
                         switch (currentIndex) {
                             case chorusIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].chorus - Config.modulators[chorusIndex].convertRealFactor;
+                                vol = mod.chorus - Config.modulators[chorusIndex].convertRealFactor;
                                 break;
                             case reverbMixIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].reverb - Config.modulators[reverbMixIndex].convertRealFactor;
+                                vol = mod.reverb - Config.modulators[reverbMixIndex].convertRealFactor;
                                 break;
                             case panningIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pan - Config.modulators[panningIndex].convertRealFactor;
+                                vol = mod.pan - Config.modulators[panningIndex].convertRealFactor;
                                 break;
                             case panDelayIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].panDelay - Config.modulators[panDelayIndex].convertRealFactor;
+                                vol = mod.panDelay - Config.modulators[panDelayIndex].convertRealFactor;
                                 break;
                             case distortionIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].distortion - Config.modulators[distortionIndex].convertRealFactor;
+                                vol = mod.distortion - Config.modulators[distortionIndex].convertRealFactor;
                                 break;
                             case detuneIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].detune;
+                                vol = mod.detune;
                                 break;
                             case vibratoDepthIndex:
-                                vol = Math.round(this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
+                                vol = Math.round(mod.vibratoDepth * 25 - Config.modulators[vibratoDepthIndex].convertRealFactor);
                                 break;
                             case vibratoSpeedIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
+                                vol = mod.vibratoSpeed - Config.modulators[vibratoSpeedIndex].convertRealFactor;
                                 break;
                             case vibratoDelayIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
+                                vol = mod.vibratoDelay - Config.modulators[vibratoDelayIndex].convertRealFactor;
                                 break;
                             case arpSpeedIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
+                                vol = mod.arpeggioSpeed - Config.modulators[arpSpeedIndex].convertRealFactor;
                                 break;
                             case bitCrushIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
+                                vol = mod.bitcrusherQuantization - Config.modulators[bitCrushIndex].convertRealFactor;
                                 break;
                             case freqCrushIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
+                                vol = mod.bitcrusherFreq - Config.modulators[freqCrushIndex].convertRealFactor;
                                 break;
                             case echoIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoSustain - Config.modulators[echoIndex].convertRealFactor;
-                                break;
-                            case flangerMixIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                                vol = mod.echoSustain - Config.modulators[echoIndex].convertRealFactor;
                                 break;
                             case echoDelayIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
+                                vol = mod.echoDelay - Config.modulators[echoDelayIndex].convertRealFactor;
                                 break;
                             case echoFeedbackIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                                vol = mod.echoFeedback - Config.modulators[echoFeedbackIndex].convertRealFactor;
+                                break;
+                            case flangerMixIndex:
+                                vol = mod.flangerMix - Config.modulators[flangerMixIndex].convertRealFactor;
+                                break;
+                            case flangerDelayIndex:
+                                vol = mod.flangerDelay - Config.modulators[flangerDelayIndex].convertRealFactor;
                                 break;
                             case pitchShiftIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].pitchShift;
+                                vol = mod.pitchShift;
                                 break;
                             case ringModIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulation - Config.modulators[ringModIndex].convertRealFactor;
+                                vol = mod.ringModulation - Config.modulators[ringModIndex].convertRealFactor;
                                 break;
                             case ringModHertzIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
+                                vol = mod.ringModulationHz - Config.modulators[ringModHertzIndex].convertRealFactor;
                                 break;
                             case granularIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].granular - Config.modulators[granularIndex].convertRealFactor;
+                                vol = mod.granular - Config.modulators[granularIndex].convertRealFactor;
                                 break;
                             case grainAmountIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
+                                vol = mod.grainAmounts - Config.modulators[grainAmountIndex].convertRealFactor;
                                 break;
                             case grainSizeIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
+                                vol = mod.grainSize - Config.modulators[grainSizeIndex].convertRealFactor;
                                 break;
                             case grainRangeIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
+                                vol = mod.grainRange - Config.modulators[grainRangeIndex].convertRealFactor;
                                 break;
                             case envSpeedIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
+                                vol = mod.envelopeSpeed - Config.modulators[envSpeedIndex].convertRealFactor;
                                 break;
                             case perEnvSpeedIndex:
-                                vol = Config.perEnvelopeSpeedToIndices[this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
+                                vol = Config.perEnvelopeSpeedToIndices[mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeSpeed] - Config.modulators[perEnvSpeedIndex].convertRealFactor;
                                 break;
                             case perEnvLowerIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
+                                vol = mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeLowerBound * 100 - Config.modulators[perEnvLowerIndex].convertRealFactor;
                                 break;
                             case perEnvUpperIndex:
-                                vol = this.channels[instrument.modChannels[modCount]].instruments[instrumentIndex].envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
+                                vol = mod.envelopes[instrument.modEnvelopeNumbers[modCount]].perEnvelopeUpperBound * 100 - Config.modulators[perEnvUpperIndex].convertRealFactor;
                                 break;
                         }
                     }
@@ -17567,6 +17654,7 @@ var beepbox = (function (exports) {
             this.layeredInstruments = false;
             this.patternInstruments = false;
             this.eqFilter.reset();
+            this.sequences = [new SequenceSettings()];
             for (let i = 0; i < Config.filterMorphCount - 1; i++) {
                 this.eqSubFilters[i] = null;
             }
@@ -17688,6 +17776,18 @@ var beepbox = (function (exports) {
                         buffer.push(base64IntToCharCode[point.type], base64IntToCharCode[Math.round(point.freq)], base64IntToCharCode[Math.round(point.gain)]);
                     }
                 }
+            }
+            buffer.push(109, base64IntToCharCode[this.sequences.length]);
+            for (let seq = 0; seq < this.sequences.length; seq++) {
+                const sequence = this.sequences[seq];
+                buffer.push(base64IntToCharCode[sequence.height], base64IntToCharCode[sequence.length]);
+                const writer = new BitFieldWriter();
+                const powerOf2 = Math.log2(Synth.fittingPowerOfTwo(sequence.height + 1));
+                for (let j = 0; j < sequence.length; j++) {
+                    writer.write(powerOf2, sequence.values[j]);
+                }
+                writer.encodeBase64(buffer);
+                buffer.push(base64IntToCharCode[+sequence.interpolated + 2 * +sequence.looped]);
             }
             buffer.push(85);
             for (let channel = 0; channel < this.getChannelCount(); channel++) {
@@ -17839,16 +17939,15 @@ var beepbox = (function (exports) {
                         buffer.push(base64IntToCharCode[instrument.chorusMuted ? 1 : 0]);
                     }
                     if (effectsIncludeEcho(instrument.effects)) {
-                        buffer.push(base64IntToCharCode[instrument.echoSustain >> 6], base64IntToCharCode[instrument.echoSustain & 0x3f], base64IntToCharCode[instrument.echoDelay >> 6], base64IntToCharCode[instrument.echoDelay & 0x3F]);
-                        buffer.push(base64IntToCharCode[instrument.echoFeedback]);
+                        writeVLQ(buffer, instrument.echoSustain);
+                        writeVLQ(buffer, instrument.echoDelay);
+                        writeVLQ(buffer, instrument.echoFeedback);
                         buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
                     }
                     if (effectsIncludeFlanger(instrument.effects)) {
-                        buffer.push(base64IntToCharCode[instrument.flangerDelay]);
-                        buffer.push(base64IntToCharCode[instrument.flangerDepth]);
-                        buffer.push(base64IntToCharCode[instrument.flangerRate]);
-                        buffer.push(base64IntToCharCode[instrument.flangerFeedback]);
-                        buffer.push(base64IntToCharCode[instrument.flangerMix]);
+                        writeVLQ(buffer, instrument.flangerMix);
+                        writeVLQ(buffer, instrument.flangerDelay);
+                        writeVLQ(buffer, instrument.flangerFeedback);
                         buffer.push(base64IntToCharCode[instrument.flangerMuted ? 1 : 0]);
                     }
                     if (effectsIncludeReverb(instrument.effects)) {
@@ -17880,9 +17979,9 @@ var beepbox = (function (exports) {
                     }
                     if (effectsIncludePhaser(instrument.effects)) {
                         buffer.push(base64IntToCharCode[instrument.phaserFreq]);
-                        buffer.push(base64IntToCharCode[instrument.phaserFeedback]);
+                        writeVLQ(buffer, instrument.phaserFeedback);
                         buffer.push(base64IntToCharCode[instrument.phaserStages]);
-                        buffer.push(base64IntToCharCode[instrument.phaserMix]);
+                        writeVLQ(buffer, instrument.phaserMix);
                         buffer.push(base64IntToCharCode[instrument.phaserMuted ? 1 : 0]);
                     }
                     for (const effect of instrument.effectOrder) {
@@ -18075,6 +18174,9 @@ var beepbox = (function (exports) {
                             if (instrument.envelopes[envelopeIndex].waveform == 5 || instrument.envelopes[envelopeIndex].waveform == 6) {
                                 buffer.push(base64IntToCharCode[instrument.envelopes[envelopeIndex].steps]);
                             }
+                        }
+                        else if (Config.newEnvelopes[instrument.envelopes[envelopeIndex].envelope].type == 16) {
+                            buffer.push(base64IntToCharCode[instrument.envelopes[envelopeIndex].waveform]);
                         }
                         let checkboxValues = +instrument.envelopes[envelopeIndex].discrete;
                         checkboxValues = checkboxValues << 1;
@@ -18598,7 +18700,8 @@ var beepbox = (function (exports) {
                         break;
                     case 75:
                         {
-                            this.loopType = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            if ((from41Box && !beforeFour) || (fromUltraBox && !beforeSix))
+                                this.loopType = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                         }
                         break;
                     case 109:
@@ -18610,6 +18713,23 @@ var beepbox = (function (exports) {
                             else if ((fromJummBox && beforeFive) || (beforeFour && fromGoldBox)) {
                                 legacyGlobalReverb = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                                 legacyGlobalReverb = clamp(0, Config.reverbRange, legacyGlobalReverb);
+                            }
+                            else if (fromSlarmoosBox || from41Box) {
+                                const sequenceCount = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                for (let seq = 0; seq < sequenceCount; seq++) {
+                                    this.sequences[seq] = new SequenceSettings();
+                                    this.sequences[seq].height = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                    this.sequences[seq].length = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                    const reader = new BitFieldReader(compressed, charIndex, charIndex + this.sequences[seq].length);
+                                    const powerOf2 = Math.log2(Synth.fittingPowerOfTwo(this.sequences[seq].height + 1));
+                                    for (let j = 0; j < this.sequences[seq].length; j++) {
+                                        this.sequences[seq].values[j] = reader.read(powerOf2);
+                                    }
+                                    charIndex += reader.base64CharsRead();
+                                    const bools = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                    this.sequences[seq].interpolated = (bools & 1) == 1;
+                                    this.sequences[seq].looped = (bools & 2) == 2;
+                                }
                             }
                             else ;
                         }
@@ -18734,7 +18854,8 @@ var beepbox = (function (exports) {
                         break;
                     case 74:
                         {
-                            this.rhythmEnabled = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] != 0;
+                            if (from41Box && !beforeFour)
+                                this.rhythmEnabled = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] != 0;
                         }
                         break;
                     case 111:
@@ -19123,15 +19244,15 @@ var beepbox = (function (exports) {
                         {
                             if ((beforeNine && fromBeepBox) || ((fromJummBox && beforeFive) || (beforeFour && fromGoldBox))) {
                                 const legacySettings = [
-                                    { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
-                                    { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
-                                    { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                                    { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
-                                    { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
-                                    { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 480 },
-                                    { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
-                                    { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
-                                    { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
+                                    { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
+                                    { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
+                                    { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                                    { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                                    { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
+                                    { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 48 },
+                                    { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
+                                    { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
+                                    { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
                                 ];
                                 if (beforeThree && fromBeepBox) {
                                     const channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
@@ -19514,10 +19635,9 @@ var beepbox = (function (exports) {
                                 }
                                 if (effectsIncludeTransition(instrument.effects)) {
                                     instrument.transition = clamp(0, Config.transitions.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    if ((fromUltraBox && !beforeSix) || (from41Box && !beforeFour)) {
+                                    if ((fromUltraBox && !beforeSix) || (from41Box && !beforeFour))
                                         if (Config.transitions[instrument.transition].slides == true)
                                             instrument.slideTicks = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                                    }
                                     if (from41Box && !beforeFour)
                                         instrument.transitionMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                                 }
@@ -19609,27 +19729,40 @@ var beepbox = (function (exports) {
                                         instrument.echoSustain = clamp(0, 8, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 12.5;
                                     }
                                     else {
-                                        instrument.echoSustain = clamp(0, Config.echoSustainRange, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                        const sustain = readVLQ(compressed, charIndex);
+                                        instrument.echoSustain = sustain.value;
+                                        charIndex = sustain.cursor;
                                     }
                                     if (!from41Box || (from41Box && beforeFour)) {
-                                        instrument.echoDelay = (clamp(0, 23, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) + 1) * 8 - 1;
+                                        const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 10 + 10;
+                                        const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
+                                        instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep);
                                     }
                                     else {
-                                        instrument.echoDelay = clamp(0, Config.echoDelayRange, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                        const delay = readVLQ(compressed, charIndex);
+                                        instrument.echoDelay = delay.value;
+                                        charIndex = delay.cursor;
                                     }
-                                    if (from41Box && !beforeFour)
-                                        instrument.echoFeedback = clamp(0, Config.echoFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    if (from41Box && !beforeFour)
+                                    if (from41Box && !beforeFour) {
+                                        const feedback = readVLQ(compressed, charIndex);
+                                        instrument.echoFeedback = feedback.value;
+                                        charIndex = feedback.cursor;
                                         instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                                    }
                                 }
                                 if (effectsIncludeFlanger(instrument.effects)) {
-                                    instrument.flangerDelay = clamp(0, Config.flangerDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.flangerDepth = clamp(0, Config.flangerDepthRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.flangerRate = clamp(0, Config.flangerRateRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.flangerFeedback = clamp(0, Config.flangerFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.flangerMix = clamp(0, Config.flangerMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    if (from41Box && !beforeFour)
+                                    if (from41Box && !beforeFour) {
+                                        const mix = readVLQ(compressed, charIndex);
+                                        instrument.flangerMix = mix.value;
+                                        charIndex = mix.cursor;
+                                        const delay = readVLQ(compressed, charIndex);
+                                        instrument.flangerDelay = delay.value;
+                                        charIndex = delay.cursor;
+                                        const feedback = readVLQ(compressed, charIndex);
+                                        instrument.flangerFeedback = feedback.value;
+                                        charIndex = feedback.cursor;
                                         instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                                    }
                                 }
                                 if (effectsIncludeReverb(instrument.effects)) {
                                     if (fromBeepBox) {
@@ -19675,9 +19808,13 @@ var beepbox = (function (exports) {
                                 }
                                 if (effectsIncludePhaser(instrument.effects) && !beforeFour) {
                                     instrument.phaserFreq = clamp(0, Config.phaserFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.phaserFeedback = clamp(0, Config.phaserFeedbackRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                    const feedback = readVLQ(compressed, charIndex);
+                                    instrument.phaserFeedback = feedback.value;
+                                    charIndex = feedback.cursor;
                                     instrument.phaserStages = clamp(0, Config.phaserMaxStages + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                    instrument.phaserMix = clamp(0, Config.phaserMixRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                    const mix = readVLQ(compressed, charIndex);
+                                    instrument.phaserMix = mix.value;
+                                    charIndex = mix.cursor;
                                     if (from41Box && !beforeFour)
                                         instrument.phaserMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                                 }
@@ -20018,6 +20155,11 @@ var beepbox = (function (exports) {
                                     let steps = 2;
                                     let seed = 2;
                                     let waveform = 0;
+                                    if ((fromSlarmoosBox && !beforeFive) || (from41Box && !beforeFour)) {
+                                        if (Config.newEnvelopes[envelope].type == 16) {
+                                            waveform = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                        }
+                                    }
                                     if ((fromSlarmoosBox && !beforeFour) || from41Box) {
                                         if (Config.newEnvelopes[envelope].name == "lfo") {
                                             waveform = clamp(0, 7, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
@@ -20240,7 +20382,7 @@ var beepbox = (function (exports) {
                             let largerChords = !((beforeFour && fromJummBox) || fromBeepBox);
                             let recentPitchBitLength = (largerChords ? 4 : 3);
                             let recentPitchLength = (largerChords ? 16 : 8);
-                            let useFortyOneScale = !from41Box ? 10 : 1;
+                            let useFortyOneScale = (from41Box && beforeFour) ? 10 : 1;
                             if (beforeThree && fromBeepBox) {
                                 channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                                 charIndex++;
@@ -20451,7 +20593,7 @@ var beepbox = (function (exports) {
                                                         shape.bendCount++;
                                                     shape.length += (beforeSeven && fromBeepBox)
                                                         ? bits.readLegacyPartDuration() * Config.partsPerBeat / Config.rhythms[this.rhythm].stepsPerBeat
-                                                        : bits.readPartDuration() * (from41Box ? 1 : 10);
+                                                        : bits.readPartDuration() * useFortyOneScale;
                                                     pinObj.time = shape.length;
                                                     if (fromBeepBox) {
                                                         pinObj.size = bits.read(2) * 2;
@@ -20977,6 +21119,7 @@ var beepbox = (function (exports) {
                 "limitRatio": this.limitRatio,
                 "compressionRatio": this.compressionRatio,
                 "songEq": this.eqFilter.toJsonObject(),
+                "sequences": this.sequences.map(seq => seq.toJsonObject()),
                 "layeredInstruments": this.layeredInstruments,
                 "patternInstruments": this.patternInstruments,
                 "channels": channelArray,
@@ -21436,6 +21579,17 @@ var beepbox = (function (exports) {
                     this.eqSubFilters[i] = null;
                 }
             }
+            if (jsonObject["sequences"] != undefined) {
+                this.sequences = [];
+                for (const sequence of jsonObject["sequences"]) {
+                    const seq = new SequenceSettings();
+                    if (sequence == undefined)
+                        continue;
+                    seq.fromJsonObject(sequence, jsonFormat);
+                    this.sequences.push(seq);
+                }
+                console.log(this.sequences);
+            }
             let maxInstruments = 1;
             let maxPatterns = 1;
             let maxBars = 1;
@@ -21512,7 +21666,7 @@ var beepbox = (function (exports) {
                                 break;
                             const instrument = new Instrument(isNoiseChannel, isModChannel);
                             channel.instruments[i] = instrument;
-                            instrument.fromJsonObject(instrumentObjects[i], isNoiseChannel, isModChannel, false, false, legacyGlobalReverb, format);
+                            instrument.fromJsonObject(instrumentObjects[i], isNoiseChannel, isModChannel, false, false, this.sequences, legacyGlobalReverb, format);
                         }
                     }
                     for (let i = 0; i < this.patternsPerChannel; i++) {
@@ -21797,7 +21951,7 @@ var beepbox = (function (exports) {
             this._modifiedEnvelopeIndices = [];
             this._modifiedEnvelopeCount = 0;
             this.lowpassCutoffDecayVolumeCompensation = 1.0;
-            const length = 62;
+            const length = 63;
             for (let i = 0; i < length; i++) {
                 this.envelopeStarts[i] = 1.0;
                 this.envelopeEnds[i] = 1.0;
@@ -21823,6 +21977,7 @@ var beepbox = (function (exports) {
             this.startPinTickPitch = null;
         }
         computeEnvelopes(instrument, currentPart, tickTimeStart, tickTimeStartReal, secondsPerTick, tone, timeScale, instrumentState, synth, channelIndex, instrumentIndex, perNote) {
+            var _a;
             const secondsPerTickUnscaled = secondsPerTick;
             let transition = instrument.getTransition();
             if (tone != null && tone.atNoteStart && !transition.continues && !tone.forceContinueAtStart) {
@@ -21892,7 +22047,7 @@ var beepbox = (function (exports) {
                     const noteLengthTicks = noteEndTick - noteStartTick;
                     const maximumSlideTicks = noteLengthTicks;
                     let slideTicks = instrument.slideTicks;
-                    slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks * 3);
+                    slideTicks = Math.min(maximumSlideTicks, slideTicks *= instrument.slideTicks / 3);
                     if (tone.prevNote != null && !tone.forceContinueAtStart) {
                         if (tickTimeStartReal - noteStartTick < slideTicks) {
                             prevSlideStart = true;
@@ -21935,6 +22090,7 @@ var beepbox = (function (exports) {
                 let waveform = 0;
                 let startPinTickAbsolute = this.startPinTickAbsolute || 0.0;
                 let defaultPitch = this.startPinTickDefaultPitch || 0.0;
+                let sequence = null;
                 let tickTimeEnd = 0;
                 let beatTimeStart = 0;
                 let beatTimeEnd = 0;
@@ -21977,10 +22133,14 @@ var beepbox = (function (exports) {
                     timeSinceStart = synth.computeTicksSinceStart();
                     steps = instrument.envelopes[envelopeIndex].steps;
                     seed = instrument.envelopes[envelopeIndex].seed;
-                    if (instrument.envelopes[envelopeIndex].waveform >= (envelope.name == "lfo" ? 7 : 4)) {
+                    if (instrument.envelopes[envelopeIndex].waveform >=
+                        (envelope.type == 8 ? 7 :
+                            (envelope.type == 3 ? 4 : synth.song.sequences.length))) {
                         instrument.envelopes[envelopeIndex].waveform = 0;
                     }
                     waveform = instrument.envelopes[envelopeIndex].waveform;
+                    if (envelope.type == 16)
+                        sequence = ((_a = synth.song) === null || _a === void 0 ? void 0 : _a.sequences[waveform]) || null;
                     if (!timeScale[envelopeIndex])
                         timeScale[envelopeIndex] = 0;
                     const secondsPerTickScaled = secondsPerTick * timeScale[envelopeIndex];
@@ -21999,24 +22159,24 @@ var beepbox = (function (exports) {
                 const pitch = (envelope.type == 2) ? this.computePitchEnvelope(instrument, envelopeIndex, (this.startPinTickPitch || this.getPitchValue(instrument, tone, instrumentState, true))) : 0;
                 if (automationTarget.computeIndex != null && automationTarget.perNote == perNote) {
                     const computeIndex = automationTarget.computeIndex + targetIndex;
-                    let envelopeStart = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsStartUnscaled, this.noteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, noteSizeStart, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                    let envelopeStart = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsStartUnscaled, this.noteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, noteSizeStart, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                     if (prevSlideStart) {
-                        const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsStartUnscaled, this.prevNoteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                        const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsStartUnscaled, this.prevNoteSecondsStart[envelopeIndex], beatTimeStart, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                         envelopeStart += (other - envelopeStart) * prevSlideRatioStart;
                     }
                     if (nextSlideStart) {
-                        const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0.0, 0.0, beatTimeStart, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                        const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0.0, 0.0, beatTimeStart, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                         envelopeStart += (other - envelopeStart) * nextSlideRatioStart;
                     }
                     let envelopeEnd = envelopeStart;
                     if (isDiscrete == false) {
-                        envelopeEnd = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsEndUnscaled, this.noteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, noteSizeEnd, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                        envelopeEnd = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, noteSecondsEndUnscaled, this.noteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, noteSizeEnd, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                         if (prevSlideEnd) {
-                            const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsEndUnscaled, this.prevNoteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                            const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, prevNoteSecondsEndUnscaled, this.prevNoteSecondsEnd[envelopeIndex], beatTimeEnd, timeSinceStart, prevNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                             envelopeEnd += (other - envelopeEnd) * prevSlideRatioEnd;
                         }
                         if (nextSlideEnd) {
-                            const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0.0, 0.0, beatTimeEnd, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute);
+                            const other = EnvelopeComputer.computeEnvelope(envelope, envelopeSpeed, globalEnvelopeSpeed, 0.0, 0.0, beatTimeEnd, timeSinceStart, nextNoteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, false, steps, seed, waveform, defaultPitch, startPinTickAbsolute, sequence);
                             envelopeEnd += (other - envelopeEnd) * nextSlideRatioEnd;
                         }
                     }
@@ -22061,7 +22221,7 @@ var beepbox = (function (exports) {
             }
             this._modifiedEnvelopeCount = 0;
         }
-        static computeEnvelope(envelope, perEnvelopeSpeed, globalEnvelopeSpeed, unspedTime, time, beats, timeSinceStart, noteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, isDrumset = false, steps, seed, waveform, defaultPitch, notePinStart) {
+        static computeEnvelope(envelope, perEnvelopeSpeed, globalEnvelopeSpeed, unspedTime, time, beats, timeSinceStart, noteSize, pitch, inverse, perEnvelopeLowerBound, perEnvelopeUpperBound, isDrumset = false, steps, seed, waveform, defaultPitch, notePinStart, sequence) {
             const envelopeSpeed = isDrumset ? envelope.speed : 1;
             const boundAdjust = (perEnvelopeUpperBound - perEnvelopeLowerBound);
             switch (envelope.type) {
@@ -22263,6 +22423,31 @@ var beepbox = (function (exports) {
                         return Math.max(perEnvelopeLowerBound, boundAdjust * Math.sqrt(Math.max(1.0 - envelopeSpeed * time / 2, 0)) + perEnvelopeLowerBound);
                     }
                 }
+                case 16: {
+                    if (sequence == null)
+                        return 0;
+                    const t = sequence.looped ? beats : time;
+                    const beat = Math.floor(t);
+                    const frac = t - beat;
+                    if (!sequence.looped && beat + 1 > sequence.length - 1) {
+                        const unloopVal = sequence.values[sequence.length - 1] / sequence.height;
+                        if (inverse) {
+                            return perEnvelopeUpperBound - boundAdjust * unloopVal;
+                        }
+                        else {
+                            return boundAdjust * unloopVal + perEnvelopeLowerBound;
+                        }
+                    }
+                    const preValue = sequence.values[beat % sequence.length] / sequence.height;
+                    const postValue = sequence.values[(beat + 1) % sequence.length] / sequence.height;
+                    const value = sequence.interpolated ? preValue * (1 - frac) + postValue * frac : preValue;
+                    if (inverse) {
+                        return perEnvelopeUpperBound - boundAdjust * value;
+                    }
+                    else {
+                        return boundAdjust * value + perEnvelopeLowerBound;
+                    }
+                }
                 default: throw new Error("Unrecognized operator envelope type.");
             }
         }
@@ -22336,7 +22521,7 @@ var beepbox = (function (exports) {
         computeDrumsetEnvelopes(instrument, drumsetFilterEnvelope, beatsPerPart, partTimeStart, partTimeEnd) {
             const pitch = 1;
             function computeDrumsetEnvelope(unspedTime, time, beats, noteSize) {
-                return EnvelopeComputer.computeEnvelope(drumsetFilterEnvelope, 1, 1, unspedTime, time, beats, 0, noteSize, pitch, false, 0, 1, true, 2, 2, 0, pitch, 0);
+                return EnvelopeComputer.computeEnvelope(drumsetFilterEnvelope, 1, 1, unspedTime, time, beats, 0, noteSize, pitch, false, 0, 1, true, 2, 2, 0, pitch, 0, null);
             }
             let drumsetFilterEnvelopeStart = computeDrumsetEnvelope(this.noteSecondsStartUnscaled, this.noteSecondsStartUnscaled, beatsPerPart * partTimeStart, this.noteSizeStart);
             if (this.prevSlideStart) {
@@ -22658,11 +22843,9 @@ var beepbox = (function (exports) {
             this.flangerDelayLineL = null;
             this.flangerDelayLineR = null;
             this.flangerDelayPos = 0;
-            this.flangerPhase = 0;
-            this.flangerDepth = 0.004;
-            this.flangerDelay = 0.001;
-            this.flangerRate = 0.25;
-            this.flangerFeedback = 1;
+            this.flangerDelay = 0;
+            this.flangerDelayDelta = 0;
+            this.flangerFeedback = 0;
             this.flangerMix = 0;
             this.flangerMixDelta = 0;
             this.flangerMuted = false;
@@ -22703,8 +22886,7 @@ var beepbox = (function (exports) {
             }
             if (effectsIncludeFlanger(instrument.effects)) {
                 const flangerDelayBufferSize = Synth.fittingPowerOfTwo(Math.ceil(synth.samplesPerSecond * 0.08));
-                if (this.flangerDelayLineL == null ||
-                    this.flangerDelayLineL.length != flangerDelayBufferSize) {
+                if (this.flangerDelayLineL == null || this.flangerDelayLineL.length != flangerDelayBufferSize) {
                     this.flangerDelayLineL = new Float32Array(flangerDelayBufferSize);
                     this.flangerDelayLineR = new Float32Array(flangerDelayBufferSize);
                     this.flangerDelayPos = 0;
@@ -22766,7 +22948,7 @@ var beepbox = (function (exports) {
         }
         allocateEchoBuffers(samplesPerTick, echoDelay) {
             const safeEchoDelaySteps = Math.max(Config.echoDelayRange >> 1, (echoDelay + 1));
-            const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.echoDelayStepTicks * samplesPerTick);
+            const baseEchoDelayBufferSize = Synth.fittingPowerOfTwo(safeEchoDelaySteps * Config.oldEchoDelayStepTicks * samplesPerTick);
             const safeEchoDelayBufferSize = baseEchoDelayBufferSize * 2;
             if (this.echoDelayLineL == null || this.echoDelayLineR == null) {
                 this.echoDelayLineL = new Float32Array(safeEchoDelayBufferSize);
@@ -22852,7 +23034,6 @@ var beepbox = (function (exports) {
                 for (let i = 0; i < this.phaserPrevInputsR.length; i++)
                     this.phaserPrevInputsR[i] = 0.0;
             this.flangerDelayPos = 0;
-            this.flangerPhase = 0;
             if (this.flangerDelayLineL != null) {
                 for (let i = 0; i < this.flangerDelayLineL.length; i++) {
                     this.flangerDelayLineL[i] = 0.0;
@@ -23214,17 +23395,32 @@ var beepbox = (function (exports) {
             if (usesFlanger) {
                 const flangerMixEnvelopeStart = envelopeStarts[56];
                 const flangerMixEnvelopeEnd = envelopeEnds[56];
+                const flangerDelayEnvelopeStart = envelopeStarts[62];
+                const flangerDelayEnvelopeEnd = envelopeEnds[62];
                 let useFlangerMixStart = instrument.flangerMix;
                 let useFlangerMixEnd = instrument.flangerMix;
+                let useFlangerDelayStart = instrument.flangerDelay;
+                let useFlangerDelayEnd = instrument.flangerDelay;
                 if (synth.isModActive(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex)) {
                     useFlangerMixStart = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, false);
                     useFlangerMixEnd = synth.getModValue(Config.modulators.dictionary["flanger mix"].index, channelIndex, instrumentIndex, true);
                 }
+                if (synth.isModActive(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex)) {
+                    useFlangerDelayStart = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, false);
+                    useFlangerDelayEnd = synth.getModValue(Config.modulators.dictionary["flanger delay"].index, channelIndex, instrumentIndex, true);
+                }
                 const flangerMixStart = Math.min(1.0, flangerMixEnvelopeStart * useFlangerMixStart / (Config.flangerMixRange - 1));
                 const flangerMixEnd = Math.min(1.0, flangerMixEnvelopeEnd * useFlangerMixEnd / (Config.flangerMixRange - 1));
+                const flangerDelayStart = flangerDelayEnvelopeStart * useFlangerDelayStart / (Config.flangerDelayRange - 1);
+                const flangerDelayEnd = flangerDelayEnvelopeEnd * useFlangerDelayEnd / (Config.flangerDelayRange - 1);
                 this.flangerMix = flangerMixStart;
-                this.flangerMixDelta =
-                    (flangerMixEnd - flangerMixStart) / roundedSamplesPerTick;
+                this.flangerMixDelta = (flangerMixEnd - flangerMixStart) / roundedSamplesPerTick;
+                this.flangerDelay = flangerDelayStart * 0.08;
+                this.flangerDelayDelta = (flangerDelayEnd - flangerDelayStart) / roundedSamplesPerTick * 0.08;
+                if (instrument.flangerDelay === 0) {
+                    this.flangerMix = 0;
+                }
+                this.flangerMuted = instrument.flangerMuted;
             }
             if (usesRingModulation) {
                 let useRingModStart = instrument.ringModulation;
@@ -23289,14 +23485,17 @@ var beepbox = (function (exports) {
                 maxEchoMult = Math.max(echoMultStart, echoMultEnd);
                 const echoDelayEnvelopeStart = envelopeStarts[55];
                 const echoDelayEnvelopeEnd = envelopeEnds[55];
-                let useEchoDelayStart = instrument.echoDelay * echoDelayEnvelopeStart;
-                let useEchoDelayEnd = instrument.echoDelay * echoDelayEnvelopeEnd;
+                let useEchoDelayStart = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeStart;
+                let useEchoDelayEnd = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeEnd;
+                if (instrument.echoDelay == 0)
+                    this.echoMult = 0;
                 if (synth.isModActive(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex)) {
-                    useEchoDelayStart = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, false) * echoDelayEnvelopeStart;
-                    useEchoDelayEnd = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, true) * echoDelayEnvelopeEnd;
+                    useEchoDelayStart = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, false) * Config.echoDelayStep * echoDelayEnvelopeStart;
+                    useEchoDelayEnd = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, true) * Config.echoDelayStep * echoDelayEnvelopeEnd;
                 }
-                const tmpEchoDelayOffsetStart = Math.round((useEchoDelayStart + 1) * Config.echoDelayStepTicks * samplesPerTick);
-                const tmpEchoDelayOffsetEnd = Math.round((useEchoDelayEnd + 1) * Config.echoDelayStepTicks * samplesPerTick);
+                const samplesPerBeat = samplesPerTick * Config.partsPerBeat / Config.ticksPerPart;
+                const tmpEchoDelayOffsetStart = Math.round(useEchoDelayStart * samplesPerBeat);
+                const tmpEchoDelayOffsetEnd = Math.round(useEchoDelayEnd * samplesPerBeat);
                 if (this.echoDelayOffsetEnd != null) {
                     this.echoDelayOffsetStart = this.echoDelayOffsetEnd;
                 }
@@ -23312,7 +23511,7 @@ var beepbox = (function (exports) {
                 this.echoShelfA1 = Synth.tempFilterStartCoefficients.a[1];
                 this.echoShelfB0 = Synth.tempFilterStartCoefficients.b[0];
                 this.echoShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-                const echoCycles = instrument.echoFeedback;
+                const echoCycles = instrument.echoFeedback != 0 ? instrument.echoFeedback : NaN;
                 this.echoFeedback = echoCycles <= 0 ? 0 : Math.pow(0.01, 1 / echoCycles);
                 this.echoMuted = instrument.echoMuted;
             }
@@ -23377,9 +23576,6 @@ var beepbox = (function (exports) {
                 this.phaserMuted = instrument.phaserMuted;
             }
             if (usesFlanger) {
-                this.flangerDelay = (instrument.flangerDelay / (Config.flangerDelayRange - 1)) * 0.010;
-                this.flangerDepth = instrument.flangerDepth;
-                this.flangerRate = instrument.flangerRate;
                 this.flangerFeedback = instrument.flangerFeedback;
                 this.flangerMuted = instrument.flangerMuted;
             }
@@ -24956,7 +25152,12 @@ var beepbox = (function (exports) {
                         instrumentState.nextVibratoTime = (instrumentState.nextVibratoTime % (Config.vibratoTypes[instrument.vibratoType].period / (Config.ticksPerPart * samplesPerTick / this.samplesPerSecond)));
                         instrumentState.arpTime = (instrumentState.arpTime % (2520 * Config.ticksPerArpeggio));
                         for (let envelopeIndex = 0; envelopeIndex < instrument.envelopeCount; envelopeIndex++) {
-                            instrumentState.envelopeTime[envelopeIndex] = (instrumentState.envelopeTime[envelopeIndex] % (Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar));
+                            if (Config.newEnvelopes[instrument.envelopes[envelopeIndex].envelope].type == 16) {
+                                instrumentState.envelopeTime[envelopeIndex] %= Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar * Config.envelopeSequenceLengthMax;
+                            }
+                            else {
+                                instrumentState.envelopeTime[envelopeIndex] %= Config.partsPerBeat * Config.ticksPerPart * this.song.beatsPerBar;
+                            }
                         }
                     }
                 }
@@ -25486,7 +25687,7 @@ var beepbox = (function (exports) {
                                 }
                                 if ((!transition.continues && !forceContinueAtStart) || prevNoteForThisTone == null) {
                                     if (useStrumSpeed)
-                                        strumOffsetParts += (instrument.strumParts * 10);
+                                        strumOffsetParts += (instrument.strumParts);
                                 }
                                 const atNoteStart = (Config.ticksPerPart * noteStartPart == currentTick);
                                 let tone;
@@ -25919,7 +26120,7 @@ var beepbox = (function (exports) {
                 let vibratoAmplitudeStart;
                 let vibratoAmplitudeEnd;
                 if (instrument.vibrato == Config.vibratos.length) {
-                    delayTicks = instrument.vibratoDelay * 20;
+                    delayTicks = instrument.vibratoDelay * 2;
                     if (instrument.vibratoDelay == Config.modulators.dictionary["vibrato delay"].maxRawVol)
                         delayTicks = Number.POSITIVE_INFINITY;
                     vibratoAmplitudeStart = instrument.vibratoDepth;
@@ -26491,6 +26692,8 @@ var beepbox = (function (exports) {
                             for (let j = 0; j < Config.algorithms[instrument.algorithm].carrierCount; j++) {
                                 for (let voice = 0; voice < voiceCount; voice++) {
                                     outputs.push("operator" + j + "Scaled" + voice);
+                                    if (voice > 0)
+                                        outputs.push(outputs.pop() + " * unisonSign");
                                 }
                             }
                             synthSource.push(line.replace("/*operator#Scaled*/", outputs.join(" + ")));
@@ -26583,6 +26786,8 @@ var beepbox = (function (exports) {
                             for (let j = 0; j < instrument.customAlgorithm.carrierCount; j++) {
                                 for (let voice = 0; voice < voiceCount; voice++) {
                                     outputs.push("operator" + j + "Scaled" + voice);
+                                    if (voice > 0)
+                                        outputs.push(outputs.pop() + " * unisonSign");
                                 }
                             }
                             synthSource.push(line.replace("/*operator#Scaled*/", outputs.join(" + ")));
@@ -27935,75 +28140,56 @@ var beepbox = (function (exports) {
                     const flangerMask = synth.flangerDelayBufferMask >>> 0;
                     const flangerDelayLineL = instrumentState.flangerDelayLineL;
                     const flangerDelayLineR = instrumentState.flangerDelayLineR;
+
                     instrumentState.flangerDelayLineDirty = true;
 
                     let flangerDelayPos = instrumentState.flangerDelayPos & flangerMask;
-                    let flangerPhase = instrumentState.flangerPhase;
+
                     let flangerMix = +instrumentState.flangerMix;
                     const flangerMixDelta = +instrumentState.flangerMixDelta;
-                    let flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685; // Couldn't find any other way to limit the feedback.
 
-                    const flangerBaseDelay = synth.samplesPerSecond * instrumentState.flangerDelay;
+                    let flangerDelay = +instrumentState.flangerDelay;
+                    const flangerDelayDelta = +instrumentState.flangerDelayDelta;
 
-                    const flangerDepth = synth.samplesPerSecond * (instrumentState.flangerDepth / (Config.flangerDepthRange - 1)) * 0.01;
-                    
-                    const flangerRateIndex = Math.round(instrumentState.flangerRate / (Config.flangerRateRange - 1) * (${flangerRateValues.length} - 1));
-                    const flangerRate = ${JSON.stringify(flangerRateValues)}[flangerRateIndex];
-                    const flangerSamplesPerBeat = synth.getSamplesPerTick() * Config.partsPerBeat * Config.ticksPerPart;
-
-                    const flangerRateHz = flangerRate * synth.samplesPerSecond / flangerSamplesPerBeat;
-
-                    const flangerPhaseIncrement = Math.PI * 2.0 * flangerRateHz / synth.samplesPerSecond;
+                    const flangerFeedback = (instrumentState.flangerFeedback / (Config.flangerFeedbackRange - 1)) * 0.9685;
                 `,
                     sampleStage: `
-                    const flangerDelay = flangerBaseDelay + flangerDepth * (0.5 + 0.5 * Math.sin(flangerPhase));
+                    const flangerDelaySamples = synth.samplesPerSecond * flangerDelay;
+                    
+                    const flangerReadPosition = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadFloor = Math.floor(flangerReadPosition);
+                    const flangerReadFraction = flangerReadPosition - flangerReadFloor;
 
-                    const flangerDelaySamples = flangerDelay;
-                    const flangerDelayIndex = flangerDelayPos - flangerDelaySamples;
+                    const flangerReadIndexA = flangerReadFloor & flangerMask;
+                    const flangerReadIndexB = (flangerReadFloor + 1) & flangerMask;
 
-                    const flangerDelayIndexFloor = Math.floor(flangerDelayIndex);
-                    const flangerDelayRatio = flangerDelayIndex - flangerDelayIndexFloor;
+                    const flangerTapL =
+                        flangerDelayLineL[flangerReadIndexA] +
+                        (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerDelayIndexInt = flangerDelayIndexFloor;
+                    const flangerTapR =
+                        flangerDelayLineR[flangerReadIndexA] +
+                        (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerTapLA = flangerDelayLineL[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapLB = flangerDelayLineL[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapRA = flangerDelayLineR[flangerDelayIndexInt & flangerMask];
-
-                    const flangerTapRB = flangerDelayLineR[(flangerDelayIndexInt + 1) & flangerMask];
-
-                    const flangerTapL = flangerTapLA + (flangerTapLB - flangerTapLA) * flangerDelayRatio;
-
-                    const flangerTapR = flangerTapRA + (flangerTapRB - flangerTapRA) * flangerDelayRatio;
-
-                    flangerDelayLineL[flangerDelayPos] =
-                        sampleL + flangerTapL * flangerFeedback;
-
-                    flangerDelayLineR[flangerDelayPos] =
-                        sampleR + flangerTapR * flangerFeedback;
+                    flangerDelayLineL[flangerDelayPos] = sampleL + flangerTapL * flangerFeedback;
+                    flangerDelayLineR[flangerDelayPos] = sampleR + flangerTapR * flangerFeedback;
 
                     const dryGain = Math.cos(flangerMix * Math.PI * 0.5);
                     const wetGain = Math.sin(flangerMix * Math.PI * 0.5);
 
                     sampleL = sampleL * dryGain + flangerTapL * wetGain;
                     sampleR = sampleR * dryGain + flangerTapR * wetGain;
-                    
-                    flangerMix += flangerMixDelta;
-                    
-                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;  
 
-                    flangerPhase += flangerPhaseIncrement;
-                    if (flangerPhase >= Math.PI * 2.0) {
-                        flangerPhase -= Math.PI * 2.0;
-                    }
+                    flangerMix += flangerMixDelta;
+                    flangerDelay += flangerDelayDelta;
+
+                    flangerDelayPos = (flangerDelayPos + 1) & flangerMask;
                 `,
                     saveStage: `
                     Synth.sanitizeDelayLine(flangerDelayLineL, flangerDelayPos, flangerMask);
                     Synth.sanitizeDelayLine(flangerDelayLineR, flangerDelayPos, flangerMask);
+
                     instrumentState.flangerDelayPos = flangerDelayPos;
-                    instrumentState.flangerPhase = flangerPhase;
                 `,
                 },
                 [6]: {
@@ -29338,6 +29524,7 @@ var beepbox = (function (exports) {
     Synth.fmSourceTemplate = (`
         const data = synth.tempMonoInstrumentSampleBuffer;
         const voiceCount = instrument.unisonVoices;
+        const unisonSign = tone.specialIntervalExpressionMult * instrument.unisonSign;
 
         const operator#Wave = tone.operatorWaves[#].samples;
         const waveLength# = operator#Wave.length - 1;
