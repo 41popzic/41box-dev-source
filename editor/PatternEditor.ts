@@ -2306,7 +2306,7 @@ export class PatternEditor {
                     const shift: number = (this._mouseX - this._mouseXStart) / this._partWidth;
 
                     const shiftedPin: NotePin = this._cursor.curNote.pins[this._cursor.nearPinIndex];
-                    let shiftedTime: number = Math.round((this._cursor.curNote.start + shiftedPin.time + shift) / minDivision) * minDivision;
+                    let shiftedTime: number = this._snapToMinDivision((this._cursor.curNote.start + shiftedPin.time + shift));
                     const continuesLastPattern: boolean = (shiftedTime < 0.0 && this._doc.channel < this._doc.song.pitchChannelCount + this._doc.song.noiseChannelCount);
                     if (shiftedTime < 0) shiftedTime = 0;
                     if (shiftedTime > this._doc.song.partsPerPattern) shiftedTime = this._doc.song.partsPerPattern;
@@ -2337,12 +2337,13 @@ export class PatternEditor {
                     if (!this._mouseDragging)
                         sequence.append(new ChangePatternSelection(this._doc, 0, 0));
 
-                    const bendPart: number =
+                    const bendPart: number = Math.round((
                         Math.max(this._cursor.curNote.start,
                             Math.min(this._cursor.curNote.end,
                                 Math.round(this._mouseX / (this._partWidth * minDivision)) * minDivision
                             )
-                        ) - this._cursor.curNote.start;
+                        ) - this._cursor.curNote.start
+                    ) * 1000) / 1000;
 
                     let prevPin: NotePin;
                     let nextPin: NotePin = this._cursor.curNote.pins[0];

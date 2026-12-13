@@ -4626,9 +4626,14 @@ export class ChangePatternRhythm extends ChangeSequence {
 class ChangeRhythmNote extends ChangePins {
     constructor(doc: SongDocument | null, note: Note, changeRhythm: (oldTime: number) => number) {
         super(doc, note);
+        const newStart: number = changeRhythm(this._oldStart);
 
         for (const oldPin of this._oldPins) {
-            this._newPins.push(makeNotePin(oldPin.interval, changeRhythm(oldPin.time + this._oldStart) - this._oldStart, oldPin.size));
+            this._newPins.push(makeNotePin(
+                oldPin.interval,
+                changeRhythm(oldPin.time + this._oldStart) - newStart,
+                oldPin.size
+            ));
         }
 
         this._finishSetup();
@@ -5976,6 +5981,13 @@ export class ChangeSizeBend extends UndoableChange {
         this._note = note;
         this._oldPins = note.pins;
         this._newPins = [];
+        const epsilon: number = 0.000001;
+
+        if (Math.abs(bendPart) < epsilon) {
+            bendPart = 0;
+        } else if (Math.abs(bendPart - note.end + note.start) < epsilon) {
+            bendPart = note.end - note.start;
+        }
 
         let inserted: boolean = false;
 

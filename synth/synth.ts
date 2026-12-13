@@ -490,6 +490,10 @@ class BitFieldWriter {
     public lengthBase64(): number {
         return Math.ceil(this._index / 6);
     }
+
+    public lengthBits(): number {
+        return this._index;
+    }
 }
 
 export interface NotePin {
@@ -4709,7 +4713,7 @@ export class Song {
                             }
                         }
 
-                        const shapeString: string = String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
+                        const shapeString: string = shapeBits.lengthBits() + ":" + String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
                         const shapeIndex: number = recentShapes.indexOf(shapeString);
                         if (shapeIndex == -1) {
                             bits.write(2, 1); // new shape
@@ -6773,7 +6777,7 @@ export class Song {
                 let largerChords: boolean = !((beforeFour && fromJummBox) || fromBeepBox);
                 let recentPitchBitLength: number = (largerChords ? 4 : 3);
                 let recentPitchLength: number = (largerChords ? 16 : 8);
-                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 10 : 0.001) : 1;
+                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 0.1 : 0.001) : 1;
                 if (beforeThree && fromBeepBox) {
                     channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
 

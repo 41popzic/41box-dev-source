@@ -19832,6 +19832,9 @@ li.select2-results__option[role=group] > strong:hover {
     lengthBase64() {
       return Math.ceil(this._index / 6);
     }
+    lengthBits() {
+      return this._index;
+    }
   };
   function makeNotePin(interval, time, size) {
     return { interval, time, size };
@@ -23465,7 +23468,7 @@ li.select2-results__option[role=group] > strong:hover {
                   shapeBits.write(10, pin.size);
                 }
               }
-              const shapeString = String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
+              const shapeString = shapeBits.lengthBits() + ":" + String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
               const shapeIndex = recentShapes.indexOf(shapeString);
               if (shapeIndex == -1) {
                 bits.write(2, 1);
@@ -25366,7 +25369,7 @@ li.select2-results__option[role=group] > strong:hover {
             let largerChords = !(beforeFour && fromJummBox || fromBeepBox);
             let recentPitchBitLength = largerChords ? 4 : 3;
             let recentPitchLength = largerChords ? 16 : 8;
-            let useFortyOneScale = from41Box ? beforeFour ? 10 : 1e-3 : 1;
+            let useFortyOneScale = from41Box ? beforeFour ? 0.1 : 1e-3 : 1;
             if (beforeThree && fromBeepBox) {
               channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               charIndex++;
@@ -40729,8 +40732,13 @@ li.select2-results__option[role=group] > strong:hover {
     }
     constructor(doc, note, changeRhythm) {
       super(doc, note);
+      const newStart = changeRhythm(this._oldStart);
       for (const oldPin of this._oldPins) {
-        this._newPins.push(makeNotePin(oldPin.interval, changeRhythm(oldPin.time + this._oldStart) - this._oldStart, oldPin.size));
+        this._newPins.push(makeNotePin(
+          oldPin.interval,
+          changeRhythm(oldPin.time + this._oldStart) - newStart,
+          oldPin.size
+        ));
       }
       this._finishSetup();
     }
@@ -42007,6 +42015,12 @@ li.select2-results__option[role=group] > strong:hover {
       this._note = note;
       this._oldPins = note.pins;
       this._newPins = [];
+      const epsilon2 = 1e-6;
+      if (Math.abs(bendPart) < epsilon2) {
+        bendPart = 0;
+      } else if (Math.abs(bendPart - note.end + note.start) < epsilon2) {
+        bendPart = note.end - note.start;
+      }
       let inserted = false;
       for (const pin of note.pins) {
         if (pin.time < bendPart) {
@@ -55353,7 +55367,7 @@ You should be redirected to the song at:<br /><br />
             sequence.append(new ChangePatternSelection(this._doc, 0, 0));
             const shift = (this._mouseX - this._mouseXStart) / this._partWidth;
             const shiftedPin = this._cursor.curNote.pins[this._cursor.nearPinIndex];
-            let shiftedTime = Math.round((this._cursor.curNote.start + shiftedPin.time + shift) / minDivision) * minDivision;
+            let shiftedTime = this._snapToMinDivision(this._cursor.curNote.start + shiftedPin.time + shift);
             const continuesLastPattern = shiftedTime < 0 && this._doc.channel < this._doc.song.pitchChannelCount + this._doc.song.noiseChannelCount;
             if (shiftedTime < 0) shiftedTime = 0;
             if (shiftedTime > this._doc.song.partsPerPattern) shiftedTime = this._doc.song.partsPerPattern;
@@ -55375,13 +55389,13 @@ You should be redirected to the song at:<br /><br />
           } else if (this._cursor.pitchIndex == -1 || this._doc.song.getChannelIsMod(this._doc.channel)) {
             if (!this._mouseDragging)
               sequence.append(new ChangePatternSelection(this._doc, 0, 0));
-            const bendPart = Math.max(
+            const bendPart = Math.round((Math.max(
               this._cursor.curNote.start,
               Math.min(
                 this._cursor.curNote.end,
                 Math.round(this._mouseX / (this._partWidth * minDivision)) * minDivision
               )
-            ) - this._cursor.curNote.start;
+            ) - this._cursor.curNote.start) * 1e3) / 1e3;
             let prevPin;
             let nextPin = this._cursor.curNote.pins[0];
             let bendSize = 0;

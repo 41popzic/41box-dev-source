@@ -4950,6 +4950,9 @@ var beepbox = (() => {
     lengthBase64() {
       return Math.ceil(this._index / 6);
     }
+    lengthBits() {
+      return this._index;
+    }
   };
   function makeNotePin(interval, time, size) {
     return { interval, time, size };
@@ -8583,7 +8586,7 @@ var beepbox = (() => {
                   shapeBits.write(10, pin.size);
                 }
               }
-              const shapeString = String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
+              const shapeString = shapeBits.lengthBits() + ":" + String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
               const shapeIndex = recentShapes.indexOf(shapeString);
               if (shapeIndex == -1) {
                 bits.write(2, 1);
@@ -10484,7 +10487,7 @@ var beepbox = (() => {
             let largerChords = !(beforeFour && fromJummBox || fromBeepBox);
             let recentPitchBitLength = largerChords ? 4 : 3;
             let recentPitchLength = largerChords ? 16 : 8;
-            let useFortyOneScale = from41Box ? beforeFour ? 10 : 1e-3 : 1;
+            let useFortyOneScale = from41Box ? beforeFour ? 0.1 : 1e-3 : 1;
             if (beforeThree && fromBeepBox) {
               channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               charIndex++;
