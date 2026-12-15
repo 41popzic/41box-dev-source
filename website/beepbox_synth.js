@@ -608,6 +608,7 @@ var beepbox = (() => {
       this.echoDelayStep = 0.01;
     }
     static {
+      // Fraction of a beat
       this.echoDelayRange = 2 + _Config.echoDelayStep;
     }
     static {
@@ -1917,7 +1918,7 @@ var beepbox = (() => {
     static generateSineWave() {
       const wave = new Float32Array(_Config.sineWaveLength + 1);
       for (let i = 0; i < _Config.sineWaveLength + 1; i++) {
-        wave[i] = Math.sin(i * Math.PI * 2 / _Config.sineWaveLength);
+        wave[i] = Math.sin(i * 3.141592653589793 * 2 / _Config.sineWaveLength);
       }
       return wave;
     }
@@ -10487,7 +10488,7 @@ var beepbox = (() => {
             let largerChords = !(beforeFour && fromJummBox || fromBeepBox);
             let recentPitchBitLength = largerChords ? 4 : 3;
             let recentPitchLength = largerChords ? 16 : 8;
-            let useFortyOneScale = from41Box ? beforeFour ? 0.1 : 1e-3 : 1;
+            let useFortyOneScale = from41Box ? beforeFour ? 0.01 : 1e-3 : 1;
             if (beforeThree && fromBeepBox) {
               channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               charIndex++;

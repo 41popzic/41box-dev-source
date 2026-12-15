@@ -6777,7 +6777,7 @@ export class Song {
                 let largerChords: boolean = !((beforeFour && fromJummBox) || fromBeepBox);
                 let recentPitchBitLength: number = (largerChords ? 4 : 3);
                 let recentPitchLength: number = (largerChords ? 16 : 8);
-                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 0.1 : 0.001) : 1;
+                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 0.01 : 0.001) : 1;
                 if (beforeThree && fromBeepBox) {
                     channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
 

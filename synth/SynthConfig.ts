@@ -968,7 +968,7 @@ export class Config {
     public static readonly tempoMax: number = 1024;
     public static readonly octaveMin: number = -2;
     public static readonly octaveMax: number = 2;
-    public static readonly echoDelayStep: number = 0.01;
+    public static readonly echoDelayStep: number = 0.01; // Fraction of a beat
     public static readonly echoDelayRange: number = 2.00 + Config.echoDelayStep; // Gets stuck on the increment below the max
     public static readonly oldEchoDelayStepTicks: number = 40; // Old but still used in synth.ts.
     public static readonly oldEchoDelayRange: number = 24; // Old
@@ -1669,7 +1669,7 @@ export class Config {
     public static generateSineWave(): Float32Array {
         const wave: Float32Array = new Float32Array(Config.sineWaveLength + 1);
         for (let i: number = 0; i < Config.sineWaveLength + 1; i++) {
-            wave[i] = Math.sin(i * Math.PI * 2.0 / Config.sineWaveLength);
+            wave[i] = Math.sin(i * 3.14159265358979323846264 * 2.0 / Config.sineWaveLength); // 41popzic recites Math.PI from memory???
         }
         return wave;
     }

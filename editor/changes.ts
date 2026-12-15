@@ -4613,7 +4613,16 @@ export class ChangePatternRhythm extends ChangeSequence {
         let i: number = 0;
         while (i < pattern.notes.length) {
             const note: Note = pattern.notes[i];
-            if (changeRhythm(note.start) >= changeRhythm(note.end)) {
+            const nextNote: Note | undefined = pattern.notes[i + 1];
+
+            const nextStart: number = nextNote ? changeRhythm(nextNote.start) : Infinity;
+
+            const snappedStart: number = changeRhythm(note.start);
+            const snappedEnd: number = changeRhythm(note.end);
+
+            const finalEnd: number = Math.min(snappedEnd, nextStart);
+
+            if (snappedStart >= finalEnd) {
                 this.append(new ChangeNoteAdded(doc, pattern, note, i, true));
             } else {
                 this.append(new ChangeRhythmNote(doc, note, changeRhythm));
@@ -4626,12 +4635,11 @@ export class ChangePatternRhythm extends ChangeSequence {
 class ChangeRhythmNote extends ChangePins {
     constructor(doc: SongDocument | null, note: Note, changeRhythm: (oldTime: number) => number) {
         super(doc, note);
-        const newStart: number = changeRhythm(this._oldStart);
 
         for (const oldPin of this._oldPins) {
             this._newPins.push(makeNotePin(
                 oldPin.interval,
-                changeRhythm(oldPin.time + this._oldStart) - newStart,
+                changeRhythm(oldPin.time + this._oldStart) - this._oldStart,
                 oldPin.size
             ));
         }

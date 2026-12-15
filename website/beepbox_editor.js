@@ -615,6 +615,7 @@ var beepbox = (() => {
       this.echoDelayStep = 0.01;
     }
     static {
+      // Fraction of a beat
       this.echoDelayRange = 2 + _Config.echoDelayStep;
     }
     static {
@@ -1924,7 +1925,7 @@ var beepbox = (() => {
     static generateSineWave() {
       const wave = new Float32Array(_Config.sineWaveLength + 1);
       for (let i = 0; i < _Config.sineWaveLength + 1; i++) {
-        wave[i] = Math.sin(i * Math.PI * 2 / _Config.sineWaveLength);
+        wave[i] = Math.sin(i * 3.141592653589793 * 2 / _Config.sineWaveLength);
       }
       return wave;
     }
@@ -25369,7 +25370,7 @@ li.select2-results__option[role=group] > strong:hover {
             let largerChords = !(beforeFour && fromJummBox || fromBeepBox);
             let recentPitchBitLength = largerChords ? 4 : 3;
             let recentPitchLength = largerChords ? 16 : 8;
-            let useFortyOneScale = from41Box ? beforeFour ? 0.1 : 1e-3 : 1;
+            let useFortyOneScale = from41Box ? beforeFour ? 0.01 : 1e-3 : 1;
             if (beforeThree && fromBeepBox) {
               channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
               charIndex++;
@@ -40717,7 +40718,12 @@ li.select2-results__option[role=group] > strong:hover {
       let i = 0;
       while (i < pattern.notes.length) {
         const note = pattern.notes[i];
-        if (changeRhythm(note.start) >= changeRhythm(note.end)) {
+        const nextNote = pattern.notes[i + 1];
+        const nextStart = nextNote ? changeRhythm(nextNote.start) : Infinity;
+        const snappedStart = changeRhythm(note.start);
+        const snappedEnd = changeRhythm(note.end);
+        const finalEnd = Math.min(snappedEnd, nextStart);
+        if (snappedStart >= finalEnd) {
           this.append(new ChangeNoteAdded(doc, pattern, note, i, true));
         } else {
           this.append(new ChangeRhythmNote(doc, note, changeRhythm));
@@ -40732,11 +40738,10 @@ li.select2-results__option[role=group] > strong:hover {
     }
     constructor(doc, note, changeRhythm) {
       super(doc, note);
-      const newStart = changeRhythm(this._oldStart);
       for (const oldPin of this._oldPins) {
         this._newPins.push(makeNotePin(
           oldPin.interval,
-          changeRhythm(oldPin.time + this._oldStart) - newStart,
+          changeRhythm(oldPin.time + this._oldStart) - this._oldStart,
           oldPin.size
         ));
       }
