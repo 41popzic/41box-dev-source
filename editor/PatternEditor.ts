@@ -319,8 +319,13 @@ export class PatternEditor {
 
 
     private _getMinDivision(): number {
-        if (!this._doc.song.rhythmEnabled || (this.controlMode && this._mouseHorizontal)) return 1;
-        return Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat;
+        if (this.controlMode && this._mouseHorizontal)
+            return 1;
+        if (!this._doc.synth.song.rhythmEnabled) { 
+            return 1 
+        } else { 
+            return Math.round(Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat); 
+        } 
     }
 
     private _snapToMinDivision(input: number): number {
@@ -328,7 +333,7 @@ export class PatternEditor {
 
         const step = Math.round(input * stepsPerBeat / Config.partsPerBeat);
 
-        return Math.round(step * Config.partsPerBeat / stepsPerBeat * 1000) / 1000;
+        return Math.round(step * Config.partsPerBeat / stepsPerBeat);
     }
 
     private _updateCursorStatus(): void {
@@ -338,13 +343,12 @@ export class PatternEditor {
 
         const minDivision: number = this._getMinDivision();
         this._cursor.exactPart = this._mouseX / this._partWidth;
-        this._cursor.part = Math.round(
+        this._cursor.part =
             Math.floor(
                 Math.max(0,
                     Math.min(this._doc.song.partsPerPattern - minDivision, this._cursor.exactPart)
                 ) / minDivision
-            ) * minDivision * 1000
-        ) / 1000;
+            ) * minDivision;
 
         let foundNote: boolean = false;
 

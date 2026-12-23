@@ -889,7 +889,7 @@ export class ChangeRandomGeneratedInstrument extends Change {
                 if (Math.random() < 0.5) {
                     instrument.effects |= 1 << EffectType.reverb;
                     instrument.reverb = selectCurvedDistribution(1, Config.reverbRange - 1, 1, 1);           
-                    instrument.reverbDelay = selectCurvedDistribution(1, Config.reverbDelayRange - 1, 1, 1);
+                    //instrument.reverbDelay = selectCurvedDistribution(1, Config.reverbDelayRange - 1, 1, 1);
                     instrument.reverbShelfHz = selectCurvedDistribution(1, Config.reverbShelfHzRange, 1, 1);
                     instrument.reverbShelfGain = selectCurvedDistribution(1, Config.reverbShelfGainRange, 1, 1)
                 }
@@ -4589,7 +4589,7 @@ export class ChangePitchBend extends ChangePins {
 export class ChangePatternRhythm extends ChangeSequence {
     constructor(doc: SongDocument, pattern: Pattern) {
         super();
-        const minDivision: number = Config.partsPerBeat / Config.rhythms[doc.song.rhythm].stepsPerBeat;
+        const minDivision: number = Math.round(Config.partsPerBeat / Config.rhythms[doc.song.rhythm].stepsPerBeat);
 
         const changeRhythm: (oldTime: number) => number = function (oldTime: number): number {
             let thresholds: number[] | null = Config.rhythms[doc.song.rhythm].roundUpThresholds;
@@ -4604,9 +4604,9 @@ export class ChangePatternRhythm extends ChangeSequence {
                         break;
                     }
                 }
-                return Math.round(newTime * 1000) / 1000;
+                return newTime;
             } else {
-                return Math.round(Math.round(oldTime / minDivision) * minDivision * 1000) / 1000;
+                return Math.round(oldTime / minDivision) * minDivision;
             }
         };
 
@@ -5251,7 +5251,7 @@ export class ChangeReverb extends ChangeInstrumentSlider {
 export class ChangeReverbDelay extends ChangeInstrumentSlider {
     constructor(doc: SongDocument, oldValue: number, newValue: number) {
         super(doc);
-        this._instrument.reverbDelay = newValue;
+        //this._instrument.reverbDelay = newValue;
         //doc.synth.unsetMod(Config.modulators.dictionary["reverb delay"].index, doc.channel, doc.getCurrentInstrument());
         doc.notifier.changed();
         if (oldValue != newValue) this._didSomething();

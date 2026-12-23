@@ -1233,6 +1233,27 @@ content: "";
 	-moz-appearance: none;
 	appearance: none;
 }
+.beepboxEditor select-instrument-settings {
+	margin: 0;
+	padding: 0 4px;
+	display: block;
+	height: var(--button-size);
+	border: none;
+	border-radius: 0px;
+	background: ${ColorConfig.uiWidgetBackground};
+	color: inherit;
+	font-size: inherit;
+	cursor: pointer;
+	font-family: inherit;
+	font-weight: inherit;
+
+	-webkit-appearance:none;
+	-moz-appearance: none;
+	appearance: none;
+
+	text-align: center;
+	text-align-last: center;
+}
 .beepboxEditor select.muted {
 	color: var(--effect-muted, color-mix(in srgb, ${ColorConfig.editorBackground} 60%, ${ColorConfig.whitePianoKey}));
 	font-weight: bold;
@@ -1828,6 +1849,26 @@ content: "";
 	margin: 2px 0px;
 	padding: 0.667em 0.5em !important
 }
+
+.beepboxEditor .instrument-settings-container {
+	background: color-mix(in srgb, ${ColorConfig.editorBackground} 95%, grey);
+	border-radius: 2px;
+	margin: 2px 0px;
+	padding: 0.667em 0.5em !important
+}
+
+.beepboxEditor .instrument-settings-title {
+	background: color-mix(in srgb, ${ColorConfig.editorBackground} 95%, grey);
+	color: currentColor;
+	font-weight: 1000;
+	margin: -3px 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding-top: 2px;
+	padding-bottom: 0.67em;
+}
+
 
 .beepboxEditor .effect-container.effect-drop-before {
     box-shadow: 0 -2px 0 ${ColorConfig.uiWidgetFocus};

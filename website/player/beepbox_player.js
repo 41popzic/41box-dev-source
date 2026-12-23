@@ -418,7 +418,7 @@ var beepbox = (function (exports) {
         static generateSineWave() {
             const wave = new Float32Array(_a$1.sineWaveLength + 1);
             for (let i = 0; i < _a$1.sineWaveLength + 1; i++) {
-                wave[i] = Math.sin(i * Math.PI * 2.0 / _a$1.sineWaveLength);
+                wave[i] = Math.sin(i * 3.14159265358979323846264 * 2.0 / _a$1.sineWaveLength);
             }
             return wave;
         }
@@ -569,9 +569,9 @@ var beepbox = (function (exports) {
     Config.instrumentCountMin = 1;
     Config.layeredInstrumentCountMax = 10;
     Config.patternInstrumentCountMax = 10;
-    Config.partsPerBeat = 24;
+    Config.partsPerBeat = 240;
     Config.ticksPerPart = 2;
-    Config.ticksPerArpeggio = 3;
+    Config.ticksPerArpeggio = 30;
     Config.arpeggioPatterns = [[0], [0, 1], [0, 1, 2, 1], [0, 1, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7]];
     Config.rhythms = toNameMap([
         { name: "÷1", stepsPerBeat: 1, roundUpThresholds: null },
@@ -747,7 +747,7 @@ var beepbox = (function (exports) {
     Config.filterSimpleCutRange = 11;
     Config.filterSimplePeakRange = 8;
     Config.fadeInRange = 10;
-    Config.fadeOutTicks = [-24, -12, -6, -3, -1, 6, 12, 24, 48, 72, 96];
+    Config.fadeOutTicks = [-240, -120, -60, -30, -10, 60, 120, 240, 480, 720, 960];
     Config.fadeOutNeutral = 4;
     Config.transitions = toNameMap([
         { name: "normal", isSeamless: false, continues: false, slides: false, slideTicks: 3, includeAdjacentPatterns: false },
@@ -14560,6 +14560,9 @@ var beepbox = (function (exports) {
             }
         }
         writePartDuration(value) {
+            if (!Number.isInteger(value) || value < 1 || value > 1000000) {
+                console.error("invalid part duration", value);
+            }
             this.writeLongTail(1, 3, value);
         }
         writePinCount(value) {
@@ -14589,6 +14592,9 @@ var beepbox = (function (exports) {
         }
         lengthBase64() {
             return Math.ceil(this._index / 6);
+        }
+        lengthBits() {
+            return this._index;
         }
     }
     function makeNotePin(interval, time, size) {
@@ -15742,7 +15748,6 @@ var beepbox = (function (exports) {
             this.chorus = 0;
             this.chorusMuted = false;
             this.reverb = 0;
-            this.reverbDelay = 0;
             this.reverbShelfHz = 32;
             this.reverbShelfGain = 6;
             this.reverbMuted = false;
@@ -15844,7 +15849,6 @@ var beepbox = (function (exports) {
             this.chorus = Config.chorusRange - 1;
             this.chorusMuted = false;
             this.reverb = 0;
-            this.reverbDelay = 0;
             this.reverbShelfHz = 32;
             this.reverbShelfGain = 6;
             this.reverbMuted = false;
@@ -16275,7 +16279,6 @@ var beepbox = (function (exports) {
             }
             if (effectsIncludeReverb(this.effects)) {
                 instrumentObject["reverb"] = Math.round(100 * this.reverb / (Config.reverbRange - 1));
-                instrumentObject["reverbDelay"] = this.reverbDelay;
                 instrumentObject["reverbShelfHz"] = this.reverbShelfHz;
                 instrumentObject["reverbShelfGain"] = this.reverbShelfGain;
                 instrumentObject["reverbMuted"] = this.reverbMuted;
@@ -16431,7 +16434,7 @@ var beepbox = (function (exports) {
             return instrumentObject;
         }
         fromJsonObject(instrumentObject, isNoiseChannel, isModChannel, useSlowerRhythm, useFastTwoNoteArp, songSequences, legacyGlobalReverb = 0, jsonFormat = Config.jsonFormat) {
-            var _a, _b, _c;
+            var _a, _b;
             if (instrumentObject == undefined)
                 instrumentObject = {};
             const format = jsonFormat.toLowerCase();
@@ -16760,13 +16763,11 @@ var beepbox = (function (exports) {
             }
             if (instrumentObject["reverb"] != undefined) {
                 this.reverb = clamp(0, Config.reverbRange, Math.round((Config.reverbRange - 1) * (instrumentObject["reverb"] | 0) / 100));
-                this.reverbDelay = clamp(0, Config.reverbDelayRange, (_a = instrumentObject["reverbDelay"]) !== null && _a !== void 0 ? _a : 5);
-                this.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, (_b = instrumentObject["reverbShelfHz"]) !== null && _b !== void 0 ? _b : 32);
-                this.reverbShelfGain = clamp(0, Config.reverbShelfGainRange, (_c = instrumentObject["reverbShelfGain"]) !== null && _c !== void 0 ? _c : 6);
+                this.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, (_a = instrumentObject["reverbShelfHz"]) !== null && _a !== void 0 ? _a : 32);
+                this.reverbShelfGain = clamp(0, Config.reverbShelfGainRange, (_b = instrumentObject["reverbShelfGain"]) !== null && _b !== void 0 ? _b : 6);
             }
             else {
                 this.reverb = legacyGlobalReverb;
-                this.reverbDelay = 0;
                 this.reverbShelfHz = 32;
                 this.reverbShelfGain = 6;
             }
@@ -17607,6 +17608,9 @@ var beepbox = (function (exports) {
                 this.initToDefault(true);
             }
         }
+        get partsPerPattern() {
+            return this.beatsPerBar * Config.partsPerBeat;
+        }
         getChannelCount() {
             return this.pitchChannelCount + this.noiseChannelCount + this.modChannelCount;
         }
@@ -17952,7 +17956,6 @@ var beepbox = (function (exports) {
                     }
                     if (effectsIncludeReverb(instrument.effects)) {
                         buffer.push(base64IntToCharCode[instrument.reverb]);
-                        buffer.push(base64IntToCharCode[instrument.reverbDelay]);
                         buffer.push(base64IntToCharCode[instrument.reverbShelfHz]);
                         buffer.push(base64IntToCharCode[instrument.reverbShelfGain]);
                         buffer.push(base64IntToCharCode[instrument.reverbMuted ? 1 : 0]);
@@ -18267,13 +18270,13 @@ var beepbox = (function (exports) {
                             if (note.start < curPart && isModChannel) {
                                 bits.write(2, 0);
                                 bits.write(1, 1);
-                                bits.writePartDuration(curPart - note.start);
+                                bits.writePartDuration(Math.round((curPart - note.start)));
                             }
                             if (note.start > curPart) {
                                 bits.write(2, 0);
                                 if (isModChannel)
                                     bits.write(1, 0);
-                                bits.writePartDuration(note.start - curPart);
+                                bits.writePartDuration(Math.round((note.start - curPart)));
                             }
                             shapeBits.clear();
                             if (note.pitches.length == 1) {
@@ -18305,7 +18308,7 @@ var beepbox = (function (exports) {
                                 else {
                                     shapeBits.write(1, 0);
                                 }
-                                shapeBits.writePartDuration(pin.time - shapePart);
+                                shapeBits.writePartDuration(Math.round((pin.time - shapePart)));
                                 shapePart = pin.time;
                                 if (!isModChannel) {
                                     shapeBits.write(bitsPerNoteSize, pin.size);
@@ -18314,7 +18317,7 @@ var beepbox = (function (exports) {
                                     shapeBits.write(10, pin.size);
                                 }
                             }
-                            const shapeString = String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
+                            const shapeString = shapeBits.lengthBits() + ":" + String.fromCharCode.apply(null, shapeBits.encodeBase64([]));
                             const shapeIndex = recentShapes.indexOf(shapeString);
                             if (shapeIndex == -1) {
                                 bits.write(2, 1);
@@ -18376,7 +18379,7 @@ var beepbox = (function (exports) {
                             bits.write(2, 0);
                             if (isModChannel)
                                 bits.write(1, 0);
-                            bits.writePartDuration(this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart);
+                            bits.writePartDuration(Math.round((this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart)));
                         }
                     }
                     else {
@@ -19733,10 +19736,10 @@ var beepbox = (function (exports) {
                                         instrument.echoSustain = sustain.value;
                                         charIndex = sustain.cursor;
                                     }
-                                    if (!from41Box || (from41Box && beforeFour)) {
-                                        const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 10 + 10;
+                                    if (!from41Box || beforeFour) {
+                                        const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                                         const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
-                                        instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep);
+                                        instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep) + 8;
                                     }
                                     else {
                                         const delay = readVLQ(compressed, charIndex);
@@ -19767,14 +19770,11 @@ var beepbox = (function (exports) {
                                 if (effectsIncludeReverb(instrument.effects)) {
                                     if (fromBeepBox) {
                                         instrument.reverb = clamp(0, Config.reverbRange, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * Config.reverbRange / 3.0));
-                                        instrument.reverbDelay = 0;
                                         instrument.reverbShelfHz = 32;
                                         instrument.reverbShelfGain = 6;
                                     }
                                     else {
                                         instrument.reverb = clamp(0, Config.reverbRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                        if (!beforeFour && from41Box)
-                                            instrument.reverbDelay = clamp(0, Config.reverbDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                                         if (!beforeFour && from41Box)
                                             instrument.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                                         if (!beforeFour && from41Box)
@@ -20382,7 +20382,7 @@ var beepbox = (function (exports) {
                             let largerChords = !((beforeFour && fromJummBox) || fromBeepBox);
                             let recentPitchBitLength = (largerChords ? 4 : 3);
                             let recentPitchLength = (largerChords ? 16 : 8);
-                            let useFortyOneScale = (from41Box && beforeFour) ? 10 : 1;
+                            let useFortyOneScale = from41Box ? 1 : 10;
                             if (beforeThree && fromBeepBox) {
                                 channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                                 charIndex++;
@@ -20715,7 +20715,7 @@ var beepbox = (function (exports) {
                                                     }
                                                 }
                                             }
-                                            curPart = validateRange(0, this.beatsPerBar * Config.partsPerBeat, note.end);
+                                            curPart = validateRange(0, this.beatsPerBar * Config.partsPerBeat, Math.min(this.beatsPerBar * Config.partsPerBeat, note.end));
                                         }
                                     }
                                     newNotes.length = noteCount;
@@ -21588,7 +21588,6 @@ var beepbox = (function (exports) {
                     seq.fromJsonObject(sequence, jsonFormat);
                     this.sequences.push(seq);
                 }
-                console.log(this.sequences);
             }
             let maxInstruments = 1;
             let maxPatterns = 1;
@@ -22822,10 +22821,6 @@ var beepbox = (function (exports) {
             this.reverbShelfPrevInput1R = 0.0;
             this.reverbShelfPrevInput2R = 0.0;
             this.reverbShelfPrevInput3R = 0.0;
-            this.reverbDelay = 0.0;
-            this.reverbPreDelayLineL = null;
-            this.reverbPreDelayLineR = null;
-            this.reverbPreDelayPos = 0;
             this.reverbMuted = false;
             this.phaserSamplesL = null;
             this.phaserSamplesR = null;
@@ -22898,12 +22893,6 @@ var beepbox = (function (exports) {
                 }
                 if (this.reverbDelayLineR == null) {
                     this.reverbDelayLineR = new Float32Array(Config.reverbDelayBufferSize);
-                }
-                if (this.reverbPreDelayLineL == null) {
-                    this.reverbPreDelayLineL = new Float32Array(Config.reverbPreDelayBufferSize);
-                }
-                if (this.reverbPreDelayLineR == null) {
-                    this.reverbPreDelayLineR = new Float32Array(Config.reverbPreDelayBufferSize);
                 }
             }
             if (effectsIncludePhaser(instrument.effects)) {
@@ -23020,7 +23009,6 @@ var beepbox = (function (exports) {
             this.reverbShelfPrevInput1R = 0.0;
             this.reverbShelfPrevInput2R = 0.0;
             this.reverbShelfPrevInput3R = 0.0;
-            this.reverbDelay = 0.0;
             if (this.phaserSamplesL != null)
                 for (let i = 0; i < this.phaserSamplesL.length; i++)
                     this.phaserSamplesL[i] = 0.0;
@@ -23070,11 +23058,9 @@ var beepbox = (function (exports) {
             }
             if (this.reverbDelayLineDirtyL) {
                 this.reverbDelayLineL.fill(0.0);
-                this.reverbPreDelayLineL.fill(0.0);
             }
             if (this.reverbDelayLineDirtyR) {
                 this.reverbDelayLineR.fill(0.0);
-                this.reverbPreDelayLineR.fill(0.0);
             }
             if (this.granularDelayLineDirty) {
                 for (let i = 0; i < this.granularDelayLineL.length; i++)
@@ -23478,8 +23464,8 @@ var beepbox = (function (exports) {
                     useEchoSustainStart = Math.max(0.0, synth.getModValue(Config.modulators.dictionary["echo"].index, channelIndex, instrumentIndex, false));
                     useEchoSustainEnd = Math.max(0.0, synth.getModValue(Config.modulators.dictionary["echo"].index, channelIndex, instrumentIndex, true));
                 }
-                const echoMultStart = Math.min(1.0, Math.pow(echoSustainEnvelopeStart * useEchoSustainStart / Config.echoSustainRange, 1.1)) * 0.9;
-                const echoMultEnd = Math.min(1.0, Math.pow(echoSustainEnvelopeEnd * useEchoSustainEnd / Config.echoSustainRange, 1.1)) * 0.9;
+                const echoMultStart = Math.min(1.0, Math.pow(echoSustainEnvelopeStart * useEchoSustainStart / Config.echoSustainRange, 1.1)) * 1;
+                const echoMultEnd = Math.min(1.0, Math.pow(echoSustainEnvelopeEnd * useEchoSustainEnd / Config.echoSustainRange, 1.1)) * 1;
                 this.echoMult = echoMultStart;
                 this.echoMultDelta = Math.max(0.0, (echoMultEnd - echoMultStart) / roundedSamplesPerTick);
                 maxEchoMult = Math.max(echoMultStart, echoMultEnd);
@@ -23488,6 +23474,8 @@ var beepbox = (function (exports) {
                 let useEchoDelayStart = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeStart;
                 let useEchoDelayEnd = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeEnd;
                 if (instrument.echoDelay == 0)
+                    this.echoMult = 0;
+                if (instrument.echoFeedback == 0)
                     this.echoMult = 0;
                 if (synth.isModActive(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex)) {
                     useEchoDelayStart = synth.getModValue(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex, false) * Config.echoDelayStep * echoDelayEnvelopeStart;
@@ -23511,7 +23499,7 @@ var beepbox = (function (exports) {
                 this.echoShelfA1 = Synth.tempFilterStartCoefficients.a[1];
                 this.echoShelfB0 = Synth.tempFilterStartCoefficients.b[0];
                 this.echoShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-                const echoCycles = instrument.echoFeedback != 0 ? instrument.echoFeedback : NaN;
+                const echoCycles = instrument.echoFeedback;
                 this.echoFeedback = echoCycles <= 0 ? 0 : Math.pow(0.01, 1 / echoCycles);
                 this.echoMuted = instrument.echoMuted;
             }
@@ -23604,11 +23592,6 @@ var beepbox = (function (exports) {
                 this.reverbShelfA1 = Synth.tempFilterStartCoefficients.a[1];
                 this.reverbShelfB0 = Synth.tempFilterStartCoefficients.b[0];
                 this.reverbShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-                this.reverbDelay = instrument.reverbDelay;
-                this.reverbShelfA1 = Synth.tempFilterStartCoefficients.a[1];
-                this.reverbShelfB0 = Synth.tempFilterStartCoefficients.b[0];
-                this.reverbShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-                this.reverbDelay = instrument.reverbDelay;
                 this.reverbMuted = instrument.reverbMuted;
             }
             if (this.tonesAddedInThisTick) {
@@ -23642,7 +23625,7 @@ var beepbox = (function (exports) {
                     const attenuationPerSecond = Math.pow(averageMult, 1.0 / averageReverbDelaySeconds);
                     const halfLife = -1.0 / Math.log2(attenuationPerSecond);
                     const reverbDuration = halfLife * halfLifeMult;
-                    delayDuration += reverbDuration + Math.max(0, this.reverbDelay * Config.reverbDelayStepTicks - (this.reverbDelay > 1 ? 80 : 0)) * samplesPerTick / samplesPerSecond;
+                    delayDuration += reverbDuration;
                 }
                 if (usesGranular) {
                     this.computeGrains = false;
@@ -25687,7 +25670,7 @@ var beepbox = (function (exports) {
                                 }
                                 if ((!transition.continues && !forceContinueAtStart) || prevNoteForThisTone == null) {
                                     if (useStrumSpeed)
-                                        strumOffsetParts += (instrument.strumParts);
+                                        strumOffsetParts += (instrument.strumParts * 10);
                                 }
                                 const atNoteStart = (Config.ticksPerPart * noteStartPart == currentTick);
                                 let tone;
@@ -28163,13 +28146,9 @@ var beepbox = (function (exports) {
                     const flangerReadIndexA = flangerReadFloor & flangerMask;
                     const flangerReadIndexB = (flangerReadFloor + 1) & flangerMask;
 
-                    const flangerTapL =
-                        flangerDelayLineL[flangerReadIndexA] +
-                        (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
+                    const flangerTapL = flangerDelayLineL[flangerReadIndexA] + (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerTapR =
-                        flangerDelayLineR[flangerReadIndexA] +
-                        (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
+                    const flangerTapR = flangerDelayLineR[flangerReadIndexA] + (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
 
                     flangerDelayLineL[flangerDelayPos] = sampleL + flangerTapL * flangerFeedback;
                     flangerDelayLineR[flangerDelayPos] = sampleR + flangerTapR * flangerFeedback;
@@ -28244,8 +28223,8 @@ var beepbox = (function (exports) {
                     const echoFilteredL = echoShelfSampleL;
                     const echoFilteredR = echoShelfSampleR;
 
-                    sampleL = echoInputL + echoFilteredL * echoMult;
-                    sampleR = echoInputR + echoFilteredR * echoMult;
+                    sampleL = echoInputL * (1.0 - echoMult) + echoFilteredL * echoMult;
+                    sampleR = echoInputR * (1.0 - echoMult) + echoFilteredR * echoMult;
 
                     echoDelayLineL[echoDelayPos] = echoInputL * delayInputMult + echoFilteredL * echoFeedback;
                     echoDelayLineR[echoDelayPos] = echoInputR * delayInputMult + echoFilteredR * echoFeedback;
@@ -28282,20 +28261,12 @@ var beepbox = (function (exports) {
                     instrumentState.reverbDelayLineDirtyL = true;
                     instrumentState.reverbDelayLineDirtyR = true;
                     let reverbDelayPos = instrumentState.reverbDelayPos & reverbMask;
-
-                    const reverbPreDelayLineL = instrumentState.reverbPreDelayLineL;
-                    const reverbPreDelayLineR = instrumentState.reverbPreDelayLineR;
-                    const preDelayMask = Config.reverbPreDelayBufferMask >>> 0;
-                    let reverbPreDelayPos = instrumentState.reverbPreDelayPos & preDelayMask;
                     
                     let reverb = +instrumentState.reverbMult;
                     const reverbDelta = +instrumentState.reverbMultDelta;
 
-                    const reverbDelay = +instrumentState.reverbDelay;
-
                     //const reverbFeedback = 0.45;
                     
-                    const reverbPreDelaySamples = reverbDelay * Config.reverbDelayStepTicks * synth.getSamplesPerTick() - (reverbDelay > 1 ? synth.getSamplesPerTick() * 80 : 0);
                     const reverbShelfA1 = +instrumentState.reverbShelfA1;
                     const reverbShelfB0 = +instrumentState.reverbShelfB0;
                     const reverbShelfB1 = +instrumentState.reverbShelfB1;
@@ -28334,21 +28305,12 @@ var beepbox = (function (exports) {
                     const reverbSample2R = reverbDelayLineR[reverbDelayPos2];
                     const reverbSample3R = reverbDelayLineR[reverbDelayPos3];
 
-                    reverbPreDelayLineL[reverbPreDelayPos] = sampleL;
-                    reverbPreDelayLineR[reverbPreDelayPos] = sampleR;
-
-                    const preDelayPos = (reverbPreDelayPos - reverbPreDelaySamples) & preDelayMask;
-                    const delayedSampleL = reverbPreDelayLineL[preDelayPos];
-                    const delayedSampleR = reverbPreDelayLineR[preDelayPos];
-
-                    reverbPreDelayPos = (reverbPreDelayPos + 1) & preDelayMask;
-
-                    const reverbTemp0L = -(reverbSample0L + delayedSampleL) + reverbSample1L;
-                    const reverbTemp1L = -(reverbSample0L + delayedSampleL) - reverbSample1L;
+                    const reverbTemp0L = -(reverbSample0L + sampleL) + reverbSample1L;
+                    const reverbTemp1L = -(reverbSample0L + sampleL) - reverbSample1L;
                     const reverbTemp2L = -reverbSample2L + reverbSample3L;
                     const reverbTemp3L = -reverbSample2L - reverbSample3L;
-                    const reverbTemp0R = -(reverbSample0R + delayedSampleR) + reverbSample1R;
-                    const reverbTemp1R = -(reverbSample0R + delayedSampleR) - reverbSample1R;
+                    const reverbTemp0R = -(reverbSample0R + sampleR) + reverbSample1R;
+                    const reverbTemp1R = -(reverbSample0R + sampleR) - reverbSample1R;
                     const reverbTemp2R = -reverbSample2R + reverbSample3R;
                     const reverbTemp3R = -reverbSample2R - reverbSample3R;
                     const reverbShelfInput0L = (reverbTemp0L + reverbTemp2L) * reverb;
@@ -28398,11 +28360,7 @@ var beepbox = (function (exports) {
                     Synth.sanitizeDelayLine(reverbDelayLineR, reverbDelayPos +  6426, reverbMask);
                     Synth.sanitizeDelayLine(reverbDelayLineR, reverbDelayPos + 10907, reverbMask);
 
-                    Synth.sanitizeDelayLine(reverbPreDelayLineL, reverbPreDelayPos, preDelayMask);
-                    Synth.sanitizeDelayLine(reverbPreDelayLineR, reverbPreDelayPos, preDelayMask);
-
                     instrumentState.reverbDelayPos = reverbDelayPos;
-                    instrumentState.reverbPreDelayPos = reverbPreDelayPos;
                     instrumentState.reverbMult = reverb;
 
                     if (!Number.isFinite(reverbShelfSample0L) || Math.abs(reverbShelfSample0L) < epsilon) reverbShelfSample0L = 0.0;

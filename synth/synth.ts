@@ -1852,7 +1852,7 @@ export class Instrument {
     public chorus: number = 0;
     public chorusMuted: boolean = false;
     public reverb: number = 0;
-    public reverbDelay: number = 0;
+    //public reverbDelay: number = 0;
     public reverbShelfHz: number = 32;
     public reverbShelfGain: number = 6;
     public reverbMuted: boolean = false;
@@ -1990,7 +1990,7 @@ export class Instrument {
         this.chorus = Config.chorusRange - 1;
         this.chorusMuted = false;
         this.reverb = 0;
-        this.reverbDelay = 0;
+        //this.reverbDelay = 0;
         this.reverbShelfHz = 32;
         this.reverbShelfGain = 6;
         this.reverbMuted = false;
@@ -2447,7 +2447,7 @@ export class Instrument {
         }
         if (effectsIncludeReverb(this.effects)) {
             instrumentObject["reverb"] = Math.round(100 * this.reverb / (Config.reverbRange - 1));
-            instrumentObject["reverbDelay"] = this.reverbDelay;
+            //instrumentObject["reverbDelay"] = this.reverbDelay;
             instrumentObject["reverbShelfHz"] = this.reverbShelfHz;
             instrumentObject["reverbShelfGain"] = this.reverbShelfGain;
             instrumentObject["reverbMuted"] = this.reverbMuted;
@@ -2963,12 +2963,12 @@ export class Instrument {
 
         if (instrumentObject["reverb"] != undefined) {
             this.reverb = clamp(0, Config.reverbRange, Math.round((Config.reverbRange - 1) * (instrumentObject["reverb"] | 0) / 100));
-            this.reverbDelay = clamp(0, Config.reverbDelayRange, instrumentObject["reverbDelay"] ?? 5); // Icl I forgot what the fallback was -41popzic
+            //this.reverbDelay = clamp(0, Config.reverbDelayRange, instrumentObject["reverbDelay"] ?? 5); // Icl I forgot what the fallback was -41popzic
             this.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, instrumentObject["reverbShelfHz"] ?? 32);
             this.reverbShelfGain = clamp(0, Config.reverbShelfGainRange, instrumentObject["reverbShelfGain"] ?? 6);
         } else {
             this.reverb = legacyGlobalReverb;
-            this.reverbDelay = 0;
+            //this.reverbDelay = 0;
             this.reverbShelfHz = 32;
             this.reverbShelfGain = 6;
         }
@@ -3624,6 +3624,7 @@ export class Song {
     private static readonly _latestSlarmoosBoxVersion: number = 5;
     private static readonly _oldest41BoxVersion: number = 1;
     private static readonly _latest41BoxVersion: number = 4;
+    //private static readonly _current41BoxSubVersion: number = 1; // This is used for bugfixes. E.g. 1.4 to 1.4.1 would increment this.
     // One-character variant detection at the start of URL to distinguish variants such as JummBox, Or Goldbox. "j" and "g" respectively
     //also "u" is ultrabox lol
     private static readonly _variant = 0x70; //"p" ~ 41Box
@@ -4293,7 +4294,7 @@ export class Song {
                 }
                 if (effectsIncludeReverb(instrument.effects)) {
                     buffer.push(base64IntToCharCode[instrument.reverb]);
-                    buffer.push(base64IntToCharCode[instrument.reverbDelay]);
+                    //buffer.push(base64IntToCharCode[instrument.reverbDelay]);
                     buffer.push(base64IntToCharCode[instrument.reverbShelfHz]);
                     buffer.push(base64IntToCharCode[instrument.reverbShelfGain]);
                     buffer.push(base64IntToCharCode[instrument.reverbMuted ? 1 : 0]);
@@ -4635,7 +4636,6 @@ export class Song {
             let lastPitch: number = (isNoiseChannel ? 4 : octaveOffset);
             const recentPitches: number[] = isModChannel ? [0, 1, 2, 3, 4, 5] : (isNoiseChannel ? [4, 6, 7, 2, 3, 8, 0, 10] : [0, 7, 12, 19, 24, -5, -12]);
             const recentShapes: string[] = [];
-            const patternTimingScale: number = 1000; // For serializing odd rhythms -41popzic
             for (let i: number = 0; i < recentPitches.length; i++) {
                 recentPitches[i] += octaveOffset;
             }
@@ -4658,13 +4658,13 @@ export class Song {
                         if (note.start < curPart && isModChannel) {
                             bits.write(2, 0); // rest, then...
                             bits.write(1, 1); // negative offset
-                            bits.writePartDuration(Math.round((curPart - note.start) * patternTimingScale));
+                            bits.writePartDuration(Math.round((curPart - note.start)));
                         }
 
                         if (note.start > curPart) {
                             bits.write(2, 0); // rest
                             if (isModChannel) bits.write(1, 0); // positive offset, only needed for mod channels
-                            bits.writePartDuration(Math.round((note.start - curPart) * patternTimingScale));
+                            bits.writePartDuration(Math.round((note.start - curPart)));
                         }
 
                         shapeBits.clear();
@@ -4704,7 +4704,7 @@ export class Song {
                             } else {
                                 shapeBits.write(1, 0);
                             }
-                            shapeBits.writePartDuration(Math.round((pin.time - shapePart) * patternTimingScale));
+                            shapeBits.writePartDuration(Math.round((pin.time - shapePart)));
                             shapePart = pin.time;
                             if (!isModChannel) {
                                 shapeBits.write(bitsPerNoteSize, pin.size);
@@ -4771,7 +4771,7 @@ export class Song {
                     if (curPart < this.beatsPerBar * Config.partsPerBeat + (+isModChannel)) {
                         bits.write(2, 0); // rest
                         if (isModChannel) bits.write(1, 0); // positive offset
-                        bits.writePartDuration(Math.round((this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart) * patternTimingScale));
+                        bits.writePartDuration(Math.round((this.beatsPerBar * Config.partsPerBeat + (+isModChannel) - curPart)));
                     }
                 } else {
                     bits.write(1, 0);
@@ -6167,10 +6167,10 @@ export class Song {
                             instrument.echoSustain = sustain.value;
                             charIndex = sustain.cursor;
                         }
-                        if (!from41Box || (from41Box && beforeFour)) {
-                            const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * 10 + 10;
+                        if (!from41Box || beforeFour) {
+                            const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                             const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
-                            instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep);
+                            instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep) + 8;
                         } else {
                             const delay = readVLQ(compressed, charIndex);
                             instrument.echoDelay = delay.value;
@@ -6200,12 +6200,12 @@ export class Song {
                     if (effectsIncludeReverb(instrument.effects)) {
                         if (fromBeepBox) {
                             instrument.reverb = clamp(0, Config.reverbRange, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * Config.reverbRange / 3.0));
-                            instrument.reverbDelay = 0;
+                            //instrument.reverbDelay = 0;
                             instrument.reverbShelfHz = 32;
                             instrument.reverbShelfGain = 6;
                         } else {
                             instrument.reverb = clamp(0, Config.reverbRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            if (!beforeFour && from41Box) instrument.reverbDelay = clamp(0, Config.reverbDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
+                            //if (!beforeFour && from41Box) instrument.reverbDelay = clamp(0, Config.reverbDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
                             if (!beforeFour && from41Box) instrument.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
                             if (!beforeFour && from41Box) instrument.reverbShelfGain = clamp(0, Config.reverbShelfGainRange + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
                             if (from41Box && !beforeFour) instrument.reverbMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
@@ -6777,7 +6777,7 @@ export class Song {
                 let largerChords: boolean = !((beforeFour && fromJummBox) || fromBeepBox);
                 let recentPitchBitLength: number = (largerChords ? 4 : 3);
                 let recentPitchLength: number = (largerChords ? 16 : 8);
-                let useFortyOneScale: number = (from41Box) ? (beforeFour ? 0.01 : 0.001) : 1;
+                let useFortyOneScale: number = from41Box ? 1 : 10;
                 if (beforeThree && fromBeepBox) {
                     channelIndex = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
 
@@ -9444,10 +9444,10 @@ class InstrumentState {
     public reverbShelfPrevInput1R: number = 0.0;
     public reverbShelfPrevInput2R: number = 0.0;
     public reverbShelfPrevInput3R: number = 0.0;
-    public reverbDelay: number = 0.0;
-    public reverbPreDelayLineL: Float32Array | null = null;
-    public reverbPreDelayLineR: Float32Array | null = null;
-    public reverbPreDelayPos: number = 0;
+    //public reverbDelay: number = 0.0;
+    //public reverbPreDelayLineL: Float32Array | null = null;
+    //public reverbPreDelayLineR: Float32Array | null = null;
+    //public reverbPreDelayPos: number = 0;
     public reverbMuted: boolean = false;
 
     public phaserSamplesL: Float32Array | null = null;
@@ -9532,13 +9532,13 @@ class InstrumentState {
                 this.reverbDelayLineR = new Float32Array(Config.reverbDelayBufferSize);
             }
 
-            if (this.reverbPreDelayLineL == null) {
-                this.reverbPreDelayLineL = new Float32Array(Config.reverbPreDelayBufferSize);
-            }
+            //if (this.reverbPreDelayLineL == null) {
+            //    this.reverbPreDelayLineL = new Float32Array(Config.reverbPreDelayBufferSize);
+            //}
 
-            if (this.reverbPreDelayLineR == null) {
-                this.reverbPreDelayLineR = new Float32Array(Config.reverbPreDelayBufferSize);
-            }
+            //if (this.reverbPreDelayLineR == null) {
+            //    this.reverbPreDelayLineR = new Float32Array(Config.reverbPreDelayBufferSize);
+            //}
         }
         if (effectsIncludePhaser(instrument.effects)) {
             if (this.phaserSamplesL == null) {
@@ -9658,7 +9658,7 @@ class InstrumentState {
         this.reverbShelfPrevInput1R = 0.0;
         this.reverbShelfPrevInput2R = 0.0;
         this.reverbShelfPrevInput3R = 0.0;
-        this.reverbDelay = 0.0;        
+        //this.reverbDelay = 0.0;        
         if (this.phaserSamplesL != null) for (let i: number = 0; i < this.phaserSamplesL.length; i++) this.phaserSamplesL[i] = 0.0;
         if (this.phaserPrevInputsL != null) for (let i: number = 0; i < this.phaserPrevInputsL.length; i++) this.phaserPrevInputsL[i] = 0.0;
         if (this.phaserSamplesR != null) for (let i: number = 0; i < this.phaserSamplesR.length; i++) this.phaserSamplesR[i] = 0.0;
@@ -9702,11 +9702,11 @@ class InstrumentState {
         }
         if (this.reverbDelayLineDirtyL) {
             this.reverbDelayLineL!.fill(0.0);
-            this.reverbPreDelayLineL!.fill(0.0);
+            //this.reverbPreDelayLineL!.fill(0.0);
         }
         if (this.reverbDelayLineDirtyR) {
             this.reverbDelayLineR!.fill(0.0);
-            this.reverbPreDelayLineR!.fill(0.0);
+            //this.reverbPreDelayLineR!.fill(0.0);
         }
         if (this.granularDelayLineDirty) {
             for (let i: number = 0; i < this.granularDelayLineL!.length; i++) this.granularDelayLineL![i] = 0.0;
@@ -10210,8 +10210,8 @@ class InstrumentState {
                 useEchoSustainStart = Math.max(0.0, synth.getModValue(Config.modulators.dictionary["echo"].index, channelIndex, instrumentIndex, false));
                 useEchoSustainEnd = Math.max(0.0, synth.getModValue(Config.modulators.dictionary["echo"].index, channelIndex, instrumentIndex, true));
             }
-            const echoMultStart: number = Math.min(1.0, Math.pow(echoSustainEnvelopeStart * useEchoSustainStart / Config.echoSustainRange, 1.1)) * 0.9;
-            const echoMultEnd: number = Math.min(1.0, Math.pow(echoSustainEnvelopeEnd * useEchoSustainEnd / Config.echoSustainRange, 1.1)) * 0.9;
+            const echoMultStart: number = Math.min(1.0, Math.pow(echoSustainEnvelopeStart * useEchoSustainStart / Config.echoSustainRange, 1.1)) * 1;
+            const echoMultEnd: number = Math.min(1.0, Math.pow(echoSustainEnvelopeEnd * useEchoSustainEnd / Config.echoSustainRange, 1.1)) * 1;
             this.echoMult = echoMultStart;
             this.echoMultDelta = Math.max(0.0, (echoMultEnd - echoMultStart) / roundedSamplesPerTick);
             maxEchoMult = Math.max(echoMultStart, echoMultEnd);
@@ -10227,6 +10227,7 @@ class InstrumentState {
             let useEchoDelayStart = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeStart; // Weird that echo delay needs to be multiplied by four
             let useEchoDelayEnd = instrument.echoDelay * 4 * Config.echoDelayStep * echoDelayEnvelopeEnd;
             if (instrument.echoDelay == 0) this.echoMult = 0; // No echo should be audible if there is no delay.
+            if (instrument.echoFeedback == 0) this.echoMult = 0; // Same thing
 
             // Check for echo delay mods
             if (synth.isModActive(Config.modulators.dictionary["echo delay"].index, channelIndex, instrumentIndex)) {
@@ -10254,7 +10255,7 @@ class InstrumentState {
             this.echoShelfB0 = Synth.tempFilterStartCoefficients.b[0];
             this.echoShelfB1 = Synth.tempFilterStartCoefficients.b[1];
             
-            const echoCycles = instrument.echoFeedback != 0 ? instrument.echoFeedback : NaN; // I shouldn't use NaN here but why not. If it works it works
+            const echoCycles = instrument.echoFeedback;
             this.echoFeedback = echoCycles <= 0 ? 0 : Math.pow(0.01, 1 / echoCycles);
             this.echoMuted = instrument.echoMuted;
         }
@@ -10369,11 +10370,7 @@ class InstrumentState {
             this.reverbShelfA1 = Synth.tempFilterStartCoefficients.a[1];
             this.reverbShelfB0 = Synth.tempFilterStartCoefficients.b[0];
             this.reverbShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-            this.reverbDelay = instrument.reverbDelay;
-            this.reverbShelfA1 = Synth.tempFilterStartCoefficients.a[1];
-            this.reverbShelfB0 = Synth.tempFilterStartCoefficients.b[0];
-            this.reverbShelfB1 = Synth.tempFilterStartCoefficients.b[1];
-            this.reverbDelay = instrument.reverbDelay;
+            //this.reverbDelay = instrument.reverbDelay;
             this.reverbMuted = instrument.reverbMuted;
         }
 
@@ -10414,7 +10411,7 @@ class InstrumentState {
                 const attenuationPerSecond: number = Math.pow(averageMult, 1.0 / averageReverbDelaySeconds);
                 const halfLife: number = -1.0 / Math.log2(attenuationPerSecond);
                 const reverbDuration: number = halfLife * halfLifeMult;
-                delayDuration += reverbDuration + Math.max(0, this.reverbDelay * Config.reverbDelayStepTicks - (this.reverbDelay > 1 ? 80 : 0)) * samplesPerTick / samplesPerSecond;
+                delayDuration += reverbDuration;
             }
 
             if (usesGranular) {
@@ -12851,7 +12848,7 @@ if (playSong && !this.countInMetronome) {
                             }
                             if ((!transition.continues && !forceContinueAtStart) || prevNoteForThisTone == null) {
                                 // if (useStrumSpeed) strumOffsetParts += Config.strumSpeedScale[instrument.strumParts];
-                                if (useStrumSpeed) strumOffsetParts += (instrument.strumParts); // I should probably find a better way than this
+                                if (useStrumSpeed) strumOffsetParts += (instrument.strumParts * 10); // I should probably find a better way than this
                             }
 
                             const atNoteStart: boolean = (Config.ticksPerPart * noteStartPart == currentTick);
@@ -15588,13 +15585,9 @@ if (playSong && !this.countInMetronome) {
                     const flangerReadIndexA = flangerReadFloor & flangerMask;
                     const flangerReadIndexB = (flangerReadFloor + 1) & flangerMask;
 
-                    const flangerTapL =
-                        flangerDelayLineL[flangerReadIndexA] +
-                        (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
+                    const flangerTapL = flangerDelayLineL[flangerReadIndexA] + (flangerDelayLineL[flangerReadIndexB] - flangerDelayLineL[flangerReadIndexA]) * flangerReadFraction;
 
-                    const flangerTapR =
-                        flangerDelayLineR[flangerReadIndexA] +
-                        (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
+                    const flangerTapR = flangerDelayLineR[flangerReadIndexA] + (flangerDelayLineR[flangerReadIndexB] - flangerDelayLineR[flangerReadIndexA]) * flangerReadFraction;
 
                     flangerDelayLineL[flangerDelayPos] = sampleL + flangerTapL * flangerFeedback;
                     flangerDelayLineR[flangerDelayPos] = sampleR + flangerTapR * flangerFeedback;
@@ -15669,8 +15662,8 @@ if (playSong && !this.countInMetronome) {
                     const echoFilteredL = echoShelfSampleL;
                     const echoFilteredR = echoShelfSampleR;
 
-                    sampleL = echoInputL + echoFilteredL * echoMult;
-                    sampleR = echoInputR + echoFilteredR * echoMult;
+                    sampleL = echoInputL * (1.0 - echoMult) + echoFilteredL * echoMult;
+                    sampleR = echoInputR * (1.0 - echoMult) + echoFilteredR * echoMult;
 
                     echoDelayLineL[echoDelayPos] = echoInputL * delayInputMult + echoFilteredL * echoFeedback;
                     echoDelayLineR[echoDelayPos] = echoInputR * delayInputMult + echoFilteredR * echoFeedback;
@@ -15707,20 +15700,12 @@ if (playSong && !this.countInMetronome) {
                     instrumentState.reverbDelayLineDirtyL = true;
                     instrumentState.reverbDelayLineDirtyR = true;
                     let reverbDelayPos = instrumentState.reverbDelayPos & reverbMask;
-
-                    const reverbPreDelayLineL = instrumentState.reverbPreDelayLineL;
-                    const reverbPreDelayLineR = instrumentState.reverbPreDelayLineR;
-                    const preDelayMask = Config.reverbPreDelayBufferMask >>> 0;
-                    let reverbPreDelayPos = instrumentState.reverbPreDelayPos & preDelayMask;
                     
                     let reverb = +instrumentState.reverbMult;
                     const reverbDelta = +instrumentState.reverbMultDelta;
 
-                    const reverbDelay = +instrumentState.reverbDelay;
-
                     //const reverbFeedback = 0.45;
                     
-                    const reverbPreDelaySamples = reverbDelay * Config.reverbDelayStepTicks * synth.getSamplesPerTick() - (reverbDelay > 1 ? synth.getSamplesPerTick() * 80 : 0);
                     const reverbShelfA1 = +instrumentState.reverbShelfA1;
                     const reverbShelfB0 = +instrumentState.reverbShelfB0;
                     const reverbShelfB1 = +instrumentState.reverbShelfB1;
@@ -15759,21 +15744,12 @@ if (playSong && !this.countInMetronome) {
                     const reverbSample2R = reverbDelayLineR[reverbDelayPos2];
                     const reverbSample3R = reverbDelayLineR[reverbDelayPos3];
 
-                    reverbPreDelayLineL[reverbPreDelayPos] = sampleL;
-                    reverbPreDelayLineR[reverbPreDelayPos] = sampleR;
-
-                    const preDelayPos = (reverbPreDelayPos - reverbPreDelaySamples) & preDelayMask;
-                    const delayedSampleL = reverbPreDelayLineL[preDelayPos];
-                    const delayedSampleR = reverbPreDelayLineR[preDelayPos];
-
-                    reverbPreDelayPos = (reverbPreDelayPos + 1) & preDelayMask;
-
-                    const reverbTemp0L = -(reverbSample0L + delayedSampleL) + reverbSample1L;
-                    const reverbTemp1L = -(reverbSample0L + delayedSampleL) - reverbSample1L;
+                    const reverbTemp0L = -(reverbSample0L + sampleL) + reverbSample1L;
+                    const reverbTemp1L = -(reverbSample0L + sampleL) - reverbSample1L;
                     const reverbTemp2L = -reverbSample2L + reverbSample3L;
                     const reverbTemp3L = -reverbSample2L - reverbSample3L;
-                    const reverbTemp0R = -(reverbSample0R + delayedSampleR) + reverbSample1R;
-                    const reverbTemp1R = -(reverbSample0R + delayedSampleR) - reverbSample1R;
+                    const reverbTemp0R = -(reverbSample0R + sampleR) + reverbSample1R;
+                    const reverbTemp1R = -(reverbSample0R + sampleR) - reverbSample1R;
                     const reverbTemp2R = -reverbSample2R + reverbSample3R;
                     const reverbTemp3R = -reverbSample2R - reverbSample3R;
                     const reverbShelfInput0L = (reverbTemp0L + reverbTemp2L) * reverb;
@@ -15823,11 +15799,7 @@ if (playSong && !this.countInMetronome) {
                     Synth.sanitizeDelayLine(reverbDelayLineR, reverbDelayPos +  6426, reverbMask);
                     Synth.sanitizeDelayLine(reverbDelayLineR, reverbDelayPos + 10907, reverbMask);
 
-                    Synth.sanitizeDelayLine(reverbPreDelayLineL, reverbPreDelayPos, preDelayMask);
-                    Synth.sanitizeDelayLine(reverbPreDelayLineR, reverbPreDelayPos, preDelayMask);
-
                     instrumentState.reverbDelayPos = reverbDelayPos;
-                    instrumentState.reverbPreDelayPos = reverbPreDelayPos;
                     instrumentState.reverbMult = reverb;
 
                     if (!Number.isFinite(reverbShelfSample0L) || Math.abs(reverbShelfSample0L) < epsilon) reverbShelfSample0L = 0.0;
