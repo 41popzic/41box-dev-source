@@ -283,7 +283,7 @@ const enum SongTagCode {
     arpeggioSpeed = CharCode.G, // added in JummBox URL version 3 for arpeggioSpeed, DEPRECATED
     harmonics = CharCode.H, // added in BeepBox URL version 7
     stringSustain = CharCode.I, // added in BeepBox URL version 9
-    rhythmEnabled = CharCode.J, // added in 41Box URL version 4
+    //                      = CharCode.J,
     loopType = CharCode.K, // added in 41Box URL version 4
     pan = CharCode.L, // added between 8 and 9, DEPRECATED
     customChipWave = CharCode.M, // added in JummBox URL version 1(?) for customChipWave
@@ -4048,8 +4048,7 @@ export class Song {
         buffer.push(SongTagCode.beatCount, base64IntToCharCode[this.beatsPerBar - 1]);
         buffer.push(SongTagCode.barCount, base64IntToCharCode[(this.barCount - 1) >> 6], base64IntToCharCode[(this.barCount - 1) & 0x3f]);
         buffer.push(SongTagCode.patternCount, base64IntToCharCode[(this.patternsPerChannel - 1) >> 6], base64IntToCharCode[(this.patternsPerChannel - 1) & 0x3f]);
-        buffer.push(SongTagCode.rhythm, base64IntToCharCode[this.rhythm]);
-        buffer.push(SongTagCode.rhythmEnabled, base64IntToCharCode[this.rhythmEnabled ? 1 : 0]);
+        buffer.push(SongTagCode.rhythm, base64IntToCharCode[this.rhythm], base64IntToCharCode[this.rhythmEnabled ? 1 : 0]);
         buffer.push(SongTagCode.loopType, base64IntToCharCode[this.loopType]);
 
         // Push limiter settings, but only if they aren't the default!
@@ -5251,8 +5250,6 @@ export class Song {
                     }
                     this.rhythm = clamp(0, Config.rhythms.length - 1, this.rhythm);
                 }
-            } break;
-            case SongTagCode.rhythmEnabled: {
                 if (from41Box && !beforeFour) this.rhythmEnabled = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] != 0;
             } break;
             case SongTagCode.channelOctave: {
