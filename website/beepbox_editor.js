@@ -68601,105 +68601,6 @@ You should be redirected to the song at:<br /><br />
         this._effectsContainer.appendChild(element);
       }
     }
-    _createEffectElement(instance) {
-      if (instance.type === 6 /* echo */) {
-        return this._createEchoEffectElement(instance);
-      }
-      if (instance.type === 3 /* distortion */) {
-        return this._createDistortionEffectElement(instance);
-      }
-      const alreadyExists = [...this._effectElements.keys()].some(
-        (existing) => existing.type === instance.type
-      );
-      if (alreadyExists) {
-        const title = div32(
-          { class: "effect-title", style: "cursor: pointer", draggable: true },
-          Config.effectNames[instance.type]
-        );
-        return div32(
-          {
-            class: "effect-container",
-            style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"
-          },
-          title,
-          div32(
-            { style: "padding: 0.5em; color: var(--secondary-text)" },
-            "Effect not working yet"
-          )
-        );
-      }
-      return this._getLegacyEffectElement(instance.type);
-    }
-    _getLegacyEffectElement(type) {
-      switch (type) {
-        //case EffectType.panning: return this._panContainer;
-        case 10 /* transition */:
-          return this._transitionContainer;
-        case 11 /* chord */:
-          return this._chordContainer;
-        case 7 /* pitchShift */:
-          return this._pitchShiftContainer;
-        case 8 /* detune */:
-          return this._detuneContainer;
-        case 9 /* vibrato */:
-          return this._vibratoContainer;
-        case 5 /* noteFilter */:
-          return this._noteFilterContainer;
-        //case EffectType.granular: return this._granularContainer;
-        //case EffectType.distortion: return this._distortionContainer;
-        //case EffectType.bitcrusher: return this._bitcrusherContainer;
-        //case EffectType.chorus: return this._chorusContainer;
-        //case EffectType.reverb: return this._reverbContainer;
-        //case EffectType.echo: return this._echoContainer;
-        //case EffectType.ringModulation: return this._ringModContainer;
-        //case EffectType.flanger: return this._flangerContainer;
-        //case EffectType.phaser: return this._phaserContainer;
-        case 12 /* noteRange */:
-          return this._noteRangeContainer;
-        default:
-          throw new Error(`Unknown effect type: ${type}`);
-      }
-    }
-    _renderEffectInstance(instance, element) {
-      const enabled = (this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].effects & 1 << instance.type) !== 0;
-      element.style.display = enabled ? "" : "none";
-      this._effectRenderers.get(element)?.();
-    }
-    _moveEffectTo(effect, target, before) {
-      const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-      const oldChain = [...instrument.effectChain];
-      const newChain = [...oldChain];
-      const index = newChain.indexOf(effect);
-      const targetIndex = newChain.indexOf(target);
-      if (index === -1 || targetIndex === -1 || index === targetIndex) return;
-      newChain.splice(index, 1);
-      const adjustedTargetIndex = newChain.indexOf(target);
-      const insertionIndex = adjustedTargetIndex + (before ? 0 : 1);
-      newChain.splice(insertionIndex, 0, effect);
-      const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, instrument.effects);
-      this.doc.setProspectiveChange(change);
-      this.doc.record(change);
-      this._renderEffectOrder();
-      this.whenUpdated();
-    }
-    _removeEffectInstance(instance) {
-      const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-      const oldChain = [...instrument.effectChain];
-      if (!oldChain.includes(instance)) return;
-      const sameTypeCount = oldChain.filter((item) => item.type === instance.type).length;
-      let newChain = [...oldChain];
-      let newEffects = instrument.effects;
-      if (sameTypeCount > 1) {
-        newChain.splice(newChain.indexOf(instance), 1);
-      } else {
-        newEffects &= ~(1 << instance.type);
-      }
-      const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, newEffects);
-      this.doc.setProspectiveChange(change);
-      this.doc.record(change);
-      this._renderEffectOrder();
-      this.whenUpdated();
-    }
     _setupEffectDragAndDrop() {
       if (this._effectDragAndDropSetup) return;
       this._effectDragAndDropSetup = true;
@@ -68833,6 +68734,102 @@ You should be redirected to the song at:<br /><br />
         }
         clearDropIndicator();
       });
+    }
+    _createEffectElement(instance) {
+      if (instance.type === 6 /* echo */) {
+        return this._createEchoEffectElement(instance);
+      }
+      if (instance.type === 3 /* distortion */) {
+        return this._createDistortionEffectElement(instance);
+      }
+      if (instance.type === 4 /* bitcrusher */) {
+        return this._createBitcrusherEffectElement(instance);
+      }
+      const alreadyExists = [...this._effectElements.keys()].some(
+        (existing) => existing.type === instance.type
+      );
+      if (alreadyExists) {
+        const title = div32(
+          { class: "effect-title", style: "cursor: pointer", draggable: true },
+          Config.effectNames[instance.type]
+        );
+        return div32(
+          { class: "instrument-settings-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" },
+          title,
+          div32({ style: "padding: 0.5em; color: var(--secondary-text)" }, "Effect not working yet")
+        );
+      }
+      return this._getLegacyEffectElement(instance.type);
+    }
+    _getLegacyEffectElement(type) {
+      switch (type) {
+        //case EffectType.panning: return this._panContainer;
+        case 10 /* transition */:
+          return this._transitionContainer;
+        case 11 /* chord */:
+          return this._chordContainer;
+        case 7 /* pitchShift */:
+          return this._pitchShiftContainer;
+        case 8 /* detune */:
+          return this._detuneContainer;
+        case 9 /* vibrato */:
+          return this._vibratoContainer;
+        case 5 /* noteFilter */:
+          return this._noteFilterContainer;
+        //case EffectType.granular: return this._granularContainer;
+        //case EffectType.distortion: return this._distortionContainer;
+        //case EffectType.bitcrusher: return this._bitcrusherContainer;
+        //case EffectType.chorus: return this._chorusContainer;
+        //case EffectType.reverb: return this._reverbContainer;
+        //case EffectType.echo: return this._echoContainer;
+        //case EffectType.ringModulation: return this._ringModContainer;
+        //case EffectType.flanger: return this._flangerContainer;
+        //case EffectType.phaser: return this._phaserContainer;
+        case 12 /* noteRange */:
+          return this._noteRangeContainer;
+        default:
+          throw new Error(`Unknown effect type: ${type}`);
+      }
+    }
+    _renderEffectInstance(instance, element) {
+      const enabled = (this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].effects & 1 << instance.type) !== 0;
+      element.style.display = enabled ? "" : "none";
+      this._effectRenderers.get(element)?.();
+    }
+    _moveEffectTo(effect, target, before) {
+      const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
+      const oldChain = [...instrument.effectChain];
+      const newChain = [...oldChain];
+      const index = newChain.indexOf(effect);
+      const targetIndex = newChain.indexOf(target);
+      if (index === -1 || targetIndex === -1 || index === targetIndex) return;
+      newChain.splice(index, 1);
+      const adjustedTargetIndex = newChain.indexOf(target);
+      const insertionIndex = adjustedTargetIndex + (before ? 0 : 1);
+      newChain.splice(insertionIndex, 0, effect);
+      const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, instrument.effects);
+      this.doc.setProspectiveChange(change);
+      this.doc.record(change);
+      this._renderEffectOrder();
+      this.whenUpdated();
+    }
+    _removeEffectInstance(instance) {
+      const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
+      const oldChain = [...instrument.effectChain];
+      if (!oldChain.includes(instance)) return;
+      const sameTypeCount = oldChain.filter((item) => item.type === instance.type).length;
+      let newChain = [...oldChain];
+      let newEffects = instrument.effects;
+      if (sameTypeCount > 1) {
+        newChain.splice(newChain.indexOf(instance), 1);
+      } else {
+        newEffects &= ~(1 << instance.type);
+      }
+      const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, newEffects);
+      this.doc.setProspectiveChange(change);
+      this.doc.record(change);
+      this._renderEffectOrder();
+      this.whenUpdated();
     }
     // Create effects
     _createEchoEffectElement(instance) {
@@ -68996,6 +68993,53 @@ You should be redirected to the song at:<br /><br />
         distortionSlider.setMute(muted);
         distortionText.classList.toggle("muted", muted);
         aliasingText.classList.toggle("muted", muted);
+      }, "render");
+      this._effectRenderers.set(container, render);
+      render();
+      return container;
+    }
+    _createBitcrusherEffectElement(instance) {
+      const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
+      const arrows = new EffectArrows();
+      const bitcrusherQuantizationSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "bitcrusherQuantization", oldValue, newValue), false);
+      const bitcrusherQuantizationText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherQuantization"), "onclick") }, "crush");
+      const bitcrusherQuantizationRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(bitcrusherQuantizationText), bitcrusherQuantizationSlider.container);
+      const bitcrusherFreqSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "bitcrusherFreq", oldValue, newValue), false);
+      const bitcrusherFreqText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherFreq"), "onclick") }, "freq");
+      const bitcrusherFreqRow = div32({ class: "selectRow" }, span11(bitcrusherFreqText), bitcrusherFreqSlider.container);
+      const preContainer = div32({ style: "display: flex; flex-direction: column" }, bitcrusherQuantizationRow, bitcrusherFreqRow);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "bitcrusher", arrows.container);
+      const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
+      let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+      preContainer.style.display = collapsed ? "none" : "";
+      title.addEventListener("click", (event2) => {
+        if (event2.target instanceof Node && muteButton.contains(event2.target)) {
+          return;
+        }
+        collapsed = !collapsed;
+        preContainer.style.display = collapsed ? "none" : "";
+      });
+      muteButton.addEventListener("click", (event2) => {
+        event2.stopPropagation();
+        this._setEffectInstanceSetting(
+          instance,
+          "muted",
+          !(instance.settings.muted ?? false)
+        );
+      });
+      const render = /* @__PURE__ */ __name(() => {
+        const settings = instance.settings;
+        const quantization = settings.bitcrusherQuantization ?? 0;
+        const freq = settings.bitcrusherFreq ?? 0;
+        const muted = settings.muted ?? false;
+        bitcrusherQuantizationSlider.updateValue(quantization);
+        bitcrusherFreqSlider.updateValue(freq);
+        muteButton.classList.toggle("muted", muted);
+        title.classList.toggle("muted", muted);
+        bitcrusherFreqSlider.setMute(muted);
+        bitcrusherQuantizationSlider.setMute(muted);
+        bitcrusherFreqText.classList.toggle("muted", muted);
+        bitcrusherQuantizationText.classList.toggle("muted", muted);
       }, "render");
       this._effectRenderers.set(container, render);
       render();

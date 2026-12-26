@@ -7381,131 +7381,6 @@ export class SongEditor {
         }
     }
 
-    private _createEffectElement(instance: EffectInstance): HTMLDivElement {
-        if (instance.type === EffectType.echo) {
-            return this._createEchoEffectElement(instance);
-        }
-        if (instance.type === EffectType.distortion) {
-            return this._createDistortionEffectElement(instance);
-        }
-
-        // Check whether this type already has an instance in the UI.
-        const alreadyExists = [...this._effectElements.keys()].some(
-            existing => existing.type === instance.type
-        );
-
-        // Other effect types are still using their original singleton controls.
-        if (alreadyExists) {
-            const title = div(
-                { class: "effect-title", style: "cursor: pointer", draggable: true },
-                Config.effectNames[instance.type]
-            );
-
-            return div(
-                {
-                    class: "effect-container",
-                    style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em",
-                },
-                title,
-                div(
-                    { style: "padding: 0.5em; color: var(--secondary-text)" },
-                    "Effect not working yet"
-                )
-            );
-        }
-
-        return this._getLegacyEffectElement(instance.type);
-    }
-
-    private _getLegacyEffectElement(type: EffectType): HTMLDivElement {
-        switch (type) {
-            //case EffectType.panning: return this._panContainer;
-            case EffectType.transition: return this._transitionContainer;
-            case EffectType.chord: return this._chordContainer;
-            case EffectType.pitchShift: return this._pitchShiftContainer;
-            case EffectType.detune: return this._detuneContainer;
-            case EffectType.vibrato: return this._vibratoContainer;
-            case EffectType.noteFilter: return this._noteFilterContainer;
-            //case EffectType.granular: return this._granularContainer;
-            //case EffectType.distortion: return this._distortionContainer;
-            //case EffectType.bitcrusher: return this._bitcrusherContainer;
-            //case EffectType.chorus: return this._chorusContainer;
-            //case EffectType.reverb: return this._reverbContainer;
-            //case EffectType.echo: return this._echoContainer;
-            //case EffectType.ringModulation: return this._ringModContainer;
-            //case EffectType.flanger: return this._flangerContainer;
-            //case EffectType.phaser: return this._phaserContainer;
-            case EffectType.noteRange: return this._noteRangeContainer;
-
-            default:
-                throw new Error(`Unknown effect type: ${type}`);
-        }
-    }
-
-    private _renderEffectInstance(instance: EffectInstance, element: HTMLElement): void {
-        const enabled = (this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].effects & (1 << instance.type)) !== 0;
-        element.style.display = enabled ? "" : "none";
-        this._effectRenderers.get(element)?.();
-    }
-
-    private _moveEffectTo(
-        effect: EffectInstance,
-        target: EffectInstance,
-        before: boolean
-    ): void {
-        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-
-        const oldChain = [...instrument.effectChain];
-        const newChain = [...oldChain];
-
-        const index = newChain.indexOf(effect);
-        const targetIndex = newChain.indexOf(target);
-
-        if (index === -1 || targetIndex === -1 || index === targetIndex) return;
-
-        newChain.splice(index, 1);
-
-        const adjustedTargetIndex = newChain.indexOf(target);
-        const insertionIndex = adjustedTargetIndex + (before ? 0 : 1);
-
-        newChain.splice(insertionIndex, 0, effect);
-
-        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, instrument.effects);
-
-        this.doc.setProspectiveChange(change);
-        this.doc.record(change);
-
-        this._renderEffectOrder();
-        this.whenUpdated();
-    }
-
-    private _removeEffectInstance(instance: EffectInstance): void {
-        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-
-        const oldChain = [...instrument.effectChain];
-
-        if (!oldChain.includes(instance)) return;
-
-        const sameTypeCount = oldChain.filter(item => item.type === instance.type).length;
-
-        let newChain = [...oldChain];
-        let newEffects = instrument.effects;
-
-        if (sameTypeCount > 1) {
-            newChain.splice(newChain.indexOf(instance), 1);
-        } else {
-            newEffects &= ~(1 << instance.type);
-        }
-
-        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, newEffects);
-
-        this.doc.setProspectiveChange(change);
-        this.doc.record(change);
-
-        this._renderEffectOrder();
-        this.whenUpdated();
-    }
-
     private _setupEffectDragAndDrop(): void {
         if (this._effectDragAndDropSetup) return;
         this._effectDragAndDropSetup = true;
@@ -7689,6 +7564,125 @@ export class SongEditor {
             }
             clearDropIndicator();
         });
+    }
+
+    private _createEffectElement(instance: EffectInstance): HTMLDivElement {
+        if (instance.type === EffectType.echo) {
+            return this._createEchoEffectElement(instance);
+        }
+        if (instance.type === EffectType.distortion) {
+            return this._createDistortionEffectElement(instance);
+        }
+        if (instance.type === EffectType.bitcrusher) {
+            return this._createBitcrusherEffectElement(instance);
+        }
+
+        // Check whether this type already has an instance in the UI.
+        const alreadyExists = [...this._effectElements.keys()].some(
+            existing => existing.type === instance.type
+        );
+
+        if (alreadyExists) {
+            const title = div({ class: "effect-title", style: "cursor: pointer", draggable: true },
+                Config.effectNames[instance.type]
+            );
+
+            return div({ class: "instrument-settings-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"},
+                title,
+                div({ style: "padding: 0.5em; color: var(--secondary-text)" }, "Effect not working yet")
+            );
+        }
+
+        return this._getLegacyEffectElement(instance.type);
+    }
+
+    private _getLegacyEffectElement(type: EffectType): HTMLDivElement {
+        switch (type) {
+            //case EffectType.panning: return this._panContainer;
+            case EffectType.transition: return this._transitionContainer;
+            case EffectType.chord: return this._chordContainer;
+            case EffectType.pitchShift: return this._pitchShiftContainer;
+            case EffectType.detune: return this._detuneContainer;
+            case EffectType.vibrato: return this._vibratoContainer;
+            case EffectType.noteFilter: return this._noteFilterContainer;
+            //case EffectType.granular: return this._granularContainer;
+            //case EffectType.distortion: return this._distortionContainer;
+            //case EffectType.bitcrusher: return this._bitcrusherContainer;
+            //case EffectType.chorus: return this._chorusContainer;
+            //case EffectType.reverb: return this._reverbContainer;
+            //case EffectType.echo: return this._echoContainer;
+            //case EffectType.ringModulation: return this._ringModContainer;
+            //case EffectType.flanger: return this._flangerContainer;
+            //case EffectType.phaser: return this._phaserContainer;
+            case EffectType.noteRange: return this._noteRangeContainer;
+
+            default:
+                throw new Error(`Unknown effect type: ${type}`);
+        }
+    }
+
+    private _renderEffectInstance(instance: EffectInstance, element: HTMLElement): void {
+        const enabled = (this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].effects & (1 << instance.type)) !== 0;
+        element.style.display = enabled ? "" : "none";
+        this._effectRenderers.get(element)?.();
+    }
+
+    private _moveEffectTo(
+        effect: EffectInstance,
+        target: EffectInstance,
+        before: boolean
+    ): void {
+        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
+
+        const oldChain = [...instrument.effectChain];
+        const newChain = [...oldChain];
+
+        const index = newChain.indexOf(effect);
+        const targetIndex = newChain.indexOf(target);
+
+        if (index === -1 || targetIndex === -1 || index === targetIndex) return;
+
+        newChain.splice(index, 1);
+
+        const adjustedTargetIndex = newChain.indexOf(target);
+        const insertionIndex = adjustedTargetIndex + (before ? 0 : 1);
+
+        newChain.splice(insertionIndex, 0, effect);
+
+        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, instrument.effects);
+
+        this.doc.setProspectiveChange(change);
+        this.doc.record(change);
+
+        this._renderEffectOrder();
+        this.whenUpdated();
+    }
+
+    private _removeEffectInstance(instance: EffectInstance): void {
+        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
+
+        const oldChain = [...instrument.effectChain];
+
+        if (!oldChain.includes(instance)) return;
+
+        const sameTypeCount = oldChain.filter(item => item.type === instance.type).length;
+
+        let newChain = [...oldChain];
+        let newEffects = instrument.effects;
+
+        if (sameTypeCount > 1) {
+            newChain.splice(newChain.indexOf(instance), 1);
+        } else {
+            newEffects &= ~(1 << instance.type);
+        }
+
+        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, newEffects);
+
+        this.doc.setProspectiveChange(change);
+        this.doc.record(change);
+
+        this._renderEffectOrder();
+        this.whenUpdated();
     }
 
     // Create effects
@@ -7895,6 +7889,73 @@ export class SongEditor {
 
             distortionText.classList.toggle("muted", muted);
             aliasingText.classList.toggle("muted", muted);
+        };
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createBitcrusherEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const bitcrusherQuantizationSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "bitcrusherQuantization", oldValue, newValue), false);
+        const bitcrusherQuantizationText = span({ class: "tip", onclick: () => this._openPrompt("bitcrusherQuantization") }, "crush");
+        const bitcrusherQuantizationRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(bitcrusherQuantizationText), bitcrusherQuantizationSlider.container);
+
+        const bitcrusherFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "bitcrusherFreq", oldValue, newValue), false);
+        const bitcrusherFreqText = span({ class: "tip", onclick: () => this._openPrompt("bitcrusherFreq") }, "freq");
+        const bitcrusherFreqRow: HTMLDivElement = div({ class: "selectRow" }, span(bitcrusherFreqText), bitcrusherFreqSlider.container);
+        
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, bitcrusherQuantizationRow, bitcrusherFreqRow);
+        const title: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "bitcrusher", arrows.container);
+        const container = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const quantization = settings.bitcrusherQuantization ?? 0;
+            const freq = settings.bitcrusherFreq ?? 0;
+            const muted = settings.muted ?? false;
+
+            bitcrusherQuantizationSlider.updateValue(quantization);
+            bitcrusherFreqSlider.updateValue(freq);
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            bitcrusherFreqSlider.setMute(muted);
+            bitcrusherQuantizationSlider.setMute(muted);
+
+            bitcrusherFreqText.classList.toggle("muted", muted);
+            bitcrusherQuantizationText.classList.toggle("muted", muted);
         };
 
         this._effectRenderers.set(container, render);
