@@ -7576,6 +7576,9 @@ export class SongEditor {
         if (instance.type === EffectType.bitcrusher) {
             return this._createBitcrusherEffectElement(instance);
         }
+        if (instance.type === EffectType.chorus) {
+            return this._createChorusEffectElement(instance);
+        }
 
         // Check whether this type already has an instance in the UI.
         const alreadyExists = [...this._effectElements.keys()].some(
@@ -7956,6 +7959,65 @@ export class SongEditor {
 
             bitcrusherFreqText.classList.toggle("muted", muted);
             bitcrusherQuantizationText.classList.toggle("muted", muted);
+        };
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createChorusEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const chorusSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "chorus", oldValue, newValue), false);
+        const chorusText = span({ class: "tip", onclick: () => this._openPrompt("chorusMix") }, "mix");
+        const chorusRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(chorusText), chorusSlider.container);
+
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, chorusRow);
+        const title: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "chorus", arrows.container);
+        const container = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const chorus = settings.chorus ?? 0;
+            const muted = settings.muted ?? false;
+
+            chorusSlider.updateValue(chorus);
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            chorusSlider.setMute(muted);
+
+            chorusText.classList.toggle("muted", muted);
         };
 
         this._effectRenderers.set(container, render);
