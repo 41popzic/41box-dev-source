@@ -39192,31 +39192,6 @@ li.select2-results__option[role=group] > strong:hover {
       if (oldValue != newValue) this._didSomething();
     }
   };
-  var ChangeRingModChipWave = class extends Change {
-    static {
-      __name(this, "ChangeRingModChipWave");
-    }
-    constructor(doc, newValue) {
-      super();
-      const instrument = doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()];
-      if (instrument.ringModWaveformIndex != newValue) {
-        instrument.ringModWaveformIndex = newValue;
-        doc.notifier.changed();
-        this._didSomething();
-      }
-    }
-  };
-  var ChangeRingModPulseWidth = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeRingModPulseWidth");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.ringModPulseWidth = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
   var ChangeGranular = class extends ChangeInstrumentSlider {
     static {
       __name(this, "ChangeGranular");
@@ -41349,85 +41324,6 @@ li.select2-results__option[role=group] > strong:hover {
       if (oldValue != newValue) this._didSomething();
     }
   };
-  var ChangeFlangerDelay = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeFlangerDelay");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.flangerDelay = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["flanger delay"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeFlangerFeedback = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeFlangerFeedback");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.flangerFeedback = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeFlangerMix = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeFlangerMix");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.flangerMix = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["flanger mix"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePhaserMix = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangePhaserMix");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.phaserMix = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePhaserFreq = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangePhaserFreq");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.phaserFreq = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePhaserFeedback = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangePhaserFeedback");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.phaserFeedback = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePhaserStages = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangePhaserStages");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.phaserStages = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
   var ChangeChorus = class extends ChangeInstrumentSlider {
     static {
       __name(this, "ChangeChorus");
@@ -41448,28 +41344,6 @@ li.select2-results__option[role=group] > strong:hover {
       super(doc);
       this._instrument.reverb = newValue;
       doc.synth.unsetMod(Config.modulators.dictionary["reverb"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeReverbShelfHz = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeReverbShelfHz");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.reverbShelfHz = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeReverbShelfGain = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeReverbShelfGain");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.reverbShelfGain = newValue;
       doc.notifier.changed();
       if (oldValue != newValue) this._didSomething();
     }
@@ -42114,19 +41988,6 @@ li.select2-results__option[role=group] > strong:hover {
       doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()].panDelay = newValue;
       doc.notifier.changed();
       if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePanMuted = class extends Change {
-    static {
-      __name(this, "ChangePanMuted");
-    }
-    constructor(doc, oldValue, newValue) {
-      super();
-      doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()].panMuted = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-      let instrument = doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()];
-      instrument.preset = instrument.type;
     }
   };
   var ChangeSizeBend = class extends UndoableChange {
@@ -63823,133 +63684,128 @@ You should be redirected to the song at:<br /><br />
       //private readonly _effectDeleteOverlays = new Map<EffectType, HTMLDivElement>();
       // Effects
       // Pan
-      this._panMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._panArrows = new EffectArrows();
-      this._panKnob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue, newValue) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false]);
-      this._panKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
-      this._panDropdown = button32({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(1 /* Pan */), "onclick") }, "\u25BC");
-      /*private readonly _panSliderRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, div({},
-          span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "pan "),
-          div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._panSliderInputBox),
-      ), this._panDropdown, this._panSlider.container);*/
-      this._panKnobInputBoxRow = div32({ style: "display: flex; flex-direction: column;" }, this._panKnob.container, this._panKnobInputBox);
-      this._panText = span11({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pan"), "onclick") }, "controls");
-      this._panKnobRow = div32({ style: "margin-top: 2.367em", class: "selectRow" }, div32(
-        span11(this._panText)
-      ), this._panDropdown, this._panKnobInputBoxRow);
-      this._panDelayText = span11({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("panDelay"), "onclick") }, "\u2023 delay");
-      this._panDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangePanDelay(this.doc, oldValue, newValue), false);
-      this._panDelayRow = div32({ style: "margin-top: 1em", class: "selectRow dropFader" }, span11(this._panDelayText), this._panDelaySlider.container);
-      this._panDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, this._panDelayRow);
-      this._panPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._panKnobRow, this._panDropdownGroup);
-      this._panTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._panMuteButton, "panning", this._panArrows.container);
-      this._panContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;" }, this._panTitle, this._panPreContainer);
-      // Chorus
-      this._chorusMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._chorusArrows = new EffectArrows();
-      this._chorusSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeChorus(this.doc, oldValue, newValue), false);
-      this._chorusText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chorusMix"), "onclick") }, "mix");
-      this._chorusRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(this._chorusText), this._chorusSlider.container);
-      this._chorusTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._chorusMuteButton, "chorus", this._chorusArrows.container);
-      this._chorusPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._chorusRow);
-      this._chorusContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._chorusTitle), this._chorusPreContainer);
-      // Reverb
-      //public readonly reverbDelayNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbDelayNum" });
-      this.reverbShelfHzNum = div32({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
-      this.reverbShelfGainNum = div32({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
-      this._reverbMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._reverbArrows = new EffectArrows();
-      this._reverbMixSlider = new Slider(input22({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverb(this.doc, oldValue, newValue), false);
-      this._reverbMixText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbMix"), "onclick") }, "mix");
-      this._reverbMixRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(this._reverbMixText), this._reverbMixSlider.container);
-      //private readonly _reverbDelaySlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbDelayRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeReverbDelay(this.doc, oldValue, newValue), true);
-      //private readonly _reverbDelayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbDelay") }, "delay ");
-      //private readonly _reverbDelayRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; text-align: left; flex-direction:column; align-items:center; text-align: left" },
-      //    span(this._reverbDelayText),
-      //    div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbDelayNum),
-      //), this._reverbDelaySlider.container);
-      this._reverbShelfHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfHz(this.doc, oldValue, newValue), false);
-      this._reverbShelfHzText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf hz. ");
-      this._reverbShelfHzRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-        span11(this._reverbShelfHzText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfHzNum)
-      ), this._reverbShelfHzSlider.container);
-      this._reverbShelfGainSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeReverbShelfGain(this.doc, oldValue, newValue), false);
-      this._reverbShelfGainText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf gain ");
-      this._reverbShelfGainRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-        span11(this._reverbShelfGainText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfGainNum)
-      ), this._reverbShelfGainSlider.container);
-      this._reverbTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._reverbMuteButton, "reverb", this._reverbArrows.container);
-      this._reverbPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._reverbMixRow, this._reverbShelfHzRow, this._reverbShelfGainRow);
-      this._reverbContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._reverbTitle), this._reverbPreContainer);
-      // Ring mod
-      this._ringModMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._ringModArrows = new EffectArrows();
-      this._ringModWaveSelect = buildOptions2(select14({}), Config.operatorWaves.map((wave) => wave.name));
-      this._ringModPulsewidthSlider = new Slider(input22({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue, newValue) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
-      this._ringModSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingMod(this.doc, oldValue, newValue), false);
-      this._ringModText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("ringMod"), "onclick") }, "mix");
-      this._ringModRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(this._ringModText), this._ringModSlider.container);
-      this._ringModHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: Config.ringModHzRange - Config.ringModHzRange / 2, step: "1" }), this.doc, (oldValue, newValue) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
-      this.ringModHzNum = div32({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
-      this._ringModHzText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("RingModHz"), "onclick") }, "hertz ");
-      this._ringModHzSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex; flex-direction:column; align-items:center;" },
-        span11(this._ringModHzText),
-        div32(this.ringModHzNum)
-      ), this._ringModHzSlider.container);
-      this._ringModWaveText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("ringModChipWave"), "onclick") }, "wave ");
-      this._ringModWaveSelectRow = div32({ class: "selectRow", style: "width: 100%;" }, this._ringModWaveText, this._ringModPulsewidthSlider.container, div32({ class: "selectContainer", style: "width:40%;" }, this._ringModWaveSelect));
-      this._ringModContainerRow = div32(
-        { class: "", style: "display:flex; flex-direction:column;" },
-        this._ringModRow,
-        this._ringModHzSliderRow,
-        // this._rmOffsetHzSliderRow,
-        this._ringModWaveSelectRow
-      );
-      this._ringModPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._ringModContainerRow);
-      this._ringModTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._ringModMuteButton, "ring mod", this._ringModArrows.container);
-      this._ringModContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._ringModTitle), this._ringModPreContainer);
-      // Granular
-      this._granularMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._granularArrows = new EffectArrows();
-      this._granularSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGranular(this.doc, oldValue, newValue), false);
-      this._granularText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("granularMix"), "onclick") }, "mix ");
-      this._granularRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(this._granularText), this._granularSlider.container);
-      this._grainSizeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainSize(this.doc, oldValue, newValue), false);
-      this.grainSizeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
-      this._grainSizeText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainSize"), "onclick") }, "grain ");
-      this._grainSizeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex; flex-direction:column; align-items:center;" },
-        span11(this._grainSizeText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainSizeNum)
-      ), this._grainSizeSlider.container);
-      this._grainAmountsSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainAmounts(this.doc, oldValue, newValue), false);
-      this._grainAmountsText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainAmount"), "onclick") }, "grain freq");
-      this._grainAmountsRow = div32({ class: "selectRow" }, span11(this._grainAmountsText), this._grainAmountsSlider.container);
-      this._grainRangeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeGrainRange(this.doc, oldValue, newValue), false);
-      this.grainRangeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
-      this._grainRangeText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainRange"), "onclick") }, "range ");
-      this._grainRangeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex; flex-direction:column; align-items:center;" },
-        span11(this._grainRangeText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainRangeNum)
-      ), this._grainRangeSlider.container);
-      this._granularContainerRow = div32(
-        { class: "", style: "display:flex; flex-direction:column;" },
-        this._granularRow,
-        this._grainAmountsRow,
-        this._grainSizeSliderRow,
-        this._grainRangeSliderRow
-      );
-      this._granularTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._granularMuteButton, "granular", this._granularArrows.container);
-      this._granularPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._granularContainerRow);
-      this._granularContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._granularTitle), this._granularPreContainer);
-      // Echo
-      /*public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
+      /*
+          private readonly _panMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _panArrows: EffectArrows = new EffectArrows();
+          private readonly _panKnob: Knob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue: number, newValue: number) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false])
+          private readonly _panKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
+          private readonly _panDropdown: HTMLButtonElement = button({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Pan) }, "▼");
+          private readonly _panKnobInputBoxRow: HTMLDivElement = div({ style: "display: flex; flex-direction: column;" }, this._panKnob.container, this._panKnobInputBox)
+          private readonly _panText = span({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "controls");
+          private readonly _panKnobRow: HTMLDivElement = div({ style: "margin-top: 2.367em", class: "selectRow" }, div(
+              span(this._panText),
+          ), this._panDropdown, this._panKnobInputBoxRow,);
+          private readonly _panDelayText = span({ class: "tip", style: "margin-left:4px;", onclick: () => this._openPrompt("panDelay") }, "‣ delay");
+          private readonly _panDelaySlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePanDelay(this.doc, oldValue, newValue), false);
+          private readonly _panDelayRow: HTMLElement = div({ style: "margin-top: 1em", class: "selectRow dropFader" }, span(this._panDelayText), this._panDelaySlider.container);
+          private readonly _panDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none;" }, this._panDelayRow);
+          private readonly _panPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._panKnobRow, this._panDropdownGroup);
+          private readonly _panTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._panMuteButton, "panning", this._panArrows.container);
+          private readonly _panContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;"}, this._panTitle, this._panPreContainer)
+      
+          // Chorus
+          private readonly _chorusMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _chorusArrows: EffectArrows = new EffectArrows();
+          private readonly _chorusSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeChorus(this.doc, oldValue, newValue), false);
+          private readonly _chorusText = span({ class: "tip", onclick: () => this._openPrompt("chorusMix") }, "mix");
+          private readonly _chorusRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._chorusText), this._chorusSlider.container);
+          private readonly _chorusTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title"}, this._chorusMuteButton, "chorus", this._chorusArrows.container);
+          private readonly _chorusPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._chorusRow);
+          private readonly _chorusContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._chorusTitle), this._chorusPreContainer)
+      
+          // Reverb
+          //public readonly reverbDelayNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbDelayNum" });
+          public readonly reverbShelfHzNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
+          public readonly reverbShelfGainNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
+          private readonly _reverbMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _reverbArrows: EffectArrows = new EffectArrows();
+          private readonly _reverbMixSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeReverb(this.doc, oldValue, newValue), false);
+          private readonly _reverbMixText = span({ class: "tip", onclick: () => this._openPrompt("reverbMix") }, "mix");
+          private readonly _reverbMixRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._reverbMixText), this._reverbMixSlider.container);
+          //private readonly _reverbDelaySlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbDelayRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeReverbDelay(this.doc, oldValue, newValue), true);
+          //private readonly _reverbDelayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbDelay") }, "delay ");
+          //private readonly _reverbDelayRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; text-align: left; flex-direction:column; align-items:center; text-align: left" },
+          //    span(this._reverbDelayText),
+          //    div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbDelayNum),
+          //), this._reverbDelaySlider.container);
+          private readonly _reverbShelfHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeReverbShelfHz(this.doc, oldValue, newValue), false);
+          private readonly _reverbShelfHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf hz. ");
+          private readonly _reverbShelfHzRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+              span(this._reverbShelfHzText),
+              div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfHzNum),
+          ), this._reverbShelfHzSlider.container);
+          private readonly _reverbShelfGainSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeReverbShelfGain(this.doc, oldValue, newValue), false);
+          private readonly _reverbShelfGainText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf gain ");
+          private readonly _reverbShelfGainRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+              span(this._reverbShelfGainText),
+              div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.reverbShelfGainNum),
+          ), this._reverbShelfGainSlider.container);
+          private readonly _reverbTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._reverbMuteButton, "reverb", this._reverbArrows.container);
+          private readonly _reverbPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column"}, this._reverbMixRow, this._reverbShelfHzRow, this._reverbShelfGainRow)
+          private readonly _reverbContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._reverbTitle), this._reverbPreContainer)
+      
+          // Ring mod
+          private readonly _ringModMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _ringModArrows: EffectArrows = new EffectArrows();
+          private readonly _ringModWaveSelect: HTMLSelectElement = buildOptions(select({}), Config.operatorWaves.map(wave => wave.name));
+          private readonly _ringModPulsewidthSlider: Slider = new Slider(input({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
+          private readonly _ringModSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingMod(this.doc, oldValue, newValue), false);
+          private readonly _ringModText = span({ class: "tip", onclick: () => this._openPrompt("ringMod") }, "mix");
+          private readonly _ringModRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._ringModText), this._ringModSlider.container);
+          private readonly _ringModHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: (Config.ringModHzRange - (Config.ringModHzRange / 2)), step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
+          public readonly ringModHzNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
+          private readonly _ringModHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("RingModHz") }, "hertz ");
+          private readonly _ringModHzSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+              span(this._ringModHzText),
+              div(this.ringModHzNum),
+          ), this._ringModHzSlider.container);
+          private readonly _ringModWaveText: HTMLSpanElement = span({ class: "tip", onclick: () => this._openPrompt("ringModChipWave") }, "wave ")
+          private readonly _ringModWaveSelectRow: HTMLDivElement = div({ class: "selectRow", style: "width: 100%;" }, this._ringModWaveText, this._ringModPulsewidthSlider.container, div({ class: "selectContainer", style: "width:40%;" }, this._ringModWaveSelect));
+          private readonly _ringModContainerRow: HTMLDivElement = div({ class: "", style: "display:flex; flex-direction:column;" },
+              this._ringModRow,
+              this._ringModHzSliderRow,
+              // this._rmOffsetHzSliderRow,
+              this._ringModWaveSelectRow
+          );
+          private readonly _ringModPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._ringModContainerRow);
+          private readonly _ringModTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._ringModMuteButton, "ring mod", this._ringModArrows.container);
+          private readonly _ringModContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._ringModTitle), this._ringModPreContainer);
+      
+          // Granular
+          private readonly _granularMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _granularArrows: EffectArrows = new EffectArrows();
+          private readonly _granularSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGranular(this.doc, oldValue, newValue), false);
+          private readonly _granularText = span({ class: "tip", onclick: () => this._openPrompt("granularMix") }, "mix ");
+          private readonly _granularRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._granularText), this._granularSlider.container);
+          private readonly _grainSizeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainSize(this.doc, oldValue, newValue), false);
+          public readonly grainSizeNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
+          private readonly _grainSizeText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("grainSize") }, "grain ");
+          private readonly _grainSizeSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+              span(this._grainSizeText),
+              div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainSizeNum),
+          ), this._grainSizeSlider.container);
+          private readonly _grainAmountsSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainAmounts(this.doc, oldValue, newValue), false);
+          private readonly _grainAmountsText = span({ class: "tip", onclick: () => this._openPrompt("grainAmount") }, "grain freq");
+          private readonly _grainAmountsRow: HTMLDivElement = div({ class: "selectRow" }, span(this._grainAmountsText), this._grainAmountsSlider.container);
+          private readonly _grainRangeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainRange(this.doc, oldValue, newValue), false);
+          public readonly grainRangeNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
+          private readonly _grainRangeText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("grainRange") }, "range ");
+          private readonly _grainRangeSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+              span(this._grainRangeText),
+              div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainRangeNum),
+          ), this._grainRangeSlider.container);
+          private readonly _granularContainerRow: HTMLDivElement = div({ class: "", style: "display:flex; flex-direction:column;" },
+              this._granularRow,
+              this._grainAmountsRow,
+              this._grainSizeSliderRow,
+              this._grainRangeSliderRow
+          );
+          private readonly _granularTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._granularMuteButton, "granular", this._granularArrows.container);
+          private readonly _granularPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._granularContainerRow);
+          private readonly _granularContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._granularTitle), this._granularPreContainer);
+      
+          // Echo
+          public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
           private readonly _echoMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
           private readonly _echoArrows: EffectArrows = new EffectArrows();
           private readonly _echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
@@ -63992,56 +63848,58 @@ You should be redirected to the song at:<br /><br />
           private readonly _echoPreContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
           private readonly _echoTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title"}, this._echoMuteButton, "echo", this._echoArrows.container);
           private readonly _echoContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._echoTitle), this._echoPreContainer);
+      
+          // Flanger  
+          private readonly _flangerMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _flangerArrows: EffectArrows = new EffectArrows();
+          //private readonly _flangerMixSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerMixRange - 1, value: 0, step: "1"}), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerMix(this.doc, oldValue, newValue), true);
+          private readonly _flangerMixKnob: Knob = new Knob(0, Config.flangerMixRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeFlangerMix(this.doc, oldValue, newValue), [0, Config.flangerMixRange / 2, Config.flangerMixRange]);
+          private readonly _flangerMixKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerMixKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+          private readonly _flangerMixText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerMix"),}, span("mix"));
+          private readonly _flangerMixRow: HTMLDivElement = div({ style: "margin-top: 0em", class: "selectRowKnob" }, span(this._flangerMixText), this._flangerMixKnob.container, this._flangerMixKnobInputBox);
+          //private readonly _flangerDelaySlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerDelayRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerDelay(this.doc, oldValue, newValue), false);
+          private readonly _flangerDelayKnob: Knob = new Knob(0, Config.flangerDelayRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeFlangerDelay(this.doc, oldValue, newValue), [0, Config.flangerDelayRange / 2, Config.flangerDelayRange]);
+          private readonly _flangerDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerDelayKnobInputBox", type: "number", step: "1", min: "0", max: Config.flangerDelayRange, value: "0" });
+          private readonly _flangerDelayText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerDelay"),}, span("delay "));
+          private readonly _flangerDelayRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._flangerDelayText), this._flangerDelayKnob.container, this._flangerDelayKnobInputBox);
+          //private readonly _flangerFeedbackSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerFeedbackRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), false );
+          private readonly _flangerFeedbackKnob: Knob = new Knob(0, Config.flangerFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), [0, Config.flangerFeedbackRange / 2, Config.flangerFeedbackRange]);
+          private readonly _flangerFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerFeedbaclKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+          private readonly _flangerFeedbackText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerFeedback"),}, span("feedback"));
+          private readonly _flangerFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._flangerFeedbackText), this._flangerFeedbackKnob.container, this._flangerFeedbackKnobInputBox);    
+          private readonly _flangerPreContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._flangerMixRow, this._flangerDelayRow, this._flangerFeedbackRow);
+          private readonly _flangerTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._flangerMuteButton, "flanger", this._flangerArrows.container);
+          private readonly _flangerContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._flangerTitle), this._flangerPreContainer);
+         
+          // Phaser
+          private readonly _phaserMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _phaserArrows: EffectArrows = new EffectArrows();
+          //private readonly _phaserMixSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserMixRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), false);
+          private readonly _phaserMixKnob: Knob = new Knob(0, Config.phaserMixRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), [0, (Config.phaserMixRange - 1) / 2, Config.phaserMixRange - 1]);
+          private readonly _phaserMixKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserMixKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMixRange -1, value: "0" });
+          private readonly _phaserMixText = span({ class: "tip", onclick: () => this._openPrompt("phaserMix") }, span("mix"));
+          private readonly _phaserMixRow: HTMLDivElement = div({ style: "", class: "selectRowKnob" }, span(this._phaserMixText), this._phaserMixKnob.container, this._phaserMixKnobInputBox);
+          //private readonly _phaserFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), false);
+          private readonly _phaserFreqKnob: Knob = new Knob(0, Config.phaserFreqRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), [0, (Config.phaserFreqRange - 1) / 2, Config.phaserFreqRange - 1]);
+          private readonly _phaserFreqKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFreqRange -1, value: "0" });
+          private readonly _phaserFreqText = span({ class: "tip", onclick: () => this._openPrompt("phaserFreq") }, span(" freq"));
+          private readonly _phaserFreqRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserFreqText), this._phaserFreqKnob.container, this._phaserFreqKnobInputBox);
+          //private readonly _phaserFeedbackSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), false);
+          private readonly _phaserFeedbackKnob: Knob = new Knob(0, Config.phaserFeedbackRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), [0, (Config.phaserFeedbackRange - 1) / 2, Config.phaserFeedbackRange - 1]);
+          private readonly _phaserFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFeedbackRange -1, value: "0" });
+          private readonly _phaserFeedbackText = span({ class: "tip", onclick: () => this._openPrompt("phaserFeedback") }, span(" feedback"));
+          private readonly _phaserFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserFeedbackText), this._phaserFeedbackKnob.container, this._phaserFeedbackKnobInputBox);
+          //private readonly _phaserStagesSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.phaserMinStages, max: Config.phaserMaxStages, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), false);
+          private readonly _phaserStagesKnob: Knob = new Knob(Config.phaserMinStages, Config.phaserMaxStages - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), [0, (Config.phaserMaxStages - 1) / 2, Config.phaserMaxStages - 1]);
+          private readonly _phaserStagesKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserStagesKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMaxStages -1, value: "0" });
+          private readonly _phaserStagesText = span({ class: "tip", onclick: () => this._openPrompt("phaserStages") }, span(" stages"));
+          private readonly _phaserStagesRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserStagesText), this._phaserStagesKnob.container, this._phaserStagesKnobInputBox);
+          private readonly _phaserMixAndFreqRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr; margin-top: 0.2em" }, this._phaserMixRow, this._phaserFreqRow);
+          private readonly _phaserFeedbackAndStagesRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr" }, this._phaserFeedbackRow, this._phaserStagesRow);
+          private readonly _phaserPreContainer: HTMLDivElement = div({ style: "grid-template-rows: 1fr 1fr" }, this._phaserMixAndFreqRow, this._phaserFeedbackAndStagesRow);
+          private readonly _phaserTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
+          private readonly _phaserContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._phaserTitle), this._phaserPreContainer);
       */
-      // Flanger  
-      this._flangerMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._flangerArrows = new EffectArrows();
-      //private readonly _flangerMixSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerMixRange - 1, value: 0, step: "1"}), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerMix(this.doc, oldValue, newValue), true);
-      this._flangerMixKnob = new Knob(0, Config.flangerMixRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerMix(this.doc, oldValue, newValue), [0, Config.flangerMixRange / 2, Config.flangerMixRange]);
-      this._flangerMixKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerMixKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
-      this._flangerMixText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerMix"), "onclick") }, span11("mix"));
-      this._flangerMixRow = div32({ style: "margin-top: 0em", class: "selectRowKnob" }, span11(this._flangerMixText), this._flangerMixKnob.container, this._flangerMixKnobInputBox);
-      //private readonly _flangerDelaySlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerDelayRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerDelay(this.doc, oldValue, newValue), false);
-      this._flangerDelayKnob = new Knob(0, Config.flangerDelayRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerDelay(this.doc, oldValue, newValue), [0, Config.flangerDelayRange / 2, Config.flangerDelayRange]);
-      this._flangerDelayKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerDelayKnobInputBox", type: "number", step: "1", min: "0", max: Config.flangerDelayRange, value: "0" });
-      this._flangerDelayText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerDelay"), "onclick") }, span11("delay "));
-      this._flangerDelayRow = div32({ class: "selectRowKnob" }, span11(this._flangerDelayText), this._flangerDelayKnob.container, this._flangerDelayKnobInputBox);
-      //private readonly _flangerFeedbackSlider: Slider = new Slider( input({ style: "margin: 0;", type: "range", min: "0", max: Config.flangerFeedbackRange - 1, value: "0", step: "1", }), this.doc, (oldValue: number, newValue: number) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), false );
-      this._flangerFeedbackKnob = new Knob(0, Config.flangerFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeFlangerFeedback(this.doc, oldValue, newValue), [0, Config.flangerFeedbackRange / 2, Config.flangerFeedbackRange]);
-      this._flangerFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerFeedbaclKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
-      this._flangerFeedbackText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerFeedback"), "onclick") }, span11("feedback"));
-      this._flangerFeedbackRow = div32({ class: "selectRowKnob" }, span11(this._flangerFeedbackText), this._flangerFeedbackKnob.container, this._flangerFeedbackKnobInputBox);
-      this._flangerPreContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._flangerMixRow, this._flangerDelayRow, this._flangerFeedbackRow);
-      this._flangerTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._flangerMuteButton, "flanger", this._flangerArrows.container);
-      this._flangerContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._flangerTitle), this._flangerPreContainer);
-      // Phaser
-      this._phaserMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._phaserArrows = new EffectArrows();
-      //private readonly _phaserMixSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserMixRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), false);
-      this._phaserMixKnob = new Knob(0, Config.phaserMixRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserMix(this.doc, oldValue, newValue), [0, (Config.phaserMixRange - 1) / 2, Config.phaserMixRange - 1]);
-      this._phaserMixKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserMixKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMixRange - 1, value: "0" });
-      this._phaserMixText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserMix"), "onclick") }, span11("mix"));
-      this._phaserMixRow = div32({ style: "", class: "selectRowKnob" }, span11(this._phaserMixText), this._phaserMixKnob.container, this._phaserMixKnobInputBox);
-      //private readonly _phaserFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), false);
-      this._phaserFreqKnob = new Knob(0, Config.phaserFreqRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserFreq(this.doc, oldValue, newValue), [0, (Config.phaserFreqRange - 1) / 2, Config.phaserFreqRange - 1]);
-      this._phaserFreqKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFreqRange - 1, value: "0" });
-      this._phaserFreqText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserFreq"), "onclick") }, span11(" freq"));
-      this._phaserFreqRow = div32({ class: "selectRowKnob" }, span11(this._phaserFreqText), this._phaserFreqKnob.container, this._phaserFreqKnobInputBox);
-      //private readonly _phaserFeedbackSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), false);
-      this._phaserFeedbackKnob = new Knob(0, Config.phaserFeedbackRange - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserFeedback(this.doc, oldValue, newValue), [0, (Config.phaserFeedbackRange - 1) / 2, Config.phaserFeedbackRange - 1]);
-      this._phaserFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFeedbackRange - 1, value: "0" });
-      this._phaserFeedbackText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserFeedback"), "onclick") }, span11(" feedback"));
-      this._phaserFeedbackRow = div32({ class: "selectRowKnob" }, span11(this._phaserFeedbackText), this._phaserFeedbackKnob.container, this._phaserFeedbackKnobInputBox);
-      //private readonly _phaserStagesSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.phaserMinStages, max: Config.phaserMaxStages, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), false);
-      this._phaserStagesKnob = new Knob(Config.phaserMinStages, Config.phaserMaxStages - 1, 1, 0, false, this.doc, (oldValue, newValue) => new ChangePhaserStages(this.doc, oldValue, newValue), [0, (Config.phaserMaxStages - 1) / 2, Config.phaserMaxStages - 1]);
-      this._phaserStagesKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserStagesKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMaxStages - 1, value: "0" });
-      this._phaserStagesText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("phaserStages"), "onclick") }, span11(" stages"));
-      this._phaserStagesRow = div32({ class: "selectRowKnob" }, span11(this._phaserStagesText), this._phaserStagesKnob.container, this._phaserStagesKnobInputBox);
-      this._phaserMixAndFreqRow = div32({ class: "knobs", style: "grid-template-columns: 1fr 1fr; margin-top: 0.2em" }, this._phaserMixRow, this._phaserFreqRow);
-      this._phaserFeedbackAndStagesRow = div32({ class: "knobs", style: "grid-template-columns: 1fr 1fr" }, this._phaserFeedbackRow, this._phaserStagesRow);
-      this._phaserPreContainer = div32({ style: "grid-template-rows: 1fr 1fr" }, this._phaserMixAndFreqRow, this._phaserFeedbackAndStagesRow);
-      this._phaserTitle = div32({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
-      this._phaserContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._phaserTitle), this._phaserPreContainer);
       // Transition
       this._transitionMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._transitionArrows = new EffectArrows();
@@ -64131,29 +63989,30 @@ You should be redirected to the song at:<br /><br />
       this._detuneContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._detuneTitle), this._detunePreContainer);
       // Distortion
       /*private readonly _distortionMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      private readonly _distortionArrows: EffectArrows = new EffectArrows();
-      private readonly _distortionSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeDistortion(this.doc, oldValue, newValue), false);
-      private readonly _distortionText = span({ class: "tip", onclick: () => this._openPrompt("distortionMix") }, "mix");
-      private readonly _distortionRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._distortionText), this._distortionSlider.container);    
-      private readonly _aliasingBox: HTMLInputElement = input({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
-      private readonly _aliasingText = span({ class: "tip", style: "margin-left:10px;", onclick: () => this._openPrompt("aliases") }, "aliasing");
-      private readonly _aliasingRow: HTMLElement = div({ class: "selectRow" }, span(this._aliasingText), this._aliasingBox);
-      private readonly _distortionTitle: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
-      private readonly _distortionPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
-      private readonly _distortionContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._distortionTitle), this._distortionPreContainer);
-      */
-      // Bitcrusher
-      this._bitcrusherMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-      this._bitcrusherArrows = new EffectArrows();
-      this._bitcrusherQuantizationSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherQuantization(this.doc, oldValue, newValue), false);
-      this._bitcrusherQuantizationText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherQuantization"), "onclick") }, "crush");
-      this._bitcrusherQuantizationRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(this._bitcrusherQuantizationText), this._bitcrusherQuantizationSlider.container);
-      this._bitcrusherFreqSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeBitcrusherFreq(this.doc, oldValue, newValue), false);
-      this._bitcrusherFreqText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("bitcrusherFreq"), "onclick") }, "freq");
-      this._bitcrusherFreqRow = div32({ class: "selectRow" }, span11(this._bitcrusherFreqText), this._bitcrusherFreqSlider.container);
-      this._bitcrusherPreContainer = div32({ style: "display: flex; flex-direction: column" }, this._bitcrusherQuantizationRow, this._bitcrusherFreqRow);
-      this._bitcrusherTitle = div32({ style: "cursor: pointer;", class: "effect-title" }, this._bitcrusherMuteButton, "bitcrusher", this._bitcrusherArrows.container);
-      this._bitcrusherContainer = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(this._bitcrusherTitle), this._bitcrusherPreContainer);
+          private readonly _distortionArrows: EffectArrows = new EffectArrows();
+          private readonly _distortionSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeDistortion(this.doc, oldValue, newValue), false);
+          private readonly _distortionText = span({ class: "tip", onclick: () => this._openPrompt("distortionMix") }, "mix");
+          private readonly _distortionRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._distortionText), this._distortionSlider.container);    
+          private readonly _aliasingBox: HTMLInputElement = input({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
+          private readonly _aliasingText = span({ class: "tip", style: "margin-left:10px;", onclick: () => this._openPrompt("aliases") }, "aliasing");
+          private readonly _aliasingRow: HTMLElement = div({ class: "selectRow" }, span(this._aliasingText), this._aliasingBox);
+          private readonly _distortionTitle: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
+          private readonly _distortionPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
+          private readonly _distortionContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._distortionTitle), this._distortionPreContainer);
+      
+          // Bitcrusher
+          private readonly _bitcrusherMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+          private readonly _bitcrusherArrows: EffectArrows = new EffectArrows();
+          private readonly _bitcrusherQuantizationSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherQuantizationRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeBitcrusherQuantization(this.doc, oldValue, newValue), false);
+          private readonly _bitcrusherQuantizationText = span({ class: "tip", onclick: () => this._openPrompt("bitcrusherQuantization") }, "crush");
+          private readonly _bitcrusherQuantizationRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._bitcrusherQuantizationText), this._bitcrusherQuantizationSlider.container);
+          private readonly _bitcrusherFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.bitcrusherFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeBitcrusherFreq(this.doc, oldValue, newValue), false);
+          private readonly _bitcrusherFreqText = span({ class: "tip", onclick: () => this._openPrompt("bitcrusherFreq") }, "freq");
+          private readonly _bitcrusherFreqRow: HTMLDivElement = div({ class: "selectRow" }, span(this._bitcrusherFreqText), this._bitcrusherFreqSlider.container);
+          private readonly _bitcrusherPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._bitcrusherQuantizationRow, this._bitcrusherFreqRow);
+          private readonly _bitcrusherTitle: HTMLDivElement = div({ style: "cursor: pointer;", class: "effect-title" }, this._bitcrusherMuteButton, "bitcrusher", this._bitcrusherArrows.container);
+          private readonly _bitcrusherContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._bitcrusherTitle), this._bitcrusherPreContainer);
+          */
       // Note range
       this._noteRangeMuteButton = div32({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
       this._noteRangeArrows = new EffectArrows();
@@ -64371,7 +64230,7 @@ You should be redirected to the song at:<br /><br />
       this._addEnvelopeButton = button32({ type: "button", class: "add-envelope" });
       this._effectsContainer = div32(
         { class: "effects-container" },
-        this._panContainer,
+        //this._panContainer,
         this._transitionContainer,
         this._chordContainer,
         this._pitchShiftContainer,
@@ -64699,7 +64558,7 @@ You should be redirected to the song at:<br /><br />
       this._newShowModSliders = [];
       this._modSliderValues = [];
       this._hasActiveModSliders = false;
-      this._openPanDropdown = false;
+      //private _openPanDropdown: boolean = false;
       this._openVibratoDropdown = false;
       this._openEnvelopeDropdown = false;
       this._openChordDropdown = false;
@@ -64796,13 +64655,6 @@ You should be redirected to the song at:<br /><br />
           document.getElementById("text-content").style.display = this.doc.prefs.showDescription ? "" : "none";
         const instrumentEffects = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
         this._renderEffectOrder();
-        this._panMuteButton.classList.toggle("muted", instrumentEffects.panMuted);
-        this._panTitle.classList.toggle("muted", instrumentEffects.panMuted);
-        this._panKnob.setMute(instrumentEffects.panMuted);
-        this._panText.classList.toggle("muted", instrumentEffects.panMuted);
-        this._panDropdown.classList.toggle("muted", instrumentEffects.panMuted);
-        this._panDelaySlider.setMute(instrumentEffects.panMuted);
-        this._panDelayText.classList.toggle("muted", instrumentEffects.panMuted);
         this._transitionMuteButton.classList.toggle("muted", instrumentEffects.transitionMuted);
         this._transitionTitle.classList.toggle("muted", instrumentEffects.transitionMuted);
         this._transitionSelect.classList.toggle("muted", instrumentEffects.transitionMuted);
@@ -64945,9 +64797,6 @@ You should be redirected to the song at:<br /><br />
         }
         if (!this.doc.song.getChannelIsMod(this.doc.channel)) {
           this._customInstrumentSettingsGroup.style.display = "";
-          this._panKnobRow.style.display = "";
-          this._panDropdownGroup.style.display = this._openPanDropdown ? "" : "none";
-          this._panContainer.style.display = "";
           this._detuneSliderRow.style.display = "";
           this._detuneContainer.style.display = "";
           this._instrumentVolumeSliderRow.style.display = "";
@@ -65259,16 +65108,6 @@ You should be redirected to the song at:<br /><br />
             this._vibratoSelectRow.style.display = "none";
             this._vibratoContainer.style.display = "none";
           }
-          if (effectsIncludePanning(instrument.effects)) {
-            if (this._openPanDropdown)
-              this._panDropdownGroup.style.display = "";
-            this._panKnob.updateValue(instrument.pan);
-            this._panContainer.style.display = "";
-            this._panPreContainer.style.display = this._panCollapsed ? "none" : "";
-          } else {
-            this._panDropdownGroup.style.display = "none";
-            this._panContainer.style.display = "none";
-          }
           if (effectsIncludeNoteRange(instrument.effects)) {
             this._noteRangeDoubRow.style.display = "";
             this._noteRangeContainer.style.display = "";
@@ -65316,14 +65155,8 @@ You should be redirected to the song at:<br /><br />
           setSelectedValue(this._vibratoSelect, instrument.vibrato);
           setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
           setSelectedValue(this._chordSelect, instrument.chord);
-          this._panKnobInputBox.value = instrument.pan - 50 + "";
           this._pwmSliderInputBox.value = instrument.pulseWidth + "";
           this._detuneSliderInputBox.value = instrument.detune - Config.detuneCenter + "";
-          this.ringModHzNum.innerHTML = " (" + calculateRingModHertz(instrument.ringModulationHz / (Config.ringModHzRange - 1)) + ")";
-          this.reverbShelfHzNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
-          this.reverbShelfGainNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
-          this.grainSizeNum.innerHTML = " (" + instrument.grainSize * Config.grainSizeStep + ")";
-          this.grainRangeNum.innerHTML = " (" + instrument.grainRange * Config.grainSizeStep + ")";
           this._instrumentVolumeSlider.updateValue(instrument.volume);
           this._instrumentVolumeSliderInputBox.value = "" + instrument.volume;
           this._vibratoDepthSlider.updateValue(Math.round(instrument.vibratoDepth * 25));
@@ -65332,12 +65165,10 @@ You should be redirected to the song at:<br /><br />
           setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
           this._arpeggioSpeedSlider.updateValue(instrument.arpeggioSpeed);
           this._strumSpeedSlider.updateValue(instrument.strumParts);
-          this._panDelaySlider.updateValue(instrument.panDelay);
           this._vibratoDelaySlider.input.title = "" + Math.round(instrument.vibratoDelay);
           this._vibratoDepthSlider.input.title = "" + instrument.vibratoDepth;
           this._vibratoSpeedSlider.input.title = "x" + instrument.vibratoSpeed / 10;
           this._vibratoSpeedDisplay.textContent = "x" + instrument.vibratoSpeed / 10;
-          this._panDelaySlider.input.title = "" + instrument.panDelay;
           this._arpeggioSpeedSlider.input.title = "x" + prettyNumber(Config.arpSpeedScale[instrument.arpeggioSpeed]);
           this._arpeggioSpeedDisplay.textContent = "x" + prettyNumber(Config.arpSpeedScale[instrument.arpeggioSpeed]);
           this._strumSpeedDisplay.textContent = prettyNumber(instrument.strumParts / Config.partsPerBeat * 10) + " beats";
@@ -65418,9 +65249,6 @@ You should be redirected to the song at:<br /><br />
           this._envelopeDropdownGroup.style.display = "none";
           this._detuneSliderRow.style.display = "none";
           this._detuneContainer.style.display = "none";
-          this._panKnobRow.style.display = "none";
-          this._panDropdownGroup.style.display = "none";
-          this._panContainer.style.display = "none";
           this._pulseWidthDropdownGroup.style.display = "none";
           this._unisonDropdownGroup.style.display = "none";
           this._modulatorGroup.style.display = "";
@@ -65900,8 +65728,6 @@ You should be redirected to the song at:<br /><br />
             }
           }
           this._customInstrumentSettingsGroup.style.display = "none";
-          this._panKnobRow.style.display = "none";
-          this._panDropdownGroup.style.display = "none";
           this._instrumentVolumeSliderRow.style.display = "none";
           this._instrumentTypeSelectRow.style.setProperty("display", "none");
           this._instrumentSettingsGroup.style.color = ColorConfig.getChannelColor(this.doc.song, this.doc.channel).primaryNote;
@@ -65946,13 +65772,6 @@ You should be redirected to the song at:<br /><br />
           this._instrumentSettingsArea.scrollTop = this._instrumentSettingsArea.scrollHeight;
           this._settingsArea.scrollTop = this._settingsArea.scrollHeight;
           this.doc.addedEnvelope = false;
-        }
-        if (this._ringModWaveSelect.selectedIndex == Config.operatorWaves.dictionary["pulse width"].index) {
-          this._ringModPulsewidthSlider.container.style.display = "";
-          this._ringModWaveText.style.display = "none";
-        } else {
-          this._ringModPulsewidthSlider.container.style.display = "none";
-          this._ringModWaveText.style.display = "";
         }
         this.handleModRecording();
       }, "whenUpdated");
@@ -66081,7 +65900,10 @@ You should be redirected to the song at:<br /><br />
           }
           return;
         }
-        if (document.activeElement == this._panKnobInputBox || document.activeElement == this._pwmSliderInputBox || document.activeElement == this._detuneSliderInputBox || document.activeElement == this._instrumentVolumeSliderInputBox || document.activeElement == this._chipWaveLoopStartStepper || document.activeElement == this._chipWaveLoopEndStepper || document.activeElement == this._chipWaveStartOffsetStepper || document.activeElement == this._octaveStepper || document.activeElement == this._unisonVoicesInputBox || document.activeElement == this._unisonSpreadInputBox || document.activeElement == this._unisonOffsetInputBox || document.activeElement == this._unisonExpressionInputBox || document.activeElement == this._unisonSignInputBox || document.activeElement == this._monophonicNoteInputBox || this.envelopeEditor.pitchStartBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.pitchEndBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.perEnvelopeLowerBoundBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.perEnvelopeUpperBoundBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.randomStepsBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.randomStepsBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.LFOStepsBoxes.find((element) => element == document.activeElement)) {
+        if (
+          //document.activeElement == this._panKnobInputBox
+          document.activeElement == this._pwmSliderInputBox || document.activeElement == this._detuneSliderInputBox || document.activeElement == this._instrumentVolumeSliderInputBox || document.activeElement == this._chipWaveLoopStartStepper || document.activeElement == this._chipWaveLoopEndStepper || document.activeElement == this._chipWaveStartOffsetStepper || document.activeElement == this._octaveStepper || document.activeElement == this._unisonVoicesInputBox || document.activeElement == this._unisonSpreadInputBox || document.activeElement == this._unisonOffsetInputBox || document.activeElement == this._unisonExpressionInputBox || document.activeElement == this._unisonSignInputBox || document.activeElement == this._monophonicNoteInputBox || this.envelopeEditor.pitchStartBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.pitchEndBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.perEnvelopeLowerBoundBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.perEnvelopeUpperBoundBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.randomStepsBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.randomStepsBoxes.find((element) => element == document.activeElement) || this.envelopeEditor.LFOStepsBoxes.find((element) => element == document.activeElement)
+        ) {
           if (event2.keyCode == 13 || event2.keyCode == 27) {
             this.mainLayer.focus();
           }
@@ -67082,9 +66904,9 @@ You should be redirected to the song at:<br /><br />
       this._whenSetChipWave = /* @__PURE__ */ __name(() => {
         this.doc.record(new ChangeChipWave(this.doc, this._chipWaveSelect.selectedIndex));
       }, "_whenSetChipWave");
-      this._whenSetRingModChipWave = /* @__PURE__ */ __name(() => {
-        this.doc.record(new ChangeRingModChipWave(this.doc, this._ringModWaveSelect.selectedIndex));
-      }, "_whenSetRingModChipWave");
+      //private _whenSetRingModChipWave = (): void => {
+      //    this.doc.record(new ChangeRingModChipWave(this.doc, this._ringModWaveSelect.selectedIndex));
+      //}
       // advloop addition
       this._whenSetUseChipWaveAdvancedLoopControls = /* @__PURE__ */ __name(() => {
         this.doc.record(new ChangeChipWaveUseAdvancedLoopControls(this.doc, this._useChipWaveAdvancedLoopControlsBox.checked ? true : false));
@@ -67307,7 +67129,7 @@ You should be redirected to the song at:<br /><br />
         this.doc.notifier.changed();
         this.doc.prefs.save();
       }, "_customWavePresetHandler");
-      this._panCollapsed = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+      //private _panCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
       //private _reverbCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
       //private _chorusCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
       this._transitionCollapsed = this.doc.prefs.collapseEffectsOnLoad ? true : false;
@@ -67531,7 +67353,6 @@ You should be redirected to the song at:<br /><br />
       this._algorithm6OpSelect.addEventListener("change", this._whenSet6OpAlgorithm);
       this._feedback6OpTypeSelect.addEventListener("change", this._whenSet6OpFeedbackType);
       this._chipWaveSelect.addEventListener("change", this._whenSetChipWave);
-      this._ringModWaveSelect.addEventListener("change", this._whenSetRingModChipWave);
       this._useChipWaveAdvancedLoopControlsBox.addEventListener("input", this._whenSetUseChipWaveAdvancedLoopControls);
       this._chipWaveLoopModeSelect.addEventListener("change", this._whenSetChipWaveLoopMode);
       this._chipWaveLoopStartStepper.addEventListener("change", this._whenSetChipWaveLoopStart);
@@ -67574,22 +67395,6 @@ You should be redirected to the song at:<br /><br />
       this._trackArea.addEventListener("mousedown", this.refocusStage);
       this._setupEffectDragAndDrop();
       this._renderEffectOrder();
-      this._panTitle.addEventListener("click", () => this.collapseEffect("pan"));
-      this._panMuteButton.addEventListener("click", () => {
-        event.stopPropagation();
-        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-        const oldValue = instrument.panMuted;
-        const newValue = !oldValue;
-        this.doc.record(new ChangePanMuted(this.doc, oldValue, newValue));
-        this._panTitle.classList.toggle("muted", instrument.panMuted);
-        this._panMuteButton.classList.toggle("muted", newValue);
-        this._panKnob.setMute(instrument.panMuted);
-        this._panText.classList.toggle("muted", instrument.panMuted);
-        this._panDropdown.classList.toggle("muted", instrument.panMuted);
-        this._panDelaySlider.setMute(instrument.panMuted);
-        this._panDelayText.classList.toggle("muted", instrument.panMuted);
-        this.whenUpdated();
-      });
       this._transitionTitle.addEventListener("click", () => this.collapseEffect("transition"));
       this._transitionMuteButton.addEventListener("click", () => {
         event.stopPropagation();
@@ -67763,9 +67568,6 @@ You should be redirected to the song at:<br /><br />
       sampleLoadEvents.addEventListener("sampleloaded", this._updateSampleLoadingBar.bind(this));
       this._instrumentVolumeSliderInputBox.addEventListener("input", () => {
         this.doc.record(new ChangeVolume(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].volume, Math.min(25, Math.max(-25, Math.round(+this._instrumentVolumeSliderInputBox.value)))));
-      });
-      this._panKnobInputBox.addEventListener("input", () => {
-        this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100, Math.max(0, Math.round(+this._panKnobInputBox.value + 50)))));
       });
       this._pwmSliderInputBox.addEventListener("input", () => {
         this.doc.record(new ChangePulseWidth(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pulseWidth, Math.min(Config.pulseWidthRange, Math.max(1, Math.round(+this._pwmSliderInputBox.value)))));
@@ -68018,12 +67820,12 @@ You should be redirected to the song at:<br /><br />
           group = this._vibratoDropdownGroup;
           shouldOpen = this._openVibratoDropdown;
           break;
-        case 1 /* Pan */:
-          target = this._panDropdown;
-          this._openPanDropdown = this._openPanDropdown ? false : true;
-          group = this._panDropdownGroup;
-          shouldOpen = this._openPanDropdown;
-          break;
+        //case DropdownID.Pan:
+        //    target = this._panDropdown;
+        //    this._openPanDropdown = this._openPanDropdown ? false : true;
+        //    group = this._panDropdownGroup;
+        //    shouldOpen = this._openPanDropdown;
+        //    break;
         case 2 /* Chord */:
           target = this._chordDropdown;
           this._openChordDropdown = this._openChordDropdown ? false : true;
@@ -68222,8 +68024,8 @@ You should be redirected to the song at:<br /><br />
           return this._pulseWidthSlider;
         case Config.modulators.dictionary["decimal offset"].index:
           return this._decimalOffsetSlider;
-        case Config.modulators.dictionary["reverb"].index:
-          return this._reverbMixSlider;
+        //case Config.modulators.dictionary["reverb"].index:
+        //    return this._reverbMixSlider;
         //case Config.modulators.dictionary["distortion"].index:
         //    return this._distortionSlider;
         case Config.modulators.dictionary["note volume"].index:
@@ -68240,8 +68042,8 @@ You should be redirected to the song at:<br /><br />
           return this._vibratoDelaySlider;
         case Config.modulators.dictionary["arp speed"].index:
           return this._arpeggioSpeedSlider;
-        case Config.modulators.dictionary["pan delay"].index:
-          return this._panDelaySlider;
+        //case Config.modulators.dictionary["pan delay"].index:
+        //    return this._panDelaySlider;
         case Config.modulators.dictionary["tempo"].index:
           return this._tempoSlider;
         case Config.modulators.dictionary["song volume"].index:
@@ -68254,14 +68056,14 @@ You should be redirected to the song at:<br /><br />
           return this._noteFilterSimpleCutSlider;
         case Config.modulators.dictionary["note filt peak"].index:
           return this._noteFilterSimplePeakSlider;
-        case Config.modulators.dictionary["bit crush"].index:
-          return this._bitcrusherQuantizationSlider;
-        case Config.modulators.dictionary["freq crush"].index:
-          return this._bitcrusherFreqSlider;
+        //case Config.modulators.dictionary["bit crush"].index:
+        //    return this._bitcrusherQuantizationSlider;
+        //case Config.modulators.dictionary["freq crush"].index:
+        //    return this._bitcrusherFreqSlider;
         //case Config.modulators.dictionary["pitch shift"].index:
         //    return this._pitchShiftSlider;
-        case Config.modulators.dictionary["chorus"].index:
-          return this._chorusSlider;
+        //case Config.modulators.dictionary["chorus"].index:
+        //    return this._chorusSlider;
         //case Config.modulators.dictionary["flanger mix"].index:
         //    return this._flangerMixSlider;
         //case Config.modulators.dictionary["echo"].index:
@@ -68288,10 +68090,10 @@ You should be redirected to the song at:<br /><br />
           return this.envelopeEditor.perEnvelopeLowerBoundSliders[index];
         case Config.modulators.dictionary["individual envelope upper bound"].index:
           return this.envelopeEditor.perEnvelopeUpperBoundSliders[index];
-        case Config.modulators.dictionary["ring modulation"].index:
-          return this._ringModSlider;
-        case Config.modulators.dictionary["ring mod hertz"].index:
-          return this._ringModHzSlider;
+        //case Config.modulators.dictionary["ring modulation"].index:
+        //    return this._ringModSlider;
+        //case Config.modulators.dictionary["ring mod hertz"].index:
+        //    return this._ringModHzSlider;
         //case Config.modulators.dictionary["phaser"].index:
         //    return this._phaserMixSlider;
         //case Config.modulators.dictionary["phaser frequency"].index:
@@ -68300,14 +68102,14 @@ You should be redirected to the song at:<br /><br />
         //    return this._phaserFeedbackSlider;    
         //case Config.modulators.dictionary["phaser stages"].index:
         //    return this._phaserStagesSlider;      
-        case Config.modulators.dictionary["granular"].index:
-          return this._granularSlider;
-        case Config.modulators.dictionary["grain freq"].index:
-          return this._grainAmountsSlider;
-        case Config.modulators.dictionary["grain size"].index:
-          return this._grainSizeSlider;
-        case Config.modulators.dictionary["grain range"].index:
-          return this._grainRangeSlider;
+        //case Config.modulators.dictionary["granular"].index:
+        //    return this._granularSlider;
+        //case Config.modulators.dictionary["grain freq"].index:
+        //    return this._grainAmountsSlider;
+        //case Config.modulators.dictionary["grain size"].index:
+        //    return this._grainSizeSlider;
+        //case Config.modulators.dictionary["grain range"].index:
+        //    return this._grainRangeSlider;
         default:
           return null;
       }
@@ -68315,8 +68117,8 @@ You should be redirected to the song at:<br /><br />
     getKnobForModSetting(setting, index) {
       index = index == void 0 ? 0 : index;
       switch (setting) {
-        case Config.modulators.dictionary["pan"].index:
-          return this._panKnob;
+        //case Config.modulators.dictionary["pan"].index:
+        //    return this._panKnob;
         case Config.modulators.dictionary["pitch shift"].index:
           return this._pitchShiftKnob;
         //case Config.modulators.dictionary["echo delay"].index:
@@ -68755,10 +68557,7 @@ You should be redirected to the song at:<br /><br />
       this.doc.synth.isPlayingSong = false;
     }
     collapseEffect(effect) {
-      if (effect === "pan") {
-        this._panCollapsed = !this._panCollapsed;
-        this._panPreContainer.style.display = this._panCollapsed ? "none" : "";
-      } else if (effect === "transition") {
+      if (effect === "transition") {
         this._transitionCollapsed = !this._transitionCollapsed;
         this._transitionPreContainer.style.display = this._transitionCollapsed ? "none" : "";
       } else if (effect === "chord type") {
@@ -68833,8 +68632,7 @@ You should be redirected to the song at:<br /><br />
     }
     _getLegacyEffectElement(type) {
       switch (type) {
-        case 2 /* panning */:
-          return this._panContainer;
+        //case EffectType.panning: return this._panContainer;
         case 10 /* transition */:
           return this._transitionContainer;
         case 11 /* chord */:
@@ -68847,26 +68645,17 @@ You should be redirected to the song at:<br /><br />
           return this._vibratoContainer;
         case 5 /* noteFilter */:
           return this._noteFilterContainer;
-        case 14 /* granular */:
-          return this._granularContainer;
+        //case EffectType.granular: return this._granularContainer;
         //case EffectType.distortion: return this._distortionContainer;
-        case 4 /* bitcrusher */:
-          return this._bitcrusherContainer;
-        case 1 /* chorus */:
-          return this._chorusContainer;
-        case 0 /* reverb */:
-          return this._reverbContainer;
+        //case EffectType.bitcrusher: return this._bitcrusherContainer;
+        //case EffectType.chorus: return this._chorusContainer;
+        //case EffectType.reverb: return this._reverbContainer;
         //case EffectType.echo: return this._echoContainer;
-        case 13 /* ringModulation */:
-          return this._ringModContainer;
-        case 15 /* flanger */:
-          return this._flangerContainer;
-        case 16 /* phaser */:
-          return this._phaserContainer;
+        //case EffectType.ringModulation: return this._ringModContainer;
+        //case EffectType.flanger: return this._flangerContainer;
+        //case EffectType.phaser: return this._phaserContainer;
         case 12 /* noteRange */:
           return this._noteRangeContainer;
-        case 6 /* echo */:
-          throw new Error("Echo uses instance-specific controls.");
         default:
           throw new Error(`Unknown effect type: ${type}`);
       }
@@ -68897,9 +68686,7 @@ You should be redirected to the song at:<br /><br />
       const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
       const oldChain = [...instrument.effectChain];
       if (!oldChain.includes(instance)) return;
-      const sameTypeCount = oldChain.filter(
-        (item) => item.type === instance.type
-      ).length;
+      const sameTypeCount = oldChain.filter((item) => item.type === instance.type).length;
       let newChain = [...oldChain];
       let newEffects = instrument.effects;
       if (sameTypeCount > 1) {

@@ -50,7 +50,7 @@ import { SpectrumEditor, SpectrumEditorPrompt } from "./SpectrumEditor";
 import { CustomThemePrompt } from "./CustomThemePrompt";
 import { ThemePrompt } from "./ThemePrompt";
 import { TipPrompt } from "./TipPrompt";
-import { ChangeTempo, ChangeKeyOctave, ChangeChorus, ChangeReverb, ChangeVolume, ChangePan, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
+import { ChangeTempo, ChangeKeyOctave, ChangeVolume, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
 import { TrackEditor } from "./TrackEditor";
 import { oscilloscopeCanvas } from "../global/Oscilloscope";
 import { VisualLoopControlsPrompt } from "./VisualLoopControlsPrompt";
@@ -925,15 +925,12 @@ export class SongEditor {
     // Effects
 
     // Pan
+/*
     private readonly _panMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _panArrows: EffectArrows = new EffectArrows();
     private readonly _panKnob: Knob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue: number, newValue: number) => new ChangePan(this.doc, oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false])
     private readonly _panKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
     private readonly _panDropdown: HTMLButtonElement = button({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Pan) }, "▼");
-    /*private readonly _panSliderRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, div({},
-        span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "pan "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._panSliderInputBox),
-    ), this._panDropdown, this._panSlider.container);*/
     private readonly _panKnobInputBoxRow: HTMLDivElement = div({ style: "display: flex; flex-direction: column;" }, this._panKnob.container, this._panKnobInputBox)
     private readonly _panText = span({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "controls");
     private readonly _panKnobRow: HTMLDivElement = div({ style: "margin-top: 2.367em", class: "selectRow" }, div(
@@ -1049,7 +1046,7 @@ export class SongEditor {
     private readonly _granularContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._granularTitle), this._granularPreContainer);
 
     // Echo
-    /*public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
+    public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
     private readonly _echoMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _echoArrows: EffectArrows = new EffectArrows();
     private readonly _echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
@@ -1092,7 +1089,7 @@ export class SongEditor {
     private readonly _echoPreContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
     private readonly _echoTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title"}, this._echoMuteButton, "echo", this._echoArrows.container);
     private readonly _echoContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._echoTitle), this._echoPreContainer);
-*/
+
     // Flanger  
     private readonly _flangerMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _flangerArrows: EffectArrows = new EffectArrows();
@@ -1143,7 +1140,7 @@ export class SongEditor {
     private readonly _phaserPreContainer: HTMLDivElement = div({ style: "grid-template-rows: 1fr 1fr" }, this._phaserMixAndFreqRow, this._phaserFeedbackAndStagesRow);
     private readonly _phaserTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
     private readonly _phaserContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._phaserTitle), this._phaserPreContainer);
-
+*/
     // Transition
     private readonly _transitionMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _transitionArrows: EffectArrows = new EffectArrows();
@@ -1246,7 +1243,7 @@ export class SongEditor {
     private readonly _distortionTitle: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
     private readonly _distortionPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
     private readonly _distortionContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._distortionTitle), this._distortionPreContainer);
-    */
+
     // Bitcrusher
     private readonly _bitcrusherMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _bitcrusherArrows: EffectArrows = new EffectArrows();
@@ -1259,7 +1256,7 @@ export class SongEditor {
     private readonly _bitcrusherPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._bitcrusherQuantizationRow, this._bitcrusherFreqRow);
     private readonly _bitcrusherTitle: HTMLDivElement = div({ style: "cursor: pointer;", class: "effect-title" }, this._bitcrusherMuteButton, "bitcrusher", this._bitcrusherArrows.container);
     private readonly _bitcrusherContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._bitcrusherTitle), this._bitcrusherPreContainer);
-    
+    */
     // Note range
     private readonly _noteRangeMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _noteRangeArrows: EffectArrows = new EffectArrows();
@@ -1500,7 +1497,7 @@ export class SongEditor {
     private readonly _addEnvelopeButton: HTMLButtonElement = button({ type: "button", class: "add-envelope" });
     
     private readonly _effectsContainer: HTMLDivElement = div({ class: "effects-container" },
-        this._panContainer,
+        //this._panContainer,
         this._transitionContainer,
         this._chordContainer,
         this._pitchShiftContainer,
@@ -1792,7 +1789,7 @@ export class SongEditor {
     private _modSliderValues: number[][] = [];
     private _hasActiveModSliders: boolean = false;
 
-    private _openPanDropdown: boolean = false;
+    //private _openPanDropdown: boolean = false;
     private _openVibratoDropdown: boolean = false;
     private _openEnvelopeDropdown: boolean = false;
     private _openChordDropdown: boolean = false;
@@ -2092,7 +2089,7 @@ export class SongEditor {
         this._algorithm6OpSelect.addEventListener("change", this._whenSet6OpAlgorithm);
         this._feedback6OpTypeSelect.addEventListener("change", this._whenSet6OpFeedbackType);
         this._chipWaveSelect.addEventListener("change", this._whenSetChipWave);
-        this._ringModWaveSelect.addEventListener("change", this._whenSetRingModChipWave);
+        //this._ringModWaveSelect.addEventListener("change", this._whenSetRingModChipWave);
         // advloop addition
         this._useChipWaveAdvancedLoopControlsBox.addEventListener("input", this._whenSetUseChipWaveAdvancedLoopControls);
         this._chipWaveLoopModeSelect.addEventListener("change", this._whenSetChipWaveLoopMode);
@@ -2644,7 +2641,7 @@ export class SongEditor {
         sampleLoadEvents.addEventListener("sampleloaded", this._updateSampleLoadingBar.bind(this));
 
         this._instrumentVolumeSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeVolume(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].volume, Math.min(25.0, Math.max(-25.0, Math.round(+this._instrumentVolumeSliderInputBox.value))))) });
-        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value + 50))))) });
+        //this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value + 50))))) });
         this._pwmSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangePulseWidth(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pulseWidth, Math.min(Config.pulseWidthRange, Math.max(1.0, Math.round(+this._pwmSliderInputBox.value))))) });
         this._detuneSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeDetune(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].detune, Math.min(Config.detuneMax - Config.detuneCenter, Math.max(Config.detuneMin - Config.detuneCenter, Math.round(+this._detuneSliderInputBox.value))))) });
 
@@ -2954,12 +2951,12 @@ export class SongEditor {
                 group = this._vibratoDropdownGroup;
                 shouldOpen = this._openVibratoDropdown;
                 break;
-            case DropdownID.Pan:
-                target = this._panDropdown;
-                this._openPanDropdown = this._openPanDropdown ? false : true;
-                group = this._panDropdownGroup;
-                shouldOpen = this._openPanDropdown;
-                break;
+            //case DropdownID.Pan:
+            //    target = this._panDropdown;
+            //    this._openPanDropdown = this._openPanDropdown ? false : true;
+            //    group = this._panDropdownGroup;
+            //    shouldOpen = this._openPanDropdown;
+            //    break;
             case DropdownID.Chord:
                 target = this._chordDropdown;
                 this._openChordDropdown = this._openChordDropdown ? false : true;
@@ -3207,8 +3204,8 @@ export class SongEditor {
                 return this._pulseWidthSlider;
             case Config.modulators.dictionary["decimal offset"].index:
                 return this._decimalOffsetSlider;
-            case Config.modulators.dictionary["reverb"].index:
-                return this._reverbMixSlider;
+            //case Config.modulators.dictionary["reverb"].index:
+            //    return this._reverbMixSlider;
             //case Config.modulators.dictionary["distortion"].index:
             //    return this._distortionSlider;
             case Config.modulators.dictionary["note volume"].index:
@@ -3227,8 +3224,8 @@ export class SongEditor {
                 return this._vibratoDelaySlider;
             case Config.modulators.dictionary["arp speed"].index:
                 return this._arpeggioSpeedSlider;
-            case Config.modulators.dictionary["pan delay"].index:
-                return this._panDelaySlider;
+            //case Config.modulators.dictionary["pan delay"].index:
+            //    return this._panDelaySlider;
             case Config.modulators.dictionary["tempo"].index:
                 return this._tempoSlider;
             case Config.modulators.dictionary["song volume"].index:
@@ -3241,14 +3238,14 @@ export class SongEditor {
                 return this._noteFilterSimpleCutSlider;
             case Config.modulators.dictionary["note filt peak"].index:
                 return this._noteFilterSimplePeakSlider;
-            case Config.modulators.dictionary["bit crush"].index:
-                return this._bitcrusherQuantizationSlider;
-            case Config.modulators.dictionary["freq crush"].index:
-                return this._bitcrusherFreqSlider;
+            //case Config.modulators.dictionary["bit crush"].index:
+            //    return this._bitcrusherQuantizationSlider;
+            //case Config.modulators.dictionary["freq crush"].index:
+            //    return this._bitcrusherFreqSlider;
             //case Config.modulators.dictionary["pitch shift"].index:
             //    return this._pitchShiftSlider;
-            case Config.modulators.dictionary["chorus"].index:
-                return this._chorusSlider;
+            //case Config.modulators.dictionary["chorus"].index:
+            //    return this._chorusSlider;
             //case Config.modulators.dictionary["flanger mix"].index:
             //    return this._flangerMixSlider;
             //case Config.modulators.dictionary["echo"].index:
@@ -3275,10 +3272,10 @@ export class SongEditor {
                 return this.envelopeEditor.perEnvelopeLowerBoundSliders[index];
             case Config.modulators.dictionary["individual envelope upper bound"].index:
                 return this.envelopeEditor.perEnvelopeUpperBoundSliders[index];
-            case Config.modulators.dictionary["ring modulation"].index:
-                return this._ringModSlider;
-            case Config.modulators.dictionary["ring mod hertz"].index:
-                return this._ringModHzSlider;
+            //case Config.modulators.dictionary["ring modulation"].index:
+            //    return this._ringModSlider;
+            //case Config.modulators.dictionary["ring mod hertz"].index:
+            //    return this._ringModHzSlider;
             //case Config.modulators.dictionary["phaser"].index:
             //    return this._phaserMixSlider;
             //case Config.modulators.dictionary["phaser frequency"].index:
@@ -3287,14 +3284,14 @@ export class SongEditor {
             //    return this._phaserFeedbackSlider;    
             //case Config.modulators.dictionary["phaser stages"].index:
             //    return this._phaserStagesSlider;      
-            case Config.modulators.dictionary["granular"].index:
-                return this._granularSlider;
-            case Config.modulators.dictionary["grain freq"].index:
-                return this._grainAmountsSlider;
-            case Config.modulators.dictionary["grain size"].index:
-                return this._grainSizeSlider;
-            case Config.modulators.dictionary["grain range"].index:
-                return this._grainRangeSlider;
+            //case Config.modulators.dictionary["granular"].index:
+            //    return this._granularSlider;
+            //case Config.modulators.dictionary["grain freq"].index:
+            //    return this._grainAmountsSlider;
+            //case Config.modulators.dictionary["grain size"].index:
+            //    return this._grainSizeSlider;
+            //case Config.modulators.dictionary["grain range"].index:
+            //    return this._grainRangeSlider;
             default:
                 return null;
         }
@@ -3305,8 +3302,8 @@ export class SongEditor {
         index = index == undefined ? 0 : index;
 
         switch (setting) {
-            case Config.modulators.dictionary["pan"].index:
-                return this._panKnob;
+            //case Config.modulators.dictionary["pan"].index:
+            //    return this._panKnob;
             case Config.modulators.dictionary["pitch shift"].index:
                 return this._pitchShiftKnob;
             //case Config.modulators.dictionary["echo delay"].index:
@@ -3934,9 +3931,9 @@ export class SongEditor {
 
             this._customInstrumentSettingsGroup.style.display = "";
             //this._panSliderRow.style.display = "";
-            this._panKnobRow.style.display = "";
-            this._panDropdownGroup.style.display = (this._openPanDropdown ? "" : "none");
-            this._panContainer.style.display = "";
+            //this._panKnobRow.style.display = "";
+            //this._panDropdownGroup.style.display = (this._openPanDropdown ? "" : "none");
+            //this._panContainer.style.display = "";
             this._detuneSliderRow.style.display = "";
             this._detuneContainer.style.display = "";
             this._instrumentVolumeSliderRow.style.display = "";
@@ -4375,7 +4372,7 @@ export class SongEditor {
                 this._bitcrusherFreqRow.style.display = "none";
                 this._bitcrusherContainer.style.display = "none";
             }
-*/
+
             if (effectsIncludePanning(instrument.effects)) {
                 //this._panSliderRow.style.display = "";
                 if (this._openPanDropdown)
@@ -4389,7 +4386,7 @@ export class SongEditor {
                 this._panDropdownGroup.style.display = "none";
                 this._panContainer.style.display = "none";
             }
-/*
+
             if (effectsIncludeChorus(instrument.effects)) {
                 this._chorusRow.style.display = "";
                 this._chorusContainer.style.display = "";
@@ -4559,16 +4556,16 @@ export class SongEditor {
             setSelectedValue(this._vibratoSelect, instrument.vibrato);
             setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
             setSelectedValue(this._chordSelect, instrument.chord);
-            this._panKnobInputBox.value = instrument.pan - 50 + "";
+            //this._panKnobInputBox.value = instrument.pan - 50 + "";
             this._pwmSliderInputBox.value = instrument.pulseWidth + "";
             this._detuneSliderInputBox.value = (instrument.detune - Config.detuneCenter) + "";
-            this.ringModHzNum.innerHTML = " (" + calculateRingModHertz(instrument.ringModulationHz / (Config.ringModHzRange - 1)) + ")";
+            //this.ringModHzNum.innerHTML = " (" + calculateRingModHertz(instrument.ringModulationHz / (Config.ringModHzRange - 1)) + ")";
             //this.reverbDelayNum.innerHTML = " " + prettyNumber(Math.round((instrument.reverbDelay + 0) * Config.reverbDelayStepTicks * 0.1 / (Config.ticksPerPart * Config.partsPerBeat) * 1000) / 1000) + " beats";
-            this.reverbShelfHzNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
-            this.reverbShelfGainNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
+            //this.reverbShelfHzNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
+            //this.reverbShelfGainNum.innerHTML = " (" + (prettyNumber(instrument.reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
             //this.echoDelayNum.innerHTML = " " + prettyNumber(Math.round((instrument.echoDelay + 1) * Config.echoDelayStepTicks / (Config.ticksPerPart * Config.partsPerBeat) * 1000) / 1000) + " beats";
-            this.grainSizeNum.innerHTML = " (" + instrument.grainSize * Config.grainSizeStep + ")";
-            this.grainRangeNum.innerHTML = " (" + instrument.grainRange * Config.grainSizeStep + ")";
+            //this.grainSizeNum.innerHTML = " (" + instrument.grainSize * Config.grainSizeStep + ")";
+            //this.grainRangeNum.innerHTML = " (" + instrument.grainRange * Config.grainSizeStep + ")";
             this._instrumentVolumeSlider.updateValue(instrument.volume);
             this._instrumentVolumeSliderInputBox.value = "" + (instrument.volume);
             this._vibratoDepthSlider.updateValue(Math.round(instrument.vibratoDepth * 25));
@@ -4577,12 +4574,12 @@ export class SongEditor {
             setSelectedValue(this._vibratoTypeSelect, instrument.vibratoType);
             this._arpeggioSpeedSlider.updateValue(instrument.arpeggioSpeed);
             this._strumSpeedSlider.updateValue(instrument.strumParts);
-            this._panDelaySlider.updateValue(instrument.panDelay);
+            //this._panDelaySlider.updateValue(instrument.panDelay);
             this._vibratoDelaySlider.input.title = "" + Math.round(instrument.vibratoDelay);
             this._vibratoDepthSlider.input.title = "" + instrument.vibratoDepth;
             this._vibratoSpeedSlider.input.title = "x" + instrument.vibratoSpeed / 10;
             this._vibratoSpeedDisplay.textContent = "x" + instrument.vibratoSpeed / 10;
-            this._panDelaySlider.input.title = "" + instrument.panDelay;
+            //this._panDelaySlider.input.title = "" + instrument.panDelay;
             this._arpeggioSpeedSlider.input.title = "x" + prettyNumber(Config.arpSpeedScale[instrument.arpeggioSpeed]);
             this._arpeggioSpeedDisplay.textContent = "x" + prettyNumber(Config.arpSpeedScale[instrument.arpeggioSpeed]);
             this._strumSpeedDisplay.textContent = prettyNumber(instrument.strumParts / Config.partsPerBeat * 10) + " beats";
@@ -4679,9 +4676,9 @@ export class SongEditor {
             this._detuneSliderRow.style.display = "none";
             this._detuneContainer.style.display = "none";
             //this._panSliderRow.style.display = "none";
-            this._panKnobRow.style.display = "none";
-            this._panDropdownGroup.style.display = "none";
-            this._panContainer.style.display = "none";
+            //this._panKnobRow.style.display = "none";
+            //this._panDropdownGroup.style.display = "none";
+            //this._panContainer.style.display = "none";
             this._pulseWidthDropdownGroup.style.display = "none";
             this._unisonDropdownGroup.style.display = "none";
 
@@ -5311,8 +5308,8 @@ export class SongEditor {
 
             this._customInstrumentSettingsGroup.style.display = "none";
             //this._panSliderRow.style.display = "none";
-            this._panKnobRow.style.display = "none";
-            this._panDropdownGroup.style.display = "none";
+            //this._panKnobRow.style.display = "none";
+            //this._panDropdownGroup.style.display = "none";
             this._instrumentVolumeSliderRow.style.display = "none";
             this._instrumentTypeSelectRow.style.setProperty("display", "none");
 
@@ -5376,13 +5373,13 @@ export class SongEditor {
             this.doc.addedEnvelope = false;
         }
 
-        if (this._ringModWaveSelect.selectedIndex == Config.operatorWaves.dictionary['pulse width'].index) {
+        /*if (this._ringModWaveSelect.selectedIndex == Config.operatorWaves.dictionary['pulse width'].index) {
             this._ringModPulsewidthSlider.container.style.display = "";
             this._ringModWaveText.style.display = "none";
         } else {
             this._ringModPulsewidthSlider.container.style.display = "none";
             this._ringModWaveText.style.display = "";
-        }
+        }*/
 
         // Writeback to mods if control key is held while moving a slider.
         this.handleModRecording();
@@ -5710,8 +5707,8 @@ export class SongEditor {
 
         // Defer to actively editing volume/pan rows
         if (
-            document.activeElement == this._panKnobInputBox
-            || document.activeElement == this._pwmSliderInputBox
+            //document.activeElement == this._panKnobInputBox
+            document.activeElement == this._pwmSliderInputBox
             || document.activeElement == this._detuneSliderInputBox
             || document.activeElement == this._instrumentVolumeSliderInputBox
             // advloop addition
@@ -6999,9 +6996,9 @@ export class SongEditor {
         this.doc.record(new ChangeChipWave(this.doc, this._chipWaveSelect.selectedIndex));
     }
 
-    private _whenSetRingModChipWave = (): void => {
-        this.doc.record(new ChangeRingModChipWave(this.doc, this._ringModWaveSelect.selectedIndex));
-    }
+    //private _whenSetRingModChipWave = (): void => {
+    //    this.doc.record(new ChangeRingModChipWave(this.doc, this._ringModWaveSelect.selectedIndex));
+    //}
 
     // advloop addition
     private _whenSetUseChipWaveAdvancedLoopControls = (): void => {
@@ -7278,7 +7275,7 @@ export class SongEditor {
     }
 
 
-    private _panCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _panCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     //private _reverbCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     //private _chorusCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _transitionCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
@@ -7297,16 +7294,16 @@ export class SongEditor {
     private _noteRangeCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
 
     private collapseEffect(effect: string): void { //TODO: Make this simpler?
-        if (effect === "pan") {   
-            this._panCollapsed = !this._panCollapsed;
-            this._panPreContainer.style.display = this._panCollapsed ? "none" : "";
+        //if (effect === "pan") {   
+        //    this._panCollapsed = !this._panCollapsed;
+        //    this._panPreContainer.style.display = this._panCollapsed ? "none" : "";
         //} else if (effect === "reverb") {
         //    this._reverbCollapsed = !this._reverbCollapsed;
         //    this._reverbPreContainer.style.display = this._reverbCollapsed ? "none" : "";
         //} else if (effect === "chorus") {
         //    this._chorusCollapsed = !this._chorusCollapsed;
         //    this._chorusPreContainer.style.display = this._chorusCollapsed ? "none" : "";
-        } else if (effect === "transition") {
+        if (effect === "transition") {
             this._transitionCollapsed = !this._transitionCollapsed;
             this._transitionPreContainer.style.display = this._transitionCollapsed ? "none" : "";
         } else if (effect === "chord type") {
