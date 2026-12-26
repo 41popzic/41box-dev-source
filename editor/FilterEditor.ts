@@ -22,7 +22,7 @@ export class FilterEditor {
     private readonly _controlPointPath: SVGPathElement = SVG.path({ class: "control-point-path", fill: "currentColor", "pointer-events": "none" });
     private readonly _dottedLinePath: SVGPathElement = SVG.path({ class: "dotted-line-path", fill: "none", stroke: "currentColor", "stroke-width": 1, "stroke-dasharray": "3, 2", "pointer-events": "none" });
     private readonly _highlight: SVGCircleElement = SVG.circle({ fill: "white", stroke: "none", "pointer-events": "none", r: 4 });
-    private readonly _svg: SVGSVGElement = SVG.svg({ style: `background-color: ${ColorConfig.editorBackground}; touch-action: none;`, width: "100%", height: "100%", viewBox: "0 0 " + this._editorWidth + " " + this._editorHeight, preserveAspectRatio: "none" },
+    private readonly _svg: SVGSVGElement = SVG.svg({ style: `background-color: "#00000000"; touch-action: none;`, width: "100%", height: "100%", viewBox: "0 0 " + this._editorWidth + " " + this._editorHeight, preserveAspectRatio: "none" },
         this._responsePath,
         //this._octaves,
         this._dottedLinePath,
@@ -34,7 +34,7 @@ export class FilterEditor {
     private readonly _label: HTMLDivElement = HTML.div({ style: "position: absolute; bottom: 0; left: 2px; font-size: 8px; line-height: 1; pointer-events: none;" });
 
     public coordText: HTMLElement | null = null;
-    public readonly container: HTMLElement = HTML.div({ class: "filterEditor", style: "height: 100%; position: relative;" },
+    public readonly container: HTMLElement = HTML.div({ class: "filterEditor", style: "height: 100%; position: relative; cursor: crosshair" },
         this._svg,
         this._label,
     );

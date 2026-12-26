@@ -1,7 +1,7 @@
 // Copyright (c) 2012-2022 John Nesky and contributing authors, distributed under the MIT license, see accompanying the LICENSE.md file.
 
 //import {Layout} from "./Layout";
-import { sampleLoadEvents, SampleLoadedEvent, InstrumentType, EffectType, Config, effectsIncludeTransition, effectsIncludeChord, effectsIncludePitchShift, effectsIncludeDetune, effectsIncludeVibrato, effectsIncludeNoteFilter, effectsIncludeDistortion, effectsIncludeBitcrusher, effectsIncludePanning, effectsIncludeChorus, effectsIncludeEcho, effectsIncludeReverb, effectsIncludeRingModulation, effectsIncludeGranular, DropdownID, calculateRingModHertz, effectsIncludeFlanger, /*flangerRateValues*/ effectsIncludePhaser, effectsIncludeNoteRange} from "../synth/SynthConfig";
+import { sampleLoadEvents, SampleLoadedEvent, InstrumentType, EffectType, Config, effectsIncludeTransition, effectsIncludeChord, effectsIncludePitchShift, effectsIncludeDetune, effectsIncludeVibrato, effectsIncludeNoteFilter, effectsIncludeDistortion, effectsIncludeBitcrusher, effectsIncludePanning, effectsIncludeChorus, effectsIncludeEcho, effectsIncludeReverb, effectsIncludeRingModulation, effectsIncludeGranular, DropdownID, calculateRingModHertz, effectsIncludeFlanger, /*flangerRateValues*/ effectsIncludeNoteRange} from "../synth/SynthConfig";
 import { BarScrollBar } from "./BarScrollBar";
 import { BeatsPerBarPrompt } from "./BeatsPerBarPrompt";
 import { Change, ChangeGroup } from "./Change";
@@ -16,7 +16,7 @@ import { EffectsPrompt } from "./EffectsPrompt";
 import { EuclideanRhythmPrompt } from "./EuclidgenRhythmPrompt";
 import { ExportPrompt } from "./ExportPrompt";
 import "./Layout"; // Imported here for the sake of ensuring this code is transpiled early.
-import { Synth, Instrument, Channel } from "../synth/synth";
+import { Synth, Instrument, Channel, EffectInstance, EffectInstanceSettings } from "../synth/synth";
 import { HTML, SVG } from "imperative-html/dist/esm/elements-strict";
 import { Preferences } from "./Preferences";
 import { HarmonicsEditor, HarmonicsEditorPrompt } from "./HarmonicsEditor";
@@ -50,7 +50,7 @@ import { SpectrumEditor, SpectrumEditorPrompt } from "./SpectrumEditor";
 import { CustomThemePrompt } from "./CustomThemePrompt";
 import { ThemePrompt } from "./ThemePrompt";
 import { TipPrompt } from "./TipPrompt";
-import { ChangeTempo, ChangeKeyOctave, ChangeChorus, ChangeEchoDelay, ChangeEchoSustain, ChangeReverb, ChangeVolume, ChangePan, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeToggleEffects, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeDistortion, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeAliasing, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangePanMuted, ChangeReverbMuted, ChangeChorusMuted, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeDistortionMuted, ChangeNoteFilterMuted, ChangeGranularMuted, ChangeBitcrusherMuted, ChangeEchoMuted, ChangeRingModMuted, ChangeFlangerMuted, ChangePhaserMuted, ChangeNoteRangeMuted, ChangeEffectOrder, ChangeEchoFeedback, } from "./changes";
+import { ChangeTempo, ChangeKeyOctave, ChangeChorus, ChangeReverb, ChangeVolume, ChangePan, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangePanMuted, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
 import { TrackEditor } from "./TrackEditor";
 import { oscilloscopeCanvas } from "../global/Oscilloscope";
 import { VisualLoopControlsPrompt } from "./VisualLoopControlsPrompt";
@@ -848,7 +848,7 @@ export class SongEditor {
     );
     private readonly _scaleSelect: HTMLSelectElement = select();
     private readonly _keySelect: HTMLSelectElement = buildOptions(select(), Config.keys.map(key => key.name).reverse());
-    private readonly _octaveStepper: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 3em;", type: "number", min: Config.octaveMin, max: Config.octaveMax, value: "0" });
+    private readonly _octaveStepper: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 3em;", type: "number", min: Config.octaveMin, max: Config.octaveMax, value: "4" });
     private readonly _tempoSlider: Slider = new Slider(input({ style: "margin: 0; vertical-align: middle;", type: "range", min: "1", max: "1024", value: "160", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeTempo(this.doc, oldValue, newValue), false);
     private readonly _tempoStepper: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", type: "number", step: "1" });
     private readonly _songEqFilterEditor: FilterEditor = new FilterEditor(this.doc, false, false, true);
@@ -900,9 +900,16 @@ export class SongEditor {
     private readonly _chipWaveLoopEndRow = div({ class: "selectRow" }, span({ class: "tip", style: "font-size: x-small;", onclick: () => this._openPrompt("loopEnd") }, "loop end: "), span({ style: "display: flex;" }, this._chipWaveLoopEndStepper, this._setChipWaveLoopEndToEndButton));
     private readonly _chipWaveStartOffsetRow = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("offset") }, "offset "), span({ style: "display: flex;" }, this._chipWaveStartOffsetStepper));
     private readonly _chipWavePlayBackwardsRow = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("backwards") }, "backwards "), this._chipWavePlayBackwardsBox);
+    
+    // Fade in/out
     private readonly _fadeInOutEditor: FadeInOutEditor = new FadeInOutEditor(this.doc);
-    private readonly _fadeInOutRow: HTMLElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("fadeInOut") }, "fade"), this._fadeInOutEditor.container);
-        
+    private readonly _fadeInOutRow: HTMLElement = div({ class: "selectRow", style: "margin-left: 6px /*It seemed a little off??*/" }, 
+        div({ style: "margin: auto" }, this._fadeInOutEditor.container)
+    );
+    private readonly _fadeInOutTitle: HTMLDivElement= div({ style: "", class: "instrument-settings-title" }, "fade" );
+    private readonly _fadeInOutPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._fadeInOutRow);
+    private readonly _fadeInOutContainer: HTMLDivElement = div({ class: "instrument-settings-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._fadeInOutTitle), this._fadeInOutPreContainer);
+
     // Instrument settings
     private readonly _instrumentSettingsButton: HTMLButtonElement = button({ style: "width: 2em; height: 2em", class: "menu pref", onclick: () => this._openPrompt("instrumentSettings") }, " ");
 
@@ -1042,7 +1049,7 @@ export class SongEditor {
     private readonly _granularContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._granularTitle), this._granularPreContainer);
 
     // Echo
-    public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
+    /*public readonly echoDelayNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "echoDelayNum" });
     private readonly _echoMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _echoArrows: EffectArrows = new EffectArrows();
     private readonly _echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEchoSustain(this.doc, oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
@@ -1073,7 +1080,7 @@ export class SongEditor {
             true
         ])
     private readonly _echoDelayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoDelay") }, "delay ");
-    private readonly _echoDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoDelayKnobInputBox", type: "number", step: "0.01", min: "0", /*max: String(Config.echoDelayRange), */value: "0" });
+    private readonly _echoDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "echoDelayKnobInputBox", type: "number", step: "0.01", min: "0", value: "0" });
     private readonly _echoDelayRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
         span(this._echoDelayText),
         div(this.echoDelayNum),
@@ -1085,7 +1092,7 @@ export class SongEditor {
     private readonly _echoPreContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, this._echoSustainRow, this._echoDelayRow, this._echoFeedbackRow);
     private readonly _echoTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title"}, this._echoMuteButton, "echo", this._echoArrows.container);
     private readonly _echoContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._echoTitle), this._echoPreContainer);
-
+*/
     // Flanger  
     private readonly _flangerMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _flangerArrows: EffectArrows = new EffectArrows();
@@ -1159,19 +1166,23 @@ export class SongEditor {
     // Eq filter
     // Todo: revamp the EQ effect so that it's also reorderable, like the other effects.
     //private readonly _eqFilterMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+    //private readonly _eqFilterArrows: EffectArrows = new EffectArrows();
     private readonly _eqFilterSimpleButton: HTMLButtonElement = button({ style: "font-size: x-small; width: 50%; height: 40%", class: "no-underline", onclick: () => this._switchEQFilterType(true) }, "noob");
     private readonly _eqFilterAdvancedButton: HTMLButtonElement = button({ style: "font-size: x-small; width: 50%; height: 40%", class: "last-button no-underline", onclick: () => this._switchEQFilterType(false) }, "pro");
-    private readonly _eqFilterTypeRow: HTMLElement = div({ class: "selectRow", style: "padding-top: 4px; margin-bottom: 0px;" }, span({ style: "", class: "tip", onclick: () => this._openPrompt("filterType") }, "EQ type"), div({ class: "instrument-bar" }, this._eqFilterSimpleButton, this._eqFilterAdvancedButton));
+    private readonly _eqFilterTypeRow: HTMLElement = div({ class: "selectRow", style: "margin-top: -4px; margin-bottom: 0px;" }, span({ style: "", class: "tip", onclick: () => this._openPrompt("filterType") }, "EQ type"), div({ class: "instrument-bar" }, this._eqFilterSimpleButton, this._eqFilterAdvancedButton));
     private readonly _eqFilterEditor: FilterEditor = new FilterEditor(this.doc);
-    private readonly _eqFilterZoom: HTMLButtonElement = button({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px;", onclick: () => this._openPrompt("customEQFilterSettings") }, "+");
-    private readonly _eqFilterRow: HTMLElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("eqFilter") }, "EQ filt"), this._eqFilterZoom, this._eqFilterEditor.container);
+    private readonly _eqFilterZoom: HTMLButtonElement = button({ style: "margin-left:0em; padding-left:0.2em; height:1.5em; max-width: 12px; margin-right: 10px", onclick: () => this._openPrompt("customEQFilterSettings") }, "+");
+    //private readonly _eqFilterText = span({ class: "tip", onclick: () => this._openPrompt("eqFilter") }, "filter");
+    private readonly _eqFilterRow: HTMLElement = div({ class: "selectRowCentered" }, span(), this._eqFilterZoom, this._eqFilterEditor.container);
     private readonly _eqFilterSimpleCutSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimpleCutRange - 1, value: "6", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEQFilterSimpleCut(this.doc, oldValue, newValue), false);
-    private _eqFilterSimpleCutRow: HTMLDivElement = div({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span({ class: "tip", onclick: () => this._openPrompt("filterCutoff") }, "filt. cut"), this._eqFilterSimpleCutSlider.container);
+    private readonly _eqFilterSimpleCutText = span({ class: "tip", onclick: () => this._openPrompt("filterCutoff") }, "cut");
+    private _eqFilterSimpleCutRow: HTMLDivElement = div({ class: "selectRow", title: "low-pass filter cutoff frequency" }, span(this._eqFilterSimpleCutText), this._eqFilterSimpleCutSlider.container);
     private readonly _eqFilterSimplePeakSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.filterSimplePeakRange - 1, value: "6", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEQFilterSimplePeak(this.doc, oldValue, newValue), false);
-    private _eqFilterSimplePeakRow: HTMLDivElement = div({ class: "selectRow", title: "low-pass filter eak resonance" }, span({ class: "tip", onclick: () => this._openPrompt("filterResonance") }, "filt. peak"), this._eqFilterSimplePeakSlider.container);
-    //private readonly _eqFilterPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._eqFilterTypeRow, this._eqFilterRow, this._eqFilterSimpleCutRow, this._eqFilterSimplePeakRow);
-    //private readonly _eqFilterTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._eqFilterMuteButton, "eq filter");//, this._noteFilterArrows.container);
-    //private readonly _eqFilterContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em;"}, span(this._eqFilterTitle), this._eqFilterPreContainer);
+    private readonly _eqFilterSimplePeakText = span({ class: "tip", onclick: () => this._openPrompt("filterResonance") }, "peak");
+    private _eqFilterSimplePeakRow: HTMLDivElement = div({ class: "selectRow", title: "low-pass filter eak resonance" }, span(this._eqFilterSimplePeakText), this._eqFilterSimplePeakSlider.container);
+    private readonly _eqFilterPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._eqFilterTypeRow, this._eqFilterRow, this._eqFilterSimpleCutRow, this._eqFilterSimplePeakRow);
+    private readonly _eqFilterTitle: HTMLDivElement = div({ style: "", class: "instrument-settings-title" }, "eq filter");//, this._eqFilterArrows.container);
+    private readonly _eqFilterContainer: HTMLDivElement = div({ class: "instrument-settings-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em;"}, span(this._eqFilterTitle), this._eqFilterPreContainer);
 
     // Note filter
     private readonly _noteFilterMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
@@ -1209,6 +1220,7 @@ export class SongEditor {
     private readonly _pitchShiftTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._pitchShiftMuteButton, "pitch shift", this._pitchShiftArrows.container);
     private readonly _pitchShiftContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._pitchShiftTitle), this._pitchShiftPreContainer);
    
+    // Detune
     private readonly _detuneMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _detuneArrows: EffectArrows = new EffectArrows();
     private readonly _detuneSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.detuneMin - Config.detuneCenter, max: Config.detuneMax - Config.detuneCenter, value: 0, step: "4" }), this.doc, (oldValue: number, newValue: number) => new ChangeDetune(this.doc, oldValue, newValue), true);
@@ -1222,8 +1234,8 @@ export class SongEditor {
     private readonly _detuneTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._detuneMuteButton, "detune", this._detuneArrows.container);
     private readonly _detuneContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._detuneTitle), this._detunePreContainer);
 
-    // Detune
-    private readonly _distortionMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
+    // Distortion
+    /*private readonly _distortionMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _distortionArrows: EffectArrows = new EffectArrows();
     private readonly _distortionSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeDistortion(this.doc, oldValue, newValue), false);
     private readonly _distortionText = span({ class: "tip", onclick: () => this._openPrompt("distortionMix") }, "mix");
@@ -1234,7 +1246,7 @@ export class SongEditor {
     private readonly _distortionTitle: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, this._distortionMuteButton, "distortion", this._distortionArrows.container);
     private readonly _distortionPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._distortionRow, this._aliasingRow);
     private readonly _distortionContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._distortionTitle), this._distortionPreContainer);
-
+    */
     // Bitcrusher
     private readonly _bitcrusherMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _bitcrusherArrows: EffectArrows = new EffectArrows();
@@ -1266,65 +1278,7 @@ export class SongEditor {
     private readonly _noteRangeTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._noteRangeMuteButton, "note range", this._noteRangeArrows.container);
     private readonly _noteRangeContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._noteRangeTitle), this._noteRangePreContainer);
 
-
-
-    private readonly _supersawDynamismSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawDynamismMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawDynamism(this.doc, oldValue, newValue), false);
-    private readonly _supersawDynamismRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawDynamism") }, "dynamism"), this._supersawDynamismSlider.container);
-    private readonly _supersawSpreadSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawSpreadMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawSpread(this.doc, oldValue, newValue), false);
-    private readonly _supersawSpreadRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawSpread") }, "spread"), this._supersawSpreadSlider.container);
-    private readonly _supersawShapeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawShapeMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawShape(this.doc, oldValue, newValue), false);
-    private readonly _supersawShapeRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawShape"), style: "overflow: clip;" }, "saw-pulse"), this._supersawShapeSlider.container);
-
-    private readonly _pulseWidthSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "1", max: Config.pulseWidthRange, value: "1", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePulseWidth(this.doc, oldValue, newValue), false);
-    private readonly _pulseWidthDropdown: HTMLButtonElement = button({ style: "margin-left:53px; position: absolute; margin-top: 15px; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.PulseWidth) }, "▼");
-    private readonly _pwmSliderInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 70%;", id: "pwmSliderInputBox", type: "number", step: "1", min: "1", max: Config.pulseWidthRange, value: "1" });
-    private readonly _pulseWidthRow: HTMLDivElement = div({ class: "selectRow" }, div({},
-        span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller; white-space: nowrap;", onclick: () => this._openPrompt("pulseWidth") }, "pulse width"),
-        div({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._pwmSliderInputBox)
-    ), this._pulseWidthDropdown, this._pulseWidthSlider.container);
-    //private readonly _pulseWidthRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("pulseWidth") }, "Pulse Width:"), this._pulseWidthDropdown, this._pulseWidthSlider.container);
-    private readonly _decimalOffsetSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: "99", value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeDecimalOffset(this.doc, oldValue, 99 - newValue), false);
-    private readonly _decimalOffsetRow: HTMLDivElement = div({ class: "selectRow dropFader" }, span({ class: "tip", style: "margin-left:10px;", onclick: () => this._openPrompt("decimalOffset") }, "‣ offset"), this._decimalOffsetSlider.container);
-    private readonly _pulseWidthDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none;" }, this._decimalOffsetRow);
-
-    private readonly _stringSustainSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.stringSustainRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeStringSustain(this.doc, oldValue, newValue), false);
-    private readonly _stringSustainLabel: HTMLSpanElement = span({ class: "tip", onclick: () => this._openPrompt("stringSustain") }, "sustain");
-    private readonly _stringSustainRow: HTMLDivElement = div({ class: "selectRow" }, this._stringSustainLabel, this._stringSustainSlider.container);
-
-    private readonly _unisonDropdown: HTMLButtonElement = button({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Unison) }, "▼");
-
-    private readonly _unisonSelect: HTMLSelectElement = select();
-
-    private readonly _unisonSelectRow: HTMLElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("unison") }, "unison"), this._unisonDropdown, div({ class: "selectContainer", style: "width: 61.5%;" }, this._unisonSelect));
-
-    private readonly _unisonVoicesInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonVoicesInputBox", type: "number", step: "1", min: Config.unisonVoicesMin, max: Config.unisonVoicesMax, value: 1 });
-    private readonly _unisonVoicesRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
-        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonVoices") }, "‣ voices: "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonVoicesInputBox),
-    ));
-    private readonly _unisonSpreadInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSpreadInputBox", type: "number", step: "0.001", min: Config.unisonSpreadMin, max: Config.unisonSpreadMax, value: 0.0 });
-    private readonly _unisonSpreadRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
-        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonSpread") }, "‣ spread: "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSpreadInputBox),
-    ));
-
-    private readonly _unisonOffsetInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonOffsetInputBox", type: "number", step: "0.001", min: Config.unisonOffsetMin, max: Config.unisonOffsetMax, value: 0.0 });
-    private readonly _unisonOffsetRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
-        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonOffset") }, "‣ offset: "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonOffsetInputBox),
-    ));
-    private readonly _unisonExpressionInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonExpressionInputBox", type: "number", step: "0.001", min: Config.unisonExpressionMin, max: Config.unisonExpressionMax, value: 1.4 });
-    private readonly _unisonExpressionRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
-        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonExpression") }, "‣ volume: "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonExpressionInputBox),
-    ));
-    private readonly _unisonSignInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "0.001", min: Config.unisonSignMin, max: Config.unisonSignMax, value: 1.0 });
-    private readonly _unisonSignRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
-        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonSign") }, "‣ sign: "),
-        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSignInputBox),
-    ));
-    private readonly _unisonDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none; gap: 3px; margin-bottom: 0.5em;" }, this._unisonVoicesRow, this._unisonSpreadRow, this._unisonOffsetRow, this._unisonExpressionRow, this._unisonSignRow);
-   
+    // Chord
     private readonly _chordMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _chordArrows: EffectArrows = new EffectArrows();
     private readonly _chordSelect: HTMLSelectElement = buildOptions(select({ style: "flex-shrink: 100"}), Config.chords.map(chord => chord.name));
@@ -1349,6 +1303,7 @@ export class SongEditor {
     private readonly _chordTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._chordMuteButton, "chord type", this._chordArrows.container);
     private readonly _chordContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._chordTitle), this._chordPreContainer);
 
+    // Vibrato
     private readonly _vibratoMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
     private readonly _vibratoArrows: EffectArrows = new EffectArrows();
     private readonly _vibratoSelect: HTMLSelectElement = buildOptions(select(), Config.vibratos.map(vibrato => vibrato.name));
@@ -1373,25 +1328,74 @@ export class SongEditor {
     private readonly _vibratoTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._vibratoMuteButton, "vibrato", this._vibratoArrows.container);
     private readonly _vibratoContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._vibratoTitle), this._vibratoPreContainer);
     
-    private readonly _effectElements: Map<EffectType, HTMLElement> = new Map([
-        [EffectType.reverb, this._reverbContainer],
-        [EffectType.chorus, this._chorusContainer],
-        [EffectType.panning, this._panContainer],
-        [EffectType.distortion, this._distortionContainer],
-        [EffectType.bitcrusher, this._bitcrusherContainer],
-        [EffectType.noteFilter, this._noteFilterContainer],
-        [EffectType.echo, this._echoContainer],
-        [EffectType.pitchShift, this._pitchShiftContainer],
-        [EffectType.detune, this._detuneContainer],
-        [EffectType.vibrato, this._vibratoContainer],
-        [EffectType.transition, this._transitionContainer],
-        [EffectType.chord, this._chordContainer],
-        [EffectType.noteRange, this._noteRangeContainer],
-        [EffectType.ringModulation, this._ringModContainer],
-        [EffectType.granular, this._granularContainer],
-        [EffectType.flanger, this._flangerContainer],
-        [EffectType.phaser, this._phaserContainer],
-    ]);
+    private readonly _effectElements: Map<EffectInstance, HTMLElement> = new Map();
+    private readonly _effectRenderers: WeakMap<HTMLElement, () => void> = new WeakMap();
+    private _effectDragAndDropSetup: boolean = false;
+
+    private readonly _supersawDynamismSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawDynamismMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawDynamism(this.doc, oldValue, newValue), false);
+    private readonly _supersawDynamismRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawDynamism") }, "dynamism"), this._supersawDynamismSlider.container);
+    private readonly _supersawSpreadSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawSpreadMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawSpread(this.doc, oldValue, newValue), false);
+    private readonly _supersawSpreadRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawSpread") }, "spread"), this._supersawSpreadSlider.container);
+    private readonly _supersawShapeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.supersawShapeMax, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeSupersawShape(this.doc, oldValue, newValue), false);
+    private readonly _supersawShapeRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("supersawShape"), style: "overflow: clip;" }, "saw-pulse"), this._supersawShapeSlider.container);
+
+    private readonly _pulseWidthSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "1", max: Config.pulseWidthRange, value: "1", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePulseWidth(this.doc, oldValue, newValue), false);
+    private readonly _pulseWidthDropdown: HTMLButtonElement = button({ style: "margin-left:53px; position: absolute; margin-top: 15px; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.PulseWidth) }, "▼");
+    private readonly _pwmSliderInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 70%;", id: "pwmSliderInputBox", type: "number", step: "1", min: "1", max: Config.pulseWidthRange, value: "1" });
+    private readonly _pulseWidthRow: HTMLDivElement = div({ class: "selectRow" }, div({},
+        span({ class: "tip", tabindex: "0", style: "height:1em; font-size: smaller; white-space: nowrap;", onclick: () => this._openPrompt("pulseWidth") }, "pulse width"),
+        div({ style: `color: ${ColorConfig.secondaryText}; margin-top: -3px;` }, this._pwmSliderInputBox)
+    ), this._pulseWidthDropdown, this._pulseWidthSlider.container);
+    //private readonly _pulseWidthRow: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("pulseWidth") }, "Pulse Width:"), this._pulseWidthDropdown, this._pulseWidthSlider.container);
+    private readonly _decimalOffsetSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: "99", value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeDecimalOffset(this.doc, oldValue, 99 - newValue), false);
+    private readonly _decimalOffsetRow: HTMLDivElement = div({ class: "selectRow dropFader" }, span({ class: "tip", style: "margin-left:10px;", onclick: () => this._openPrompt("decimalOffset") }, "‣ offset"), this._decimalOffsetSlider.container);
+    private readonly _pulseWidthDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none;" }, this._decimalOffsetRow);
+
+    private readonly _stringSustainSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.stringSustainRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeStringSustain(this.doc, oldValue, newValue), false);
+    private readonly _stringSustainLabel: HTMLSpanElement = span({ class: "tip", onclick: () => this._openPrompt("stringSustain") }, "sustain");
+    private readonly _stringSustainRow: HTMLDivElement = div({ class: "selectRow" }, this._stringSustainLabel, this._stringSustainSlider.container);
+
+
+    // Unison
+    private readonly _unisonDropdown: HTMLButtonElement = button({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Unison) }, "▼");
+    private readonly _unisonSelect: HTMLSelectElement = select();
+    private readonly _unisonSelectRow: HTMLElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("unison") }, "unison"), this._unisonDropdown, div({ class: "selectContainer", style: "width: 61.5%;" }, this._unisonSelect));
+    
+    // Unison voices
+    private readonly _unisonVoicesInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonVoicesInputBox", type: "number", step: "1", min: Config.unisonVoicesMin, max: Config.unisonVoicesMax, value: 1 });
+    private readonly _unisonVoicesRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
+        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonVoices") }, "‣ voices: "),
+        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonVoicesInputBox),
+    ));
+
+    // Unison spread
+    private readonly _unisonSpreadInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSpreadInputBox", type: "number", step: "0.001", min: Config.unisonSpreadMin, max: Config.unisonSpreadMax, value: 0.0 });
+    private readonly _unisonSpreadRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
+        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonSpread") }, "‣ spread: "),
+        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSpreadInputBox),
+    ));
+
+    // Unison offset
+    private readonly _unisonOffsetInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonOffsetInputBox", type: "number", step: "0.001", min: Config.unisonOffsetMin, max: Config.unisonOffsetMax, value: 0.0 });
+    private readonly _unisonOffsetRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
+        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonOffset") }, "‣ offset: "),
+        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonOffsetInputBox),
+    ));
+
+    // Unison expression
+    private readonly _unisonExpressionInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonExpressionInputBox", type: "number", step: "0.001", min: Config.unisonExpressionMin, max: Config.unisonExpressionMax, value: 1.4 });
+    private readonly _unisonExpressionRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
+        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonExpression") }, "‣ volume: "),
+        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonExpressionInputBox),
+    ));
+
+    // Unison sign
+    private readonly _unisonSignInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 150%; height: 1.5em; font-size: 80%; margin-left: 0.4em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "0.001", min: Config.unisonSignMin, max: Config.unisonSignMax, value: 1.0 });
+    private readonly _unisonSignRow: HTMLDivElement = div({ class: "selectRow dropFader" }, div({},
+        span({ class: "tip", style: "height:1em; font-size: smaller;", onclick: () => this._openPrompt("unisonSign") }, "‣ sign: "),
+        div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSignInputBox),
+    ));
+    private readonly _unisonDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none; gap: 3px; margin-bottom: 0.5em;" }, this._unisonVoicesRow, this._unisonSpreadRow, this._unisonOffsetRow, this._unisonExpressionRow, this._unisonSignRow);
 
     private readonly _phaseModGroup: HTMLElement = div({ class: "editor-controls-alt" });
     private readonly _feedbackTypeSelect: HTMLSelectElement = buildOptions(select(), Config.feedbacks.map(feedback => feedback.name));
@@ -1502,16 +1506,16 @@ export class SongEditor {
         this._pitchShiftContainer,
         this._detuneContainer,
         this._vibratoContainer,
-        this._noteFilterContainer,
-        this._granularContainer,
-        this._distortionContainer,
-        this._bitcrusherContainer,
-        this._chorusContainer,
-        this._echoContainer,
-        this._reverbContainer,
-        this._ringModContainer,
-        this._flangerContainer,
-        this._phaserContainer,
+        //this._noteFilterContainer,
+        //this._granularContainer,
+        //this._distortionContainer,
+        //this._bitcrusherContainer,
+        //this._chorusContainer,
+        //this._echoContainer,
+        //this._reverbContainer,
+        //this._ringModContainer,
+        //this._flangerContainer,
+        //this._phaserContainer,
         this._noteRangeContainer,
     );
 
@@ -1534,11 +1538,8 @@ export class SongEditor {
     private readonly _customInstrumentSettingsGroup: HTMLDivElement = div({ class: "editor-controls-alt" },
         div({ class: "editor-controls-alt", style: "margin-bottom: 0em" }, 
             this._instrumentTypeContainer,
-            this._eqFilterTypeRow,
-            this._eqFilterRow,
-            this._eqFilterSimpleCutRow,
-            this._eqFilterSimplePeakRow,
-            this._fadeInOutRow,
+            this._eqFilterContainer,
+            this._fadeInOutContainer,
             this._unisonSelectRow,
             this._unisonDropdownGroup,
         ),
@@ -2162,7 +2163,7 @@ export class SongEditor {
             this._panDelayText.classList.toggle("muted", instrument.panMuted); // Pan delay tip prompt text
             this.whenUpdated();
         });
-
+/*
         // Reverb
         this._reverbTitle.addEventListener("click", () => this.collapseEffect("reverb"));
         this._reverbMuteButton.addEventListener("click", () => {
@@ -2206,7 +2207,7 @@ export class SongEditor {
             this._chorusSlider.setMute(instrument.chorusMuted); // Chorus slider
             this._chorusText.classList.toggle("muted", instrument.chorusMuted); // Chorus tip prompt text
             this.whenUpdated();
-        });
+        });*/
 
         // Transition
         this._transitionTitle.addEventListener("click", () => this.collapseEffect("transition"));
@@ -2328,7 +2329,7 @@ export class SongEditor {
             this._vibratoText.classList.toggle("muted", instrument.vibratoMuted); // Vibrato
             this.whenUpdated();
         });
-
+/*
         // Distortion
         this._distortionTitle.addEventListener("click", () => this.collapseEffect("distortion"));
         this._distortionMuteButton.addEventListener("click", () => {
@@ -2567,7 +2568,7 @@ export class SongEditor {
             this._phaserStagesText.classList.toggle("muted", instrument.phaserMuted); // Phaser
             this._phaserFeedbackText.classList.toggle("muted", instrument.phaserMuted); // Phaser
             this.whenUpdated();
-        });
+        });*/
 
         // Note range
         this._noteRangeTitle.addEventListener("click", () => this.collapseEffect("note range"));
@@ -2643,7 +2644,7 @@ export class SongEditor {
         sampleLoadEvents.addEventListener("sampleloaded", this._updateSampleLoadingBar.bind(this));
 
         this._instrumentVolumeSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeVolume(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].volume, Math.min(25.0, Math.max(-25.0, Math.round(+this._instrumentVolumeSliderInputBox.value))))) });
-        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(50.0, Math.max(-50.0, Math.round(+this._panKnobInputBox.value + 50))))) });
+        this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value + 50))))) });
         this._pwmSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangePulseWidth(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pulseWidth, Math.min(Config.pulseWidthRange, Math.max(1.0, Math.round(+this._pwmSliderInputBox.value))))) });
         this._detuneSliderInputBox.addEventListener("input", () => { this.doc.record(new ChangeDetune(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].detune, Math.min(Config.detuneMax - Config.detuneCenter, Math.max(Config.detuneMin - Config.detuneCenter, Math.round(+this._detuneSliderInputBox.value))))) });
 
@@ -2656,7 +2657,7 @@ export class SongEditor {
         this._customWaveDraw.addEventListener("input", () => { this.doc.record(new ChangeCustomWave(this.doc, this._customWaveDrawCanvas.newArray)) });
         this._twoNoteArpBox.addEventListener("input", () => { this.doc.record(new ChangeFastTwoNoteArp(this.doc, this._twoNoteArpBox.checked)) });
         this._clicklessTransitionBox.addEventListener("input", () => { this.doc.record(new ChangeClicklessTransition(this.doc, this._clicklessTransitionBox.checked)) });
-        this._aliasingBox.addEventListener("input", () => { this.doc.record(new ChangeAliasing(this.doc, this._aliasingBox.checked)) });
+        //this._aliasingBox.addEventListener("input", () => { this.doc.record(new ChangeAliasing(this.doc, this._aliasingBox.checked)) });
 
         this._lowerNoteLimitInputBox.addEventListener("input", () => { this.doc.record(new ChangeLowerLimit(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].lowerNoteLimit, clamp(0, Config.maxPitch, Math.round(+this._lowerNoteLimitInputBox.value)))) });
         this._upperNoteLimitInputBox.addEventListener("input", () => { this.doc.record(new ChangeUpperLimit(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].upperNoteLimit, clamp(0, Config.maxPitch, Math.round(+this._upperNoteLimitInputBox.value)))) });
@@ -3208,8 +3209,8 @@ export class SongEditor {
                 return this._decimalOffsetSlider;
             case Config.modulators.dictionary["reverb"].index:
                 return this._reverbMixSlider;
-            case Config.modulators.dictionary["distortion"].index:
-                return this._distortionSlider;
+            //case Config.modulators.dictionary["distortion"].index:
+            //    return this._distortionSlider;
             case Config.modulators.dictionary["note volume"].index:
                 // So, this should technically not affect this slider, but it will look better as legacy songs used this mod as 'volume'.
                 // In the case that mix volume is used as well, they'd fight for the display, so just don't use this.
@@ -3308,12 +3309,12 @@ export class SongEditor {
                 return this._panKnob;
             case Config.modulators.dictionary["pitch shift"].index:
                 return this._pitchShiftKnob;
-            case Config.modulators.dictionary["echo delay"].index:
-                return this._echoDelayKnob;
-            case Config.modulators.dictionary["echo"].index:
-                return this._echoSustainKnob;
-            case Config.modulators.dictionary["echo feedback"].index:
-                return this._echoFeedbackKnob;
+            //case Config.modulators.dictionary["echo delay"].index:
+            //    return this._echoDelayKnob;
+            //case Config.modulators.dictionary["echo"].index:
+            //    return this._echoSustainKnob;
+            //case Config.modulators.dictionary["echo feedback"].index:
+            //    return this._echoFeedbackKnob;
 
             default:
                 return null;
@@ -3447,7 +3448,10 @@ export class SongEditor {
                     this.prompt = new SequenceEditorPrompt(this.doc, this, extraSettings["sequenceIndex"], extraSettings["envelopeIndex"]);//, extraSettings["isDrum"] || false);
                     break;
                 case "effects":
-                    this.prompt = new EffectsPrompt(this.doc);
+                    this.prompt = new EffectsPrompt(this.doc, () => {
+                        this._renderEffectOrder();
+                        this.whenUpdated();
+                    });
                     break;
                 case "instrumentSettings":
                     this.prompt = new InstrumentSettingsPrompt(this.doc);
@@ -3563,7 +3567,7 @@ export class SongEditor {
         this._panDelayText.classList.toggle("muted", instrumentEffects.panMuted); // Pan delay tip prompt text
         
         // Reverb
-        this._reverbMuteButton.classList.toggle("muted", instrumentEffects.reverbMuted);
+        /*this._reverbMuteButton.classList.toggle("muted", instrumentEffects.reverbMuted);
         this._reverbTitle.classList.toggle("muted", instrumentEffects.reverbMuted);
 
         this._reverbMixSlider.setMute(instrumentEffects.reverbMuted); // Reverb mix slider
@@ -3595,7 +3599,7 @@ export class SongEditor {
         this._chorusSlider.setMute(instrumentEffects.chorusMuted); // Chorus slide
         
         this._chorusText.classList.toggle("muted", instrumentEffects.chorusMuted); // Chorus tip prompt text
-        
+        */
         // Transition
         this._transitionMuteButton.classList.toggle("muted", instrumentEffects.transitionMuted);
         this._transitionTitle.classList.toggle("muted", instrumentEffects.transitionMuted);
@@ -3675,7 +3679,7 @@ export class SongEditor {
         this._vibratoTypeSelect.classList.toggle("muted", instrumentEffects.vibratoMuted); // Vibrato type select
         this._vibratoTypeSelect.parentElement.classList.toggle("muted", instrumentEffects.vibratoMuted); // Vibrato type select container
         this._vibratoTypeText.classList.toggle("muted", instrumentEffects.vibratoMuted); // Vibrato
-
+/*
         // Note filter
         this._noteFilterMuteButton.classList.toggle("muted", instrumentEffects.noteFilterMuted);
         this._noteFilterTitle.classList.toggle("muted", instrumentEffects.noteFilterMuted);
@@ -3791,7 +3795,7 @@ export class SongEditor {
 
         this._phaserStagesKnob.setMute(instrumentEffects.phaserMuted); // Phaser stages slider
         this._phaserStagesText.classList.toggle("muted", instrumentEffects.phaserMuted); // Phaser
-        
+        */
         // Note range
         this._noteRangeMuteButton.classList.toggle("muted", instrumentEffects.noteRangeMuted);
         this._noteRangeTitle.classList.toggle("muted", instrumentEffects.noteRangeMuted);
@@ -3801,8 +3805,8 @@ export class SongEditor {
         this._lowerNoteLimitText.classList.toggle("muted", instrumentEffects.noteRangeMuted); // Lower limit
 
         if (this.doc.getFullScreen()) {
-            const semitoneHeight: number = this._patternEditorRow.clientHeight / this.doc.getVisiblePitchCount();
-            const targetBeatWidth: number = semitoneHeight * 5;
+            //const semitoneHeight: number = this._patternEditorRow.clientHeight / this.doc.getVisiblePitchCount();
+            const targetBeatWidth: number = 1; // This is so all 3 bars show up at once
             const minBeatWidth: number = this._patternEditorRow.clientWidth / (this.doc.song.beatsPerBar * 3);
             const maxBeatWidth: number = this._patternEditorRow.clientWidth / (this.doc.song.beatsPerBar + 2);
             const beatWidth: number = Math.max(minBeatWidth, Math.min(maxBeatWidth, targetBeatWidth));
@@ -4305,7 +4309,7 @@ export class SongEditor {
                 this._vibratoSelectRow.style.display = "none";
                 this._vibratoContainer.style.display = "none";
             }
-
+/*
             if (effectsIncludeNoteFilter(instrument.effects)) {
 
                 this._noteFilterTypeRow.style.setProperty("--text-color-lit", colors.primaryNote);
@@ -4371,7 +4375,7 @@ export class SongEditor {
                 this._bitcrusherFreqRow.style.display = "none";
                 this._bitcrusherContainer.style.display = "none";
             }
-
+*/
             if (effectsIncludePanning(instrument.effects)) {
                 //this._panSliderRow.style.display = "";
                 if (this._openPanDropdown)
@@ -4385,7 +4389,7 @@ export class SongEditor {
                 this._panDropdownGroup.style.display = "none";
                 this._panContainer.style.display = "none";
             }
-
+/*
             if (effectsIncludeChorus(instrument.effects)) {
                 this._chorusRow.style.display = "";
                 this._chorusContainer.style.display = "";
@@ -4455,7 +4459,7 @@ export class SongEditor {
                 this._phaserFeedbackRow.style.display = "none";
                 this._phaserContainer.style.display = "none";
             }
-
+*/
             if (effectsIncludeNoteRange(instrument.effects)) {
                 this._noteRangeDoubRow.style.display = "";
                 this._noteRangeContainer.style.display = "";
@@ -4468,7 +4472,7 @@ export class SongEditor {
                 this._noteRangeDoubRow.style.display = "none";
                 this._noteRangeContainer.style.display = "none";
             }
-
+/*
             if (effectsIncludeReverb(instrument.effects)) {
                 this._reverbMixRow.style.display = "";
                 //this._reverbDelayRow.style.display = "";
@@ -4513,7 +4517,7 @@ export class SongEditor {
                 this._granularContainerRow.style.display = "none";
                 this._granularContainer.style.display = "none";
             }
-
+*/
             if (instrument.type != InstrumentType.mod) {
                 this._unisonSelectRow.style.display = "";
                 setSelectedValue(this._unisonSelect, instrument.unison);
@@ -5339,7 +5343,7 @@ export class SongEditor {
         this._detuneSlider.updateValue(instrument.detune - Config.detuneCenter);
         this._twoNoteArpBox.checked = instrument.fastTwoNoteArp ? true : false;
         this._clicklessTransitionBox.checked = instrument.clicklessTransition ? true : false;
-        this._aliasingBox.checked = instrument.aliases ? true : false;
+        //this._aliasingBox.checked = instrument.aliases ? true : false;
         this._addEnvelopeButton.disabled = (instrument.envelopeCount >= Config.maxEnvelopeCount);
 
         this._volumeSlider.updateValue(prefs.volume);
@@ -7273,34 +7277,35 @@ export class SongEditor {
         this.doc.prefs.save();
     }
 
+
     private _panCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _reverbCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _chorusCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _reverbCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _chorusCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _transitionCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _chordCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _pitchShiftCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _detuneCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _vibratoCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _distortionCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _noteFilterCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _granularCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _bitcrusherCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _echoCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _ringModCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
-    private _flangerCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;    
-    private _phaserCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _distortionCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _noteFilterCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _granularCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _bitcrusherCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _echoCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _ringModCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
+    //private _flangerCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;    
+    //private _phaserCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
     private _noteRangeCollapsed: boolean = this.doc.prefs.collapseEffectsOnLoad ? true : false;
 
-    private collapseEffect(effect: string): void { //TODO: make this simpler?
+    private collapseEffect(effect: string): void { //TODO: Make this simpler?
         if (effect === "pan") {   
             this._panCollapsed = !this._panCollapsed;
             this._panPreContainer.style.display = this._panCollapsed ? "none" : "";
-        } else if (effect === "reverb") {
-            this._reverbCollapsed = !this._reverbCollapsed;
-            this._reverbPreContainer.style.display = this._reverbCollapsed ? "none" : "";
-        } else if (effect === "chorus") {
-            this._chorusCollapsed = !this._chorusCollapsed;
-            this._chorusPreContainer.style.display = this._chorusCollapsed ? "none" : "";
+        //} else if (effect === "reverb") {
+        //    this._reverbCollapsed = !this._reverbCollapsed;
+        //    this._reverbPreContainer.style.display = this._reverbCollapsed ? "none" : "";
+        //} else if (effect === "chorus") {
+        //    this._chorusCollapsed = !this._chorusCollapsed;
+        //    this._chorusPreContainer.style.display = this._chorusCollapsed ? "none" : "";
         } else if (effect === "transition") {
             this._transitionCollapsed = !this._transitionCollapsed;
             this._transitionPreContainer.style.display = this._transitionCollapsed ? "none" : "";
@@ -7316,30 +7321,30 @@ export class SongEditor {
         } else if (effect === "vibrato") {
             this._vibratoCollapsed = !this._vibratoCollapsed;
             this._vibratoPreContainer.style.display = this._vibratoCollapsed ? "none" : "";
-        } else if (effect === "distortion") {
-            this._distortionCollapsed = !this._distortionCollapsed;
-            this._distortionPreContainer.style.display = this._distortionCollapsed ? "none" : "";
-        } else if (effect === "note filter") {
-            this._noteFilterCollapsed = !this._noteFilterCollapsed;
-            this._noteFilterPreContainer.style.display = this._noteFilterCollapsed ? "none" : "";
-        } else if (effect === "granular") {
-            this._granularCollapsed = !this._granularCollapsed;
-            this._granularPreContainer.style.display = this._granularCollapsed ? "none" : "";
-        } else if (effect === "bitcrusher") {
-            this._bitcrusherCollapsed = !this._bitcrusherCollapsed;
-            this._bitcrusherPreContainer.style.display = this._bitcrusherCollapsed ? "none" : "";
-        } else if (effect === "echo") {
-            this._echoCollapsed = !this._echoCollapsed;
-            this._echoPreContainer.style.display = this._echoCollapsed ? "none" : "";
-        } else if (effect === "ring mod") {
-            this._ringModCollapsed = !this._ringModCollapsed;
-            this._ringModPreContainer.style.display = this._ringModCollapsed ? "none" : "";
-        } else if (effect === "flanger") {
-            this._flangerCollapsed = !this._flangerCollapsed;
-            this._flangerPreContainer.style.display = this._flangerCollapsed ? "none" : "";
-        } else if (effect === "phaser") {
-            this._phaserCollapsed = !this._phaserCollapsed;
-            this._phaserPreContainer.style.display = this._phaserCollapsed ? "none" : "";
+        //} else if (effect === "distortion") {
+        //    this._distortionCollapsed = !this._distortionCollapsed;
+        //    this._distortionPreContainer.style.display = this._distortionCollapsed ? "none" : "";
+        //} else if (effect === "note filter") {
+        //    this._noteFilterCollapsed = !this._noteFilterCollapsed;
+        //    this._noteFilterPreContainer.style.display = this._noteFilterCollapsed ? "none" : "";
+        //} else if (effect === "granular") {
+        //    this._granularCollapsed = !this._granularCollapsed;
+        //    this._granularPreContainer.style.display = this._granularCollapsed ? "none" : "";
+        //} else if (effect === "bitcrusher") {
+        //    this._bitcrusherCollapsed = !this._bitcrusherCollapsed;
+        //    this._bitcrusherPreContainer.style.display = this._bitcrusherCollapsed ? "none" : "";
+        //} else if (effect === "echo") {
+        //    this._echoCollapsed = !this._echoCollapsed;
+        //    this._echoPreContainer.style.display = this._echoCollapsed ? "none" : "";
+        //} else if (effect === "ring mod") {
+        //    this._ringModCollapsed = !this._ringModCollapsed;
+        //    this._ringModPreContainer.style.display = this._ringModCollapsed ? "none" : "";
+        //} else if (effect === "flanger") {
+        //    this._flangerCollapsed = !this._flangerCollapsed;
+        //    this._flangerPreContainer.style.display = this._flangerCollapsed ? "none" : "";
+        //} else if (effect === "phaser") {
+        //    this._phaserCollapsed = !this._phaserCollapsed;
+        //    this._phaserPreContainer.style.display = this._phaserCollapsed ? "none" : "";
         } else if (effect === "note range") {
             this._noteRangeCollapsed = !this._noteRangeCollapsed;
             this._noteRangePreContainer.style.display = this._noteRangeCollapsed ? "none" : "";
@@ -7352,35 +7357,157 @@ export class SongEditor {
     public _renderEffectOrder(): void {
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
 
-        for (const effect of instrument.effectOrder) {
-            const element = this._effectElements.get(effect);
+        // Remove stale instances before creating any new elements.
+        const currentInstances = new Set(instrument.effectChain);
 
-            if (element) {
-                this._effectsContainer.appendChild(element);
+        for (const [instance, element] of this._effectElements) {
+            if (!currentInstances.has(instance)) {
+                element.remove();
+                this._effectElements.delete(instance);
             }
+        }
+
+        // Render instances in their current chain order.
+        for (const instance of instrument.effectChain) {
+            let element = this._effectElements.get(instance);
+
+            if (!element) {
+                element = this._createEffectElement(instance);
+                this._effectElements.set(instance, element);
+            }
+
+            const title = element.querySelector<HTMLElement>(".effect-title");
+            if (title) title.draggable = true;
+
+            this._renderEffectInstance(instance, element);
+            this._effectsContainer.appendChild(element);
         }
     }
 
-    private _moveEffectTo(effect: EffectType, target: EffectType, before: boolean): void {
+    private _createEffectElement(instance: EffectInstance): HTMLDivElement {
+        if (instance.type === EffectType.echo) {
+            return this._createEchoEffectElement(instance);
+        }
+        if (instance.type === EffectType.distortion) {
+            return this._createDistortionEffectElement(instance);
+        }
+
+        // Check whether this type already has an instance in the UI.
+        const alreadyExists = [...this._effectElements.keys()].some(
+            existing => existing.type === instance.type
+        );
+
+        // Other effect types are still using their original singleton controls.
+        if (alreadyExists) {
+            const title = div(
+                { class: "effect-title", style: "cursor: pointer", draggable: true },
+                Config.effectNames[instance.type]
+            );
+
+            return div(
+                {
+                    class: "effect-container",
+                    style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em",
+                },
+                title,
+                div(
+                    { style: "padding: 0.5em; color: var(--secondary-text)" },
+                    "Effect not working yet"
+                )
+            );
+        }
+
+        return this._getLegacyEffectElement(instance.type);
+    }
+
+    private _getLegacyEffectElement(type: EffectType): HTMLDivElement {
+        switch (type) {
+            case EffectType.panning: return this._panContainer;
+            case EffectType.transition: return this._transitionContainer;
+            case EffectType.chord: return this._chordContainer;
+            case EffectType.pitchShift: return this._pitchShiftContainer;
+            case EffectType.detune: return this._detuneContainer;
+            case EffectType.vibrato: return this._vibratoContainer;
+            case EffectType.noteFilter: return this._noteFilterContainer;
+            case EffectType.granular: return this._granularContainer;
+            //case EffectType.distortion: return this._distortionContainer;
+            case EffectType.bitcrusher: return this._bitcrusherContainer;
+            case EffectType.chorus: return this._chorusContainer;
+            case EffectType.reverb: return this._reverbContainer;
+            //case EffectType.echo: return this._echoContainer;
+            case EffectType.ringModulation: return this._ringModContainer;
+            case EffectType.flanger: return this._flangerContainer;
+            case EffectType.phaser: return this._phaserContainer;
+            case EffectType.noteRange: return this._noteRangeContainer;
+
+            case EffectType.echo:
+                throw new Error("Echo uses instance-specific controls.");
+
+            default:
+                throw new Error(`Unknown effect type: ${type}`);
+        }
+    }
+
+    private _renderEffectInstance(instance: EffectInstance, element: HTMLElement): void {
+        const enabled = (this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].effects & (1 << instance.type)) !== 0;
+        element.style.display = enabled ? "" : "none";
+        this._effectRenderers.get(element)?.();
+    }
+
+    private _moveEffectTo(
+        effect: EffectInstance,
+        target: EffectInstance,
+        before: boolean
+    ): void {
         const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
 
-        const oldOrder = [...instrument.effectOrder];
-        const newOrder = [...oldOrder];
+        const oldChain = [...instrument.effectChain];
+        const newChain = [...oldChain];
 
-        const index = newOrder.indexOf(effect);
-        const targetIndex = newOrder.indexOf(target);
+        const index = newChain.indexOf(effect);
+        const targetIndex = newChain.indexOf(target);
 
         if (index === -1 || targetIndex === -1 || index === targetIndex) return;
-        if (!(instrument.effects & (1 << target))) return;
 
-        newOrder.splice(index, 1);
+        newChain.splice(index, 1);
 
-        const adjustedTargetIndex = newOrder.indexOf(target);
+        const adjustedTargetIndex = newChain.indexOf(target);
         const insertionIndex = adjustedTargetIndex + (before ? 0 : 1);
 
-        newOrder.splice(insertionIndex, 0, effect);
+        newChain.splice(insertionIndex, 0, effect);
 
-        const change = new ChangeEffectOrder(this.doc, oldOrder, newOrder);
+        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, instrument.effects);
+
+        this.doc.setProspectiveChange(change);
+        this.doc.record(change);
+
+        this._renderEffectOrder();
+        this.whenUpdated();
+    }
+
+    private _removeEffectInstance(instance: EffectInstance): void {
+        const instrument = this.doc.song.channels[this.doc.channel]
+            .instruments[this.doc.getCurrentInstrument()];
+
+        const oldChain = [...instrument.effectChain];
+
+        if (!oldChain.includes(instance)) return;
+
+        const sameTypeCount = oldChain.filter(
+            item => item.type === instance.type
+        ).length;
+
+        let newChain = [...oldChain];
+        let newEffects = instrument.effects;
+
+        if (sameTypeCount > 1) {
+            newChain.splice(newChain.indexOf(instance), 1);
+        } else {
+            newEffects &= ~(1 << instance.type);
+        }
+
+        const change = new ChangeEffectChain(this.doc, oldChain, newChain, instrument.effects, newEffects);
+
         this.doc.setProspectiveChange(change);
         this.doc.record(change);
 
@@ -7389,57 +7516,92 @@ export class SongEditor {
     }
 
     private _setupEffectDragAndDrop(): void {
-        let draggedEffect: EffectType | null = null;
+        if (this._effectDragAndDropSetup) return;
+        this._effectDragAndDropSetup = true;
+
+        let draggedEffect: EffectInstance | null = null;
+        let draggedElement: HTMLElement | null = null;
         let currentTarget: HTMLElement | null = null;
         let dropBefore = true;
+        let dragOverlay: HTMLElement | null = null;
+
         const clearDropIndicator = (): void => {
-            currentTarget?.classList.remove("effect-drop-before", "effect-drop-after");
+            currentTarget?.classList.remove(
+                "effect-drop-before",
+                "effect-drop-after"
+            );
             currentTarget = null;
         };
 
-        for (const [effect, element] of this._effectElements) {
-            const title = element.querySelector<HTMLElement>(".effect-title");
-            if (!title) continue;
-
-            title.draggable = true;
-
-            let dragOverlay: HTMLElement | null = null;
-
-            title.addEventListener("dragstart", (event: DragEvent) => {
-                draggedEffect = effect;
-
-                if (event.dataTransfer) {
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", String(effect));
-
-                    const rect = element.getBoundingClientRect();
-
-                    event.dataTransfer.setDragImage(element, event.clientX - rect.left, event.clientY - rect.top);
-
-                    dragOverlay = document.createElement("div");
-                    dragOverlay.className = "effect-drag-overlay";
-
-                    Object.assign(dragOverlay.style, {
-                        position: "fixed",
-                        left: `${rect.left}px`,
-                        top: `${rect.top}px`,
-                        width: `${rect.width}px`,
-                        height: `${rect.height}px`,
-                        pointerEvents: "none",
-                        zIndex: "100",
-                    });
-
-                    document.body.appendChild(dragOverlay);
+        const findInstance = (element: Element): EffectInstance | null => {
+            for (const [instance, effectElement] of this._effectElements) {
+                if (effectElement.contains(element)) {
+                    return instance;
                 }
-            });
+            }
 
-            title.addEventListener("dragend", () => {
-                draggedEffect = null;
-                clearDropIndicator();
-                dragOverlay?.remove();
-                dragOverlay = null;
-            });
-        }
+            return null;
+        };
+
+        this._effectsContainer.addEventListener("dragstart", (event: DragEvent) => {
+            if (!(event.target instanceof Element)) return;
+
+            const title = event.target.closest(".effect-title");
+            if (!title) return;
+
+            const instance = findInstance(title);
+            if (!instance) return;
+
+            const element = this._effectElements.get(instance);
+            if (!element) return;
+
+            if (event.target instanceof Element && event.target.closest(".mute-button")) {
+                event.preventDefault();
+                return;
+            }
+
+            draggedEffect = instance;
+            draggedElement = element;
+
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", String(instance.type));
+
+                const rect = element.getBoundingClientRect();
+
+                event.dataTransfer.setDragImage(
+                    element,
+                    event.clientX - rect.left,
+                    event.clientY - rect.top
+                );
+
+                dragOverlay = document.createElement("div");
+                dragOverlay.className = "effect-drag-overlay";
+
+                Object.assign(dragOverlay.style, {
+                    position: "fixed",
+                    left: `${rect.left}px`,
+                    top: `${rect.top}px`,
+                    width: `${rect.width}px`,
+                    height: `${rect.height}px`,
+                    pointerEvents: "none",
+                    zIndex: "100",
+                });
+
+                document.body.appendChild(dragOverlay);
+            }
+        });
+
+        this._effectsContainer.addEventListener("dragend", () => {
+            draggedEffect = null;
+            draggedElement = null;
+
+            clearDropIndicator();
+
+            dragOverlay?.remove();
+            dragOverlay = null;
+        });
+
         this._effectsContainer.addEventListener("dragover", (event: DragEvent) => {
             if (draggedEffect === null) return;
 
@@ -7449,12 +7611,16 @@ export class SongEditor {
                 event.dataTransfer.dropEffect = "move";
             }
 
-            // Find the closest effect element to the cursor.
             let closestElement: HTMLElement | null = null;
             let closestDistance = Infinity;
 
             for (const [, element] of this._effectElements) {
+                if (!element.isConnected || element === draggedElement) continue;
+
                 const rect = element.getBoundingClientRect();
+
+                if (rect.width === 0 || rect.height === 0) continue;
+
                 const centerY = rect.top + rect.height / 2;
                 const distance = Math.abs(event.clientY - centerY);
 
@@ -7464,11 +7630,16 @@ export class SongEditor {
                 }
             }
 
+            if (!closestElement) {
+                clearDropIndicator();
+                return;
+            }
+
             const rect = closestElement.getBoundingClientRect();
             dropBefore = event.clientY < rect.top + rect.height / 2;
 
             if (currentTarget !== closestElement) {
-                currentTarget?.classList.remove("effect-drop-before", "effect-drop-after");
+                clearDropIndicator();
                 currentTarget = closestElement;
             }
 
@@ -7485,16 +7656,14 @@ export class SongEditor {
             if (currentTarget) {
                 const targetEffect = [...this._effectElements.entries()].find(([, element]) => element === currentTarget)?.[0];
 
-                if (targetEffect !== undefined && draggedEffect !== targetEffect) this._moveEffectTo(draggedEffect, targetEffect, dropBefore);
+                if (targetEffect && targetEffect !== draggedEffect) this._moveEffectTo(draggedEffect, targetEffect, dropBefore);
             }
 
-            draggedEffect = null;
             clearDropIndicator();
         });
 
         document.addEventListener("dragover", (event: DragEvent) => {
             if (draggedEffect === null) return;
-
             event.preventDefault();
         });
 
@@ -7511,20 +7680,16 @@ export class SongEditor {
 
             if (!insideContainer) {
                 event.preventDefault();
-
-                const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
-
-                // Only disable the effect if it's currently enabled
-                if (instrument.effects & (1 << draggedEffect)) {
-                    const change = new ChangeToggleEffects(this.doc, draggedEffect, null);
-                    this.doc.setProspectiveChange(change);
-                    this.doc.record(change);
-                    this.whenUpdated();
-                    instrument.preset = instrument.type; // Here for some reason
-                }
+                this._removeEffectInstance(draggedEffect);
             }
+
             draggedEffect = null;
+            draggedElement = null;
+
             clearDropIndicator();
+
+            dragOverlay?.remove();
+            dragOverlay = null;
         });
 
         this._effectsContainer.addEventListener("dragleave", (event: DragEvent) => {
@@ -7533,5 +7698,246 @@ export class SongEditor {
             }
             clearDropIndicator();
         });
+    }
+
+    // Create effects
+    private _createEchoEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const sustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoSustain", oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
+        const sustainKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoSustainRange - 1)});
+        const sustainText = span({ class: "tip", onclick: () => this._openPrompt("echoSustain") }, "mix ");
+        const sustainRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(sustainText), sustainKnob.container, sustainKnobInputBox);
+
+        const delayKnob: Knob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoDelay", oldValue, newValue), 
+        [
+            1, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 8, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 4, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 2.7, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 2, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.58, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.33, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 1.15, 
+            (Config.echoDelayRange / Config.echoDelayStep - 1 )
+        ], 
+        [
+            true, 
+            false, 
+            false, 
+            false, 
+            true, 
+            false, 
+            false, 
+            false, 
+            true
+        ]);
+        const delayKnobInputBox = input({class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange)});
+        const delayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoDelay") }, "delay ");
+        const delayRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+            span(delayText),
+        ), delayKnob.container, delayKnobInputBox);
+
+        const feedbackKnob: Knob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoFeedback", oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
+        const feedbackKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoFeedbackRange)});
+        const feedbackText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoFeedback") }, "cycles ");
+        const feedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span(feedbackText)), feedbackKnob.container, feedbackKnobInputBox);
+
+        const preContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, sustainRow, delayRow, feedbackRow);
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "echo", arrows.container);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const sustain = settings.echoSustain ?? 0;
+            const delay = settings.echoDelay ?? 0;
+            const feedback = settings.echoFeedback ?? 0;
+            const muted = settings.muted ?? false;
+
+            sustainKnob.updateValue(sustain);
+            delayKnob.updateValue(delay);
+            feedbackKnob.updateValue(feedback);
+
+            sustainKnobInputBox.value = String(sustain);
+            delayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+            feedbackKnobInputBox.value = String(feedback);
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            sustainKnob.setMute(muted);
+            delayKnob.setMute(muted);
+            feedbackKnob.setMute(muted);
+
+            sustainText.classList.toggle("muted", muted);
+            delayText.classList.toggle("muted", muted);
+            feedbackText.classList.toggle("muted", muted);
+        };
+
+        const bindNumberInput = (
+            element: HTMLInputElement,
+            setting: "echoSustain" | "echoDelay" | "echoFeedback",
+            minimum: number,
+            maximum: number,
+            fromDisplay: (value: number) => number = value => value
+        ): void => {
+            element.addEventListener("change", () => {
+                const displayedValue = Number(element.value);
+
+                if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+                    render();
+                    return;
+                }
+
+                const value = Math.max(
+                    minimum,
+                    Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+                );
+
+                this._setEffectInstanceSetting(instance, setting, value);
+            });
+
+            element.addEventListener("keydown", (event: KeyboardEvent) => {
+                event.stopPropagation();
+            });
+        };
+
+        bindNumberInput(sustainKnobInputBox, "echoSustain", 0, Config.echoSustainRange - 1);
+        bindNumberInput(delayKnobInputBox, "echoDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
+        bindNumberInput(feedbackKnobInputBox, "echoFeedback", 0, Config.echoFeedbackRange);
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createDistortionEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const distortionSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky;", type: "range", min: "0", max: Config.distortionRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "distortion", oldValue, newValue), false);
+        const distortionText = span({ class: "tip", onclick: () => this._openPrompt("distortionMix") }, "mix");
+        const distortionRow: HTMLElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(distortionText), distortionSlider.container);    
+
+        const aliasingBox: HTMLInputElement = input({ type: "checkbox", style: "width: 1em; padding: 0; margin-right: 4em;" });
+        const aliasingText = span({ class: "tip", style: "margin-left:10px;", onclick: () => this._openPrompt("aliases") }, "aliasing");
+        const aliasingRow: HTMLElement = div({ class: "selectRow" }, span(aliasingText), aliasingBox);
+        
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, distortionRow, aliasingRow);
+        const title: HTMLDivElement= div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "distortion", arrows.container);
+        const container = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        aliasingBox.addEventListener("change", () => {
+            this._setEffectInstanceSetting(
+                instance,
+                "aliases",
+                aliasingBox.checked
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const distortion = settings.distortion ?? 0;
+            const aliases = settings.aliases ?? 0;
+            const muted = settings.muted ?? false;
+
+            distortionSlider.updateValue(distortion);
+            aliasingBox.checked = aliases ? true : false;
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            distortionSlider.setMute(muted);
+
+            distortionText.classList.toggle("muted", muted);
+            aliasingText.classList.toggle("muted", muted);
+        };
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _setEffectInstanceSetting<K extends keyof EffectInstanceSettings>(
+        instance: EffectInstance,
+        setting: K,
+        newValue: EffectInstanceSettings[K]
+    ): void {
+        const oldValue = instance.settings[setting];
+
+        if (Object.is(oldValue, newValue)) return;
+
+        const change = new ChangeEffectInstanceSetting(
+            this.doc,
+            instance,
+            setting,
+            oldValue,
+            newValue
+        );
+
+        this.doc.record(change);
+
+        const element = this._effectElements.get(instance);
+
+        if (element) {
+            this._effectRenderers.get(element)?.();
+        }
+
+        this.whenUpdated();
     }
 }

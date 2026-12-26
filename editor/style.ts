@@ -1828,6 +1828,14 @@ content: "";
 	justify-content: space-between;
 }
 
+.beepboxEditor .selectRowCentered {
+	margin: 2px 0;
+	height: var(--button-size);
+	display: flex;
+	flex-direction: row;
+	margin: auto;
+}
+
 .beepboxEditor .selectRowKnob {
 	margin: 2px 0;
 	padding-top: 8px;
@@ -1854,7 +1862,7 @@ content: "";
 	background: color-mix(in srgb, ${ColorConfig.editorBackground} 95%, grey);
 	border-radius: 2px;
 	margin: 2px 0px;
-	padding: 0.667em 0.5em !important
+	padding: 5px 0.5em !important
 }
 
 .beepboxEditor .instrument-settings-title {
@@ -1865,10 +1873,9 @@ content: "";
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding-top: 2px;
-	padding-bottom: 0.67em;
+	padding-top: 6px;
+	padding-bottom: 0.7em;
 }
-
 
 .beepboxEditor .effect-container.effect-drop-before {
     box-shadow: 0 -2px 0 ${ColorConfig.uiWidgetFocus};
@@ -1905,7 +1912,8 @@ content: "";
 	grid-template-columns: 0.8fr 2.4fr 0.5fr; // equal sections to compensate for mute button
 	align-items: center;
 	justify-items: left;
-	padding-top: 2px;
+	padding-top: 3px;
+	padding-bottom: 2px;
 }
 
 .beepboxEditor .effect-title.muted {

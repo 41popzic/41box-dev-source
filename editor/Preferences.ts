@@ -305,6 +305,7 @@ export class Preferences {
 	public selectiveRandom: SelectiveInstrumentSettings = new SelectiveInstrumentSettings();
 	public selectivePaste: SelectiveInstrumentSettings = new SelectiveInstrumentSettings();
 	public collapseEffectsOnLoad: boolean;
+	public showAllBars: boolean;
 
 	public promptSongDetails: boolean;
 
@@ -362,6 +363,7 @@ export class Preferences {
 		this.selectiveRandom.fromJsonObject(JSON.parse(window.localStorage.getItem("selectiveRandom") || "{}"));
 		this.selectivePaste.fromJsonObject(JSON.parse(window.localStorage.getItem("selectivePaste") || "{}"));
 		this.collapseEffectsOnLoad = window.localStorage.getItem("collapseEffectsOnLoad") == "true";
+		this.showAllBars = window.localStorage.getItem("showAllBars") == "true";
 
 		const defaultScale: Scale | undefined = Config.scales.dictionary[window.localStorage.getItem("defaultScale")!];
 		this.defaultScale = (defaultScale != undefined) ? defaultScale.index : 1;
@@ -425,6 +427,6 @@ export class Preferences {
 		window.localStorage.setItem("selectiveRandom", this.selectiveRandom.toJsonObject());
 		window.localStorage.setItem("selectivePaste", this.selectivePaste.toJsonObject());
 		window.localStorage.setItem("collapseEffectsOnLoad", this.collapseEffectsOnLoad ? "true" : "false");
-		
+		window.localStorage.setItem("showAllBars", this.showAllBars ? "true" : "false");
 	}
 }

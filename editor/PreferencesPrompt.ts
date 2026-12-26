@@ -305,6 +305,7 @@ export class PreferencesPrompt implements Prompt {
 	private readonly _rainbowifyLoop: HTMLInputElement = input({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
 	private readonly _promptSongDetails: HTMLInputElement = input({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
 	private readonly _collapseEffectsOnLoad: HTMLInputElement = input({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
+	private readonly _showAllBars: HTMLInputElement = input({ style: "width: 2em; margin-left: 1em;", type: "checkbox" });
 
 	private readonly _layoutForm: HTMLFormElement = form({ style: "display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; text-align: center;" },
 		label({ class: "layout-option" },
@@ -767,6 +768,10 @@ export class PreferencesPrompt implements Prompt {
 				"Collapse Effects on Load:",
 				div({ style: "width: 50%; text-align: center;" }, this._collapseEffectsOnLoad),
 			),
+			label({ style: "display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5em; margin-bottom: 0.5em; height: 2em;" },
+				"Show All Bars:",
+				div({ style: "width: 50%; text-align: center;" }, this._showAllBars),
+			),
 		)
 	);
 
@@ -985,6 +990,7 @@ export class PreferencesPrompt implements Prompt {
 		this._promptSongDetails.checked = this._doc.prefs.promptSongDetails;
 		this._rainbowifyLoop.checked = this._doc.prefs.rainbowLoop;
 		this._collapseEffectsOnLoad.checked = this._doc.prefs.collapseEffectsOnLoad;
+		this._showAllBars.checked = this._doc.prefs.showAllBars;
 
 		(<any>this._layoutForm.elements)["layout"].value = this._doc.prefs.layout;
         
@@ -1181,6 +1187,7 @@ export class PreferencesPrompt implements Prompt {
 		this._doc.prefs.promptSongDetails = this._promptSongDetails.checked;
 		this._doc.prefs.rainbowLoop = this._rainbowifyLoop.checked;
 		this._doc.prefs.collapseEffectsOnLoad = this._collapseEffectsOnLoad.checked;
+		this._doc.prefs.showAllBars = this._showAllBars.checked;
 
 		this._doc.prefs.layout = (<any>this._layoutForm.elements)["layout"].value;
 

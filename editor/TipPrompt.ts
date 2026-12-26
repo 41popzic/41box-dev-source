@@ -139,7 +139,7 @@ export class TipPrompt implements Prompt {
 			case "detune": {
 				message = div(
 					h2("Detune"),
-					p("This setting can be used to finely control the pitch of your instrument. It is in units of 'cents', 100 of which equal a pitch shift of one semitone."),
+					p("This setting can be used to finely control the pitch of your instrument. It is in units of 'cents', 100 of which equal a transposition of a half step, or one semitone."),
 					p("Careful; you can quickly get very dissonant sounding songs by using this setting."),
 				);
 			} break;
@@ -376,6 +376,12 @@ export class TipPrompt implements Prompt {
 				message = div(
 					h2("Echo Delay"),
 					p("This setting controls the length of each echo delay."),
+				);
+			} break;
+			case "echoFeedback": {
+				message = div(
+					h2("Echo Delay"),
+					p("This setting controls the feedback the echo delay. The higher the cycles, the more the echo repeats."),
 				);
 			} break;
 			case "pitchShift": {

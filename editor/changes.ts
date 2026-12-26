@@ -1,7 +1,7 @@
 // Copyright (c) 2012-2022 John Nesky and contributing authors, distributed under the MIT license, see accompanying the LICENSE.md file.
 
 import { Algorithm, Dictionary, FilterType, SustainType, InstrumentType, EffectType, AutomationTarget, Config, effectsIncludeDistortion, LFOEnvelopeTypes, RandomEnvelopeTypes } from "../synth/SynthConfig";
-import { NotePin, Note, makeNotePin, Pattern, SpectrumWave, HarmonicsWave, Instrument, Channel, Song, Synth, EnvelopeSettings, SequenceSettings } from "../synth/synth";
+import { NotePin, Note, makeNotePin, Pattern, SpectrumWave, HarmonicsWave, Instrument, Channel, Song, Synth, EnvelopeSettings, SequenceSettings, EffectInstance, EffectInstanceSettings } from "../synth/synth";
 import { FilterSettings, FilterControlPoint } from "../synth/Filter";
 import { clamp } from "../synth/utils";
 import { Preset, EditorConfig } from "./EditorConfig";
@@ -5329,6 +5329,115 @@ export class ChangeEffectOrder extends UndoableChange {
     }
 }
 
+export class ChangeEffectChain extends Change {
+    private readonly _instrument: Instrument;
+
+    private readonly _oldChain: EffectInstance[];
+    private readonly _newChain: EffectInstance[];
+
+    private readonly _oldEffects: number;
+    private readonly _newEffects: number;
+
+    constructor(
+        doc: SongDocument,
+        oldChain: EffectInstance[],
+        newChain: EffectInstance[],
+        oldEffects: number,
+        newEffects: number
+    ) {
+        super();
+
+        this._instrument =
+            doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()];
+
+        this._oldChain = [...oldChain];
+        this._newChain = [...newChain];
+
+        this._oldEffects = oldEffects;
+        this._newEffects = newEffects;
+
+        this._setChain(this._newChain, this._newEffects);
+
+        if (
+            oldEffects !== newEffects ||
+            oldChain.length !== newChain.length ||
+            oldChain.some((instance, i) => instance !== newChain[i])
+        ) {
+            this._didSomething();
+        }
+
+        doc.notifier.changed();
+    }
+
+    private _setChain(chain: EffectInstance[], effects: number): void {
+        this._instrument.effectChain = [...chain];
+        this._instrument.effectOrder = chain.map(instance => instance.type);
+        this._instrument.effects = effects;
+
+        // Keep the legacy Instrument properties synchronized.
+        const restoredTypes = new Set<EffectType>();
+
+        for (const instance of chain) {
+            if (!restoredTypes.has(instance.type)) {
+                this._instrument.applyEffectInstanceSettings(instance);
+                restoredTypes.add(instance.type);
+            }
+        }
+    }
+
+    public undo(): void {
+        this._setChain(this._oldChain, this._oldEffects);
+    }
+}
+
+export class ChangeEffectInstanceSetting<K extends keyof EffectInstanceSettings> extends ChangeInstrumentSlider {
+    constructor(
+        doc: SongDocument,
+        instance: EffectInstance,
+        setting: K,
+        oldValue: EffectInstanceSettings[K],
+        newValue: EffectInstanceSettings[K],
+    ) {
+        super(doc);
+
+        if (Object.is(oldValue, newValue)) return;
+
+        // Update this individual effect instance.
+        Object.assign(instance.settings, {
+            [setting]: newValue,
+        });
+
+        // Keep the legacy Instrument properties synchronized with
+        // the first instance of this effect type.
+        const firstInstance = this._instrument.effectChain.find(
+            effect => effect.type === instance.type
+        );
+
+        if (firstInstance === instance) {
+            this._instrument.applyEffectInstanceSettings(instance);
+        }
+
+        // Clear any existing modulation affecting these parameters.
+        const modulatorIndices: Partial<Record<keyof EffectInstanceSettings, number>> = {
+            echoSustain: Config.modulators.dictionary["echo"].index,
+            echoDelay: Config.modulators.dictionary["echo delay"].index,
+            echoFeedback: Config.modulators.dictionary["echo feedback"].index,
+        };
+
+        const modulatorIndex = modulatorIndices[setting];
+
+        if (modulatorIndex !== undefined) {
+            doc.synth.unsetMod(
+                modulatorIndex,
+                doc.channel,
+                doc.getCurrentInstrument()
+            );
+        }
+
+        doc.notifier.changed();
+        this._didSomething();
+    }
+}
 
 export class ChangeNoteAdded extends UndoableChange {
     private _doc: SongDocument;

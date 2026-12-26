@@ -1759,6 +1759,110 @@ interface HeldMod {
     holdFor: number;
 }
 
+export interface EffectFilterPointData {
+    type: number;
+    freq: number;
+    gain: number;
+}
+
+export interface EffectFilterData {
+    controlPoints: EffectFilterPointData[];
+}
+
+export interface EffectInstanceSettings {
+    // Distortion
+    distortion?: number;
+    aliases?: boolean;
+
+    // Bitcrusher
+    bitcrusherFreq?: number;
+    bitcrusherQuantization?: number;
+
+    // Panning
+    pan?: number;
+    panDelay?: number;
+
+    // Chorus
+    chorus?: number;
+
+    // Echo
+    echoSustain?: number;
+    echoDelay?: number;
+    echoFeedback?: number;
+
+    // Flanger
+    flangerMix?: number;
+    flangerDelay?: number;
+    flangerFeedback?: number;
+
+    // Reverb
+    reverb?: number;
+    reverbShelfHz?: number;
+    reverbShelfGain?: number;
+
+    // Granular
+    granular?: number;
+    grainSize?: number;
+    grainAmounts?: number;
+    grainRange?: number;
+
+    // Ring mod
+    ringModulation?: number;
+    ringModulationHz?: number;
+    ringModWaveformIndex?: number;
+    ringModPulseWidth?: number;
+    ringModHzOffset?: number;
+
+    // Phaser
+    phaserFreq?: number;
+    phaserFeedback?: number;
+    phaserStages?: number;
+    phaserMix?: number;
+
+    // Note filter
+    noteFilterType?: boolean;
+    noteFilterSimpleCut?: number;
+    noteFilterSimplePeak?: number;
+    noteFilter?: EffectFilterData;
+    noteSubFilters?: (EffectFilterData | null)[];
+
+    // Transition
+    transition?: number;
+    slideTicks?: number;
+
+    // Chord
+    chord?: number;
+    arpeggioSpeed?: number;
+    fastTwoNoteArp?: boolean;
+    monoChordTone?: number;
+    strumParts?: number;
+
+    // Pitch shift
+    pitchShift?: number;
+
+    // Detune
+    detune?: number;
+
+    // Vibrato
+    vibrato?: number;
+    vibratoDepth?: number;
+    vibratoSpeed?: number;
+    vibratoDelay?: number;
+    vibratoType?: number;
+
+    // Note range
+    upperNoteLimit?: number;
+    lowerNoteLimit?: number;
+
+    // Shared
+    muted?: boolean;
+}
+
+export interface EffectInstance {
+    type: EffectType;
+    settings: EffectInstanceSettings;
+}
+
 export class Instrument {
     public type: InstrumentType = InstrumentType.chip;
     public preset: number = 0;
@@ -1873,25 +1977,8 @@ export class Instrument {
     public lowerNoteLimit: number = 0;
     public noteRangeMuted: boolean = false;
 
-    public effectOrder: number[] = [
-        EffectType.distortion,
-        EffectType.bitcrusher,
-        EffectType.panning,
-        EffectType.chorus,
-        EffectType.flanger,
-        EffectType.echo,
-        EffectType.reverb,
-        EffectType.granular,
-        EffectType.ringModulation,
-        EffectType.phaser,
-        EffectType.noteFilter,
-        EffectType.pitchShift,
-        EffectType.detune,
-        EffectType.vibrato,
-        EffectType.transition,
-        EffectType.chord,
-        EffectType.noteRange,
-    ];
+    public effectOrder: EffectType[] = [];
+    public effectChain: EffectInstance[] = [];
 
     public algorithm: number = 0;
     public feedbackType: number = 0;
@@ -2221,6 +2308,7 @@ export class Instrument {
             // Enable chord if it was used.
             this.effects = (this.effects | (1 << EffectType.chord));
         }
+        this.rebuildEffectChainFromLegacySettings();
     }
 
     // (only) difference for JummBox: Returns whether or not the note filter was chosen for filter conversion.
@@ -2656,20 +2744,20 @@ export class Instrument {
             let transition: Transition | undefined = Config.transitions.dictionary[transitionProperty];
             if (instrumentObject["fadeInSeconds"] == undefined || instrumentObject["fadeOutTicks"] == undefined) {
                 const legacySettings = (<any>{
-                    "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
-                    "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -1 },
-                    "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
-                    "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -3 },
-                    "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
-                    "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -3 },
+                    "binary": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
+                    "seamless": { transition: "interrupt", fadeInSeconds: 0.0, fadeOutTicks: -10 },
+                    "sudden": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
+                    "hard": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: -30 },
+                    "smooth": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
+                    "soft": { transition: "normal", fadeInSeconds: 0.025, fadeOutTicks: -30 },
                     // Note that the old slide transition has the same name as a new slide transition that is different.
                     // Only apply legacy settings if the instrument JSON was created before, based on the presence
                     // of the fade in/out fields.
-                    "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -3 },
-                    "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 6 },
-                    "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 48 },
-                    "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 72 },
-                    "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 96 },
+                    "slide": { transition: "slide in pattern", fadeInSeconds: 0.025, fadeOutTicks: -30 },
+                    "cross fade": { transition: "normal", fadeInSeconds: 0.04, fadeOutTicks: 60 },
+                    "hard fade": { transition: "normal", fadeInSeconds: 0.0, fadeOutTicks: 480 },
+                    "medium fade": { transition: "normal", fadeInSeconds: 0.0125, fadeOutTicks: 720 },
+                    "soft fade": { transition: "normal", fadeInSeconds: 0.06, fadeOutTicks: 960 },
                 })[transitionProperty];
                 if (legacySettings != undefined) {
                     transition = Config.transitions.dictionary[legacySettings.transition];
@@ -2696,7 +2784,7 @@ export class Instrument {
             this.fadeIn = secondsToFadeInSetting(+instrumentObject["fadeInSeconds"]);
         }
         if (instrumentObject["fadeOutTicks"] != undefined) {
-            this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"]);
+            this.fadeOut = ticksToFadeOutSetting(+instrumentObject["fadeOutTicks"] * (jsonFormat == "41box" ? 1 : 10));
         }
 
         {
@@ -2927,7 +3015,7 @@ export class Instrument {
         }  
 
         if (instrumentObject["echoSustain"] != undefined) {
-            this.echoSustain = clamp(0, Config.echoSustainRange, Math.round((Config.echoSustainRange - 1) * (instrumentObject["echoSustain"] | 0) / 100));
+            this.echoSustain = clamp(0, Config.echoSustainRange, (jsonFormat == "41box") ? Math.round((Config.echoSustainRange - 1) * (instrumentObject["echoSustain"] | 0) / 100) : Math.round((Config.echoSustainRange - 1) * ((instrumentObject["echoSustain"] / 2) | 0) / 100));
         }
         if (instrumentObject["echoDelayBeats"] != undefined) {
             if (format !== "41box") {
@@ -3570,6 +3658,257 @@ export class Instrument {
         }
     }
 
+    public createEffectInstance(type: EffectType): EffectInstance {
+        let settings: EffectInstanceSettings = {};
+
+        switch (type) {
+            case EffectType.distortion:
+                settings = {
+                    distortion: this.distortion,
+                    aliases: this.aliases,
+                    muted: this.distortionMuted,
+                };
+                break;
+
+            case EffectType.bitcrusher:
+                settings = {
+                    bitcrusherFreq: this.bitcrusherFreq,
+                    bitcrusherQuantization: this.bitcrusherQuantization,
+                    muted: this.bitcrusherMuted,
+                };
+                break;
+
+            case EffectType.panning:
+                settings = {
+                    pan: this.pan,
+                    panDelay: this.panDelay,
+                    muted: this.panMuted,
+                };
+                break;
+
+            case EffectType.chorus:
+                settings = {
+                    chorus: this.chorus,
+                    muted: this.chorusMuted,
+                };
+                break;
+
+            case EffectType.echo:
+                settings = {
+                    echoSustain: this.echoSustain,
+                    echoDelay: this.echoDelay,
+                    echoFeedback: this.echoFeedback,
+                    muted: this.echoMuted,
+                };
+                break;
+
+            case EffectType.flanger:
+                settings = {
+                    flangerMix: this.flangerMix,
+                    flangerDelay: this.flangerDelay,
+                    flangerFeedback: this.flangerFeedback,
+                    muted: this.flangerMuted,
+                };
+                break;
+
+            case EffectType.reverb:
+                settings = {
+                    reverb: this.reverb,
+                    reverbShelfHz: this.reverbShelfHz,
+                    reverbShelfGain: this.reverbShelfGain,
+                    muted: this.reverbMuted,
+                };
+                break;
+
+            case EffectType.granular:
+                settings = {
+                    granular: this.granular,
+                    grainSize: this.grainSize,
+                    grainAmounts: this.grainAmounts,
+                    grainRange: this.grainRange,
+                    muted: this.granularMuted,
+                };
+                break;
+
+            case EffectType.ringModulation:
+                settings = {
+                    ringModulation: this.ringModulation,
+                    ringModulationHz: this.ringModulationHz,
+                    ringModWaveformIndex: this.ringModWaveformIndex,
+                    ringModPulseWidth: this.ringModPulseWidth,
+                    ringModHzOffset: this.ringModHzOffset,
+                    muted: this.ringModMuted,
+                };
+                break;
+
+            case EffectType.phaser:
+                settings = {
+                    phaserFreq: this.phaserFreq,
+                    phaserFeedback: this.phaserFeedback,
+                    phaserStages: this.phaserStages,
+                    phaserMix: this.phaserMix,
+                    muted: this.phaserMuted,
+                };
+                break;
+            case EffectType.noteFilter:
+                settings = {
+                    noteFilterType: this.noteFilterType,
+                    noteFilterSimpleCut: this.noteFilterSimpleCut,
+                    noteFilterSimplePeak: this.noteFilterSimplePeak,
+                    noteFilter: this.copyEffectFilter(this.noteFilter),
+                    noteSubFilters: this.noteSubFilters.map((filter, index) => index === 0 || filter == null ? null : this.copyEffectFilter(filter)),
+                    muted: this.noteFilterMuted,
+                };
+                break;
+
+            case EffectType.transition:
+                settings = {
+                    transition: this.transition,
+                    slideTicks: this.slideTicks,
+                    muted: this.transitionMuted,
+                };
+                break;
+
+            case EffectType.chord:
+                settings = {
+                    chord: this.chord,
+                    arpeggioSpeed: this.arpeggioSpeed,
+                    fastTwoNoteArp: this.fastTwoNoteArp,
+                    monoChordTone: this.monoChordTone,
+                    strumParts: this.strumParts,
+                    muted: this.chordMuted,
+                };
+                break;
+
+            case EffectType.pitchShift:
+                settings = {
+                    pitchShift: this.pitchShift,
+                    muted: this.pitchShiftMuted,
+                };
+                break;
+
+            case EffectType.detune:
+                settings = {
+                    detune: this.detune,
+                    muted: this.detuneMuted,
+                };
+                break;
+
+            case EffectType.vibrato:
+                settings = {
+                    vibrato: this.vibrato,
+                    vibratoDepth: this.vibratoDepth,
+                    vibratoSpeed: this.vibratoSpeed,
+                    vibratoDelay: this.vibratoDelay,
+                    vibratoType: this.vibratoType,
+                    muted: this.vibratoMuted,
+                };
+                break;
+
+            case EffectType.noteRange:
+                settings = {
+                    upperNoteLimit: this.upperNoteLimit,
+                    lowerNoteLimit: this.lowerNoteLimit,
+                    muted: this.noteRangeMuted,
+                };
+                break;
+        }
+
+        return { type, settings };
+    }
+
+    public rebuildEffectChainFromLegacySettings(): void {
+        this.effectChain = this.effectOrder.map(effect =>
+            this.createEffectInstance(effect)
+        );
+    }
+
+    public applyEffectInstanceSettings(instance: EffectInstance): void {
+        const { muted, noteFilter, noteSubFilters, ...values } = instance.settings;
+
+        // Most settings have the same names as their instrument properties.
+        Object.assign(this, values);
+
+        // Map the shared muted setting to the appropriate legacy property.
+        switch (instance.type) {
+            case EffectType.distortion: this.distortionMuted = muted ?? false; break;
+            case EffectType.bitcrusher: this.bitcrusherMuted = muted ?? false; break;
+            case EffectType.panning: this.panMuted = muted ?? false; break;
+            case EffectType.chorus: this.chorusMuted = muted ?? false; break;
+            case EffectType.echo: this.echoMuted = muted ?? false; break;
+            case EffectType.flanger: this.flangerMuted = muted ?? false; break;
+            case EffectType.reverb: this.reverbMuted = muted ?? false; break;
+            case EffectType.granular: this.granularMuted = muted ?? false; break;
+            case EffectType.ringModulation: this.ringModMuted = muted ?? false; break;
+            case EffectType.phaser: this.phaserMuted = muted ?? false; break;
+            case EffectType.noteFilter: this.noteFilterMuted = muted ?? false; break;
+            case EffectType.transition: this.transitionMuted = muted ?? false; break;
+            case EffectType.chord: this.chordMuted = muted ?? false; break;
+            case EffectType.pitchShift: this.pitchShiftMuted = muted ?? false; break;
+            case EffectType.detune: this.detuneMuted = muted ?? false; break;
+            case EffectType.vibrato: this.vibratoMuted = muted ?? false; break;
+            case EffectType.noteRange: this.noteRangeMuted = muted ?? false; break;
+        }
+
+        // Restore note filter data separately because it uses FilterSettings objects.
+        if (instance.type === EffectType.noteFilter) {
+            if (noteFilter) {
+                this.restoreEffectFilter(this.noteFilter!, noteFilter);
+            }
+
+            if (noteSubFilters) {
+                for (let i = 1; i < Config.filterMorphCount; i++) {
+                    const data = noteSubFilters[i];
+
+                    if (data == null) {
+                        this.noteSubFilters[i] = null;
+                    } else {
+                        if (this.noteSubFilters[i] == null) {
+                            this.noteSubFilters[i] = new FilterSettings();
+                        }
+
+                        this.restoreEffectFilter(this.noteSubFilters[i]!, data);
+                    }
+                }
+
+                this.noteSubFilters[0] = this.noteFilter;
+            }
+        }
+    }
+
+    private restoreEffectFilter(target: FilterSettings, source: EffectFilterData): void {
+        target.controlPointCount = source.controlPoints.length;
+
+        for (let i = 0; i < source.controlPoints.length; i++) {
+            if (target.controlPoints[i] == null) {
+                target.controlPoints[i] = new FilterControlPoint();
+            }
+
+            const sourcePoint = source.controlPoints[i];
+            const targetPoint = target.controlPoints[i];
+
+            targetPoint.type = sourcePoint.type;
+            targetPoint.freq = sourcePoint.freq;
+            targetPoint.gain = sourcePoint.gain;
+        }
+    }
+
+    private copyEffectFilter(filter: FilterSettings): EffectFilterData {
+        const controlPoints: EffectFilterPointData[] = [];
+
+        for (let i = 0; i < filter.controlPointCount; i++) {
+            const point = filter.controlPoints[i];
+
+            controlPoints.push({
+                type: point.type,
+                freq: point.freq,
+                gain: point.gain,
+            });
+        }
+
+        return { controlPoints };
+    }
+
     public getTransition(): Transition {
         if (this.transitionMuted) return Config.transitions.dictionary["normal"];
         return effectsIncludeTransition(this.effects) ? Config.transitions[this.transition] : this.type == InstrumentType.mod ? Config.transitions.dictionary["interrupt"] : Config.transitions.dictionary["normal"];
@@ -3608,6 +3947,222 @@ export class Channel {
     public visible: boolean = true;
     public name: string = "";
     public color: number = 0;
+}
+
+type EffectInstanceType = Exclude<EffectType, EffectType.length>;
+
+function isEffectInstanceType(type: number): type is EffectInstanceType {
+    return Number.isInteger(type) && type >= 0 && type < EffectType.length;
+}
+
+function getEffectInstanceFields(type: number): readonly (keyof EffectInstanceSettings)[] {
+    if (!isEffectInstanceType(type)) {
+        throw new Error(`Invalid effect type: ${type}`);
+    }
+
+    return effectInstanceFields[type];
+}
+
+const effectInstanceFields: Record<EffectInstanceType, (keyof EffectInstanceSettings)[]> = {
+    [EffectType.distortion]: ["distortion", "aliases", "muted"],
+    [EffectType.bitcrusher]: ["bitcrusherFreq", "bitcrusherQuantization", "muted"],
+    [EffectType.panning]: ["pan", "panDelay", "muted"],
+    [EffectType.chorus]: ["chorus", "muted"],
+    [EffectType.flanger]: ["flangerMix", "flangerDelay", "flangerFeedback", "muted"],
+    [EffectType.echo]: ["echoSustain", "echoDelay", "echoFeedback", "muted"],
+    [EffectType.reverb]: ["reverb", "reverbShelfHz", "reverbShelfGain", "muted"],
+    [EffectType.granular]: ["granular", "grainSize", "grainAmounts", "grainRange", "muted"],
+    [EffectType.ringModulation]: ["ringModulation", "ringModulationHz", "ringModWaveformIndex", "ringModPulseWidth", "ringModHzOffset", "muted"],
+    [EffectType.phaser]: ["phaserFreq", "phaserFeedback", "phaserStages", "phaserMix", "muted"],
+
+    [EffectType.noteFilter]: [
+        "noteFilterType",
+        "noteFilterSimpleCut",
+        "noteFilterSimplePeak",
+        "noteFilter",
+        "noteSubFilters",
+        "muted",
+    ],
+
+    [EffectType.transition]: [
+        "transition",
+        "slideTicks",
+        "muted",
+    ],
+
+    [EffectType.chord]: [
+        "chord",
+        "arpeggioSpeed",
+        "fastTwoNoteArp",
+        "monoChordTone",
+        "strumParts",
+        "muted",
+    ],
+
+    [EffectType.pitchShift]: ["pitchShift", "muted"],
+    [EffectType.detune]: ["detune", "muted"],
+
+    [EffectType.vibrato]: [
+        "vibrato",
+        "vibratoDepth",
+        "vibratoSpeed",
+        "vibratoDelay",
+        "vibratoType",
+        "muted",
+    ],
+
+    [EffectType.noteRange]: [
+        "upperNoteLimit",
+        "lowerNoteLimit",
+        "muted",
+    ],
+};
+
+const booleanEffectSettings = new Set<keyof EffectInstanceSettings>([
+    "aliases",
+    "muted",
+    "noteFilterType",
+    "fastTwoNoteArp",
+]);
+
+function writeEffectInstanceSettings(buffer: number[], type: EffectType, settings: EffectInstanceSettings): void {
+    const fields = getEffectInstanceFields(type);
+    if (fields == undefined) return;
+
+    for (const field of fields) {
+        const value = settings[field];
+
+        if (booleanEffectSettings.has(field)) {
+            buffer.push(base64IntToCharCode[value ? 1 : 0]);
+        } else {
+            writeVLQ(buffer, typeof value === "number" ? value : 0);
+        }
+    }
+}
+
+function readEffectInstanceSettings(compressed: string, cursor: number, type: EffectType): { settings: EffectInstanceSettings, cursor: number } {
+    const settings: EffectInstanceSettings = {};
+    const fields = getEffectInstanceFields(type);
+
+    if (fields == undefined) {
+        return { settings, cursor };
+    }
+
+    const mutableSettings = settings as Record<string, number | boolean | undefined>;
+
+    for (const field of fields) {
+        if (cursor >= compressed.length) {
+            throw new Error("Unexpected end of effect settings.");
+        }
+
+        if (booleanEffectSettings.has(field)) {
+            const value = base64CharCodeToInt[compressed.charCodeAt(cursor++)];
+
+            if (value !== 0 && value !== 1) {
+                throw new Error("Invalid effect setting boolean.");
+            }
+
+            mutableSettings[field] = value === 1;
+        } else {
+            const result = readVLQ(compressed, cursor);
+
+            if (result.cursor <= cursor || !Number.isSafeInteger(result.value)) {
+                throw new Error("Invalid effect setting value.");
+            }
+
+            const lastChunk = base64CharCodeToInt[compressed.charCodeAt(result.cursor - 1)];
+
+            if (lastChunk == undefined || (lastChunk & 0x20) !== 0) {
+                throw new Error("Incomplete effect setting value.");
+            }
+
+            mutableSettings[field] = result.value;
+            cursor = result.cursor;
+        }
+    }
+
+    return { settings, cursor };
+}
+
+function readEffectChain(compressed: string, cursor: number, instrument: Instrument): number {
+    const countResult = readVLQ(compressed, cursor);
+    const effectCount = countResult.value;
+
+    cursor = countResult.cursor;
+
+    if (
+        !Number.isSafeInteger(effectCount) ||
+        effectCount < 0 ||
+        effectCount > compressed.length - cursor
+    ) {
+        throw new Error("Invalid effect chain length.");
+    }
+
+    const effectChain: EffectInstance[] = [];
+    const seenTypes = new Set<EffectType>();
+
+    for (let i = 0; i < effectCount; i++) {
+        if (cursor >= compressed.length) {
+            throw new Error("Unexpected end of effect chain.");
+        }
+
+        const type = base64CharCodeToInt[compressed.charCodeAt(cursor++)];
+
+        if (!Number.isInteger(type) || type < 0 || type >= EffectType.length) {
+            throw new Error("Invalid effect type in effect chain.");
+        }
+
+        const effectType = type as EffectType;
+
+        const result = readEffectInstanceSettings(compressed, cursor, effectType);
+        cursor = result.cursor;
+
+        effectChain.push({
+            type: effectType,
+            settings: result.settings,
+        });
+
+        seenTypes.add(effectType);
+    }
+
+    instrument.effectChain = effectChain;
+    instrument.effectOrder = effectChain.map(instance => instance.type);
+
+    // Restore the legacy properties from the first instance of each type.
+    const restoredTypes = new Set<EffectType>();
+
+    for (const instance of effectChain) {
+        if (!restoredTypes.has(instance.type)) {
+            instrument.applyEffectInstanceSettings(instance);
+            restoredTypes.add(instance.type);
+        }
+    }
+
+    return cursor;
+}
+
+function writeEffectChain(buffer: number[], instrument: Instrument): void {
+    writeVLQ(buffer, instrument.effectChain.length);
+
+    const seenTypes = new Set<EffectType>();
+
+    for (const instance of instrument.effectChain) {
+        const type = instance.type;
+
+        if (!Number.isInteger(type) || type < 0 || type >= EffectType.length) {
+            throw new Error("Invalid effect type in effect chain.");
+        }
+
+        buffer.push(base64IntToCharCode[type]);
+
+        // The first instance still uses the existing Instrument settings.
+        // Subsequent instances use their independent settings.
+        const settings = seenTypes.has(type) ? instance.settings : instrument.createEffectInstance(type).settings;
+
+        writeEffectInstanceSettings(buffer, type, settings);
+
+        seenTypes.add(type);
+    }
 }
 
 export class Song {
@@ -4183,151 +4738,8 @@ export class Song {
 
                 // The list of enabled effects is represented as a 14-bit bitfield using two six-bit characters.
                 buffer.push(SongTagCode.effects, base64IntToCharCode[(instrument.effects >> 12) & 63], base64IntToCharCode[(instrument.effects >> 6) & 63], base64IntToCharCode[instrument.effects & 63]);
-                if (effectsIncludeNoteFilter(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[+instrument.noteFilterType]);
-                    if (instrument.noteFilterType) {
-                        buffer.push(base64IntToCharCode[instrument.noteFilterSimpleCut]);
-                        buffer.push(base64IntToCharCode[instrument.noteFilterSimplePeak]);
-                    } else {
-                        if (instrument.noteFilter == null) {
-                            // Push null filter settings
-                            buffer.push(base64IntToCharCode[0]);
-                            console.log("Null note filter settings detected in toBase64String for channelIndex " + channelIndex + ", instrumentIndex " + i);
-                        } else {
-                            buffer.push(base64IntToCharCode[instrument.noteFilter.controlPointCount]);
-                            for (let j: number = 0; j < instrument.noteFilter.controlPointCount; j++) {
-                                const point: FilterControlPoint = instrument.noteFilter.controlPoints[j];
-                                buffer.push(base64IntToCharCode[point.type], base64IntToCharCode[Math.round(point.freq)], base64IntToCharCode[Math.round(point.gain)]);
-                            }
-                        }
-
-                        // Push subfilters as well. Skip Index 0, is a copy of the base filter.
-                        let usingSubFilterBitfield: number = 0;
-                        for (let j: number = 0; j < Config.filterMorphCount - 1; j++) {
-                            usingSubFilterBitfield |= (+(instrument.noteSubFilters[j + 1] != null) << j);
-                        }
-                        // Put subfilter usage into 2 chars (12 bits)
-                        buffer.push(base64IntToCharCode[usingSubFilterBitfield >> 6], base64IntToCharCode[usingSubFilterBitfield & 63]);
-                        // Put subfilter info in for all used subfilters
-                        for (let j: number = 0; j < Config.filterMorphCount - 1; j++) {
-                            if (usingSubFilterBitfield & (1 << j)) {
-                                buffer.push(base64IntToCharCode[instrument.noteSubFilters[j + 1]!.controlPointCount]);
-                                for (let k: number = 0; k < instrument.noteSubFilters[j + 1]!.controlPointCount; k++) {
-                                    const point: FilterControlPoint = instrument.noteSubFilters[j + 1]!.controlPoints[k];
-                                    buffer.push(base64IntToCharCode[point.type], base64IntToCharCode[Math.round(point.freq)], base64IntToCharCode[Math.round(point.gain)]);
-                                }
-                            }
-                        }
-                    }
-                    buffer.push(base64IntToCharCode[instrument.noteFilterMuted ? 1 : 0]);
-                }
-                if (effectsIncludeTransition(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.transition]);
-                    if (Config.transitions[instrument.transition].slides == true) buffer.push(base64IntToCharCode[instrument.slideTicks]);
-                    buffer.push(base64IntToCharCode[instrument.transitionMuted ? 1 : 0]);
-                }
-                if (effectsIncludeChord(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.chord]);
-                    // Custom arpeggio speed... only if the instrument arpeggiates.
-                    if (instrument.chord == Config.chords.dictionary["arpeggio"].index) {
-                        buffer.push(base64IntToCharCode[instrument.arpeggioSpeed]);
-                        buffer.push(base64IntToCharCode[+instrument.fastTwoNoteArp]); // Two note arp setting piggybacks on this
-                    }
-                    if (instrument.chord == Config.chords.dictionary["monophonic"].index) {
-                        buffer.push(base64IntToCharCode[instrument.monoChordTone]); //which note is selected
-                    }
-                    if (Config.chords[instrument.chord].strumParts > 0) {
-                        buffer.push(base64IntToCharCode[instrument.strumParts]);
-                    }
-                    buffer.push(base64IntToCharCode[instrument.chordMuted ? 1 : 0]);
-                }
-                if (effectsIncludePitchShift(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.pitchShift]);
-                    buffer.push(base64IntToCharCode[instrument.pitchShiftMuted ? 1 : 0]);
-                }
-                if (effectsIncludeDetune(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[(instrument.detune - Config.detuneMin) >> 6], base64IntToCharCode[(instrument.detune - Config.detuneMin) & 0x3F]);
-                    buffer.push(base64IntToCharCode[instrument.detuneMuted ? 1 : 0]);
-                }
-                if (effectsIncludeVibrato(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.vibrato]);
-                    // Custom vibrato settings
-                    if (instrument.vibrato == Config.vibratos.length) {
-                        buffer.push(base64IntToCharCode[Math.round(instrument.vibratoDepth * 25)]);
-                        buffer.push(base64IntToCharCode[instrument.vibratoSpeed]);
-                        buffer.push(base64IntToCharCode[Math.round(instrument.vibratoDelay)]);
-                        buffer.push(base64IntToCharCode[instrument.vibratoType]);
-                    }
-                    buffer.push(base64IntToCharCode[instrument.vibratoMuted ? 1 : 0]);
-                }
-                if (effectsIncludeDistortion(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.distortion]);
-                    // Aliasing is tied into distortion for now
-                    buffer.push(base64IntToCharCode[+instrument.aliases]);
-                    buffer.push(base64IntToCharCode[instrument.distortionMuted ? 1 : 0]);
-                }
-                if (effectsIncludeBitcrusher(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.bitcrusherFreq], base64IntToCharCode[instrument.bitcrusherQuantization]);
-                    buffer.push(base64IntToCharCode[instrument.bitcrusherMuted ? 1 : 0]);
-                }
-                if (effectsIncludePanning(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.pan >> 6], base64IntToCharCode[instrument.pan & 0x3f]);
-                    buffer.push(base64IntToCharCode[instrument.panDelay]);
-                    buffer.push(base64IntToCharCode[instrument.panMuted ? 1 : 0]);
-                }
-                if (effectsIncludeChorus(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.chorus]);
-                    buffer.push(base64IntToCharCode[instrument.chorusMuted ? 1 : 0]);
-                }
-                if (effectsIncludeEcho(instrument.effects)) {
-                    writeVLQ(buffer, instrument.echoSustain );
-                    writeVLQ(buffer, instrument.echoDelay   );
-                    writeVLQ(buffer, instrument.echoFeedback);
-                    buffer.push(base64IntToCharCode[instrument.echoMuted ? 1 : 0]);
-                }
-                if (effectsIncludeFlanger(instrument.effects)) {
-                    writeVLQ(buffer, instrument.flangerMix     );
-                    writeVLQ(buffer, instrument.flangerDelay   );
-                    writeVLQ(buffer, instrument.flangerFeedback);
-                    buffer.push(base64IntToCharCode[instrument.flangerMuted ? 1 : 0]);
-                }
-                if (effectsIncludeReverb(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.reverb]);
-                    //buffer.push(base64IntToCharCode[instrument.reverbDelay]);
-                    buffer.push(base64IntToCharCode[instrument.reverbShelfHz]);
-                    buffer.push(base64IntToCharCode[instrument.reverbShelfGain]);
-                    buffer.push(base64IntToCharCode[instrument.reverbMuted ? 1 : 0]);
-                }
-                if (effectsIncludeNoteRange(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.upperNoteLimit >> 6], base64IntToCharCode[instrument.upperNoteLimit & 0x3f]);
-                    buffer.push(base64IntToCharCode[instrument.lowerNoteLimit >> 6], base64IntToCharCode[instrument.lowerNoteLimit & 0x3f]);
-                    buffer.push(base64IntToCharCode[instrument.noteRangeMuted ? 1 : 0]);
-                }
-                if (effectsIncludeGranular(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.granular]);
-                    buffer.push(base64IntToCharCode[instrument.grainSize]);
-                    buffer.push(base64IntToCharCode[instrument.grainAmounts]);
-                    buffer.push(base64IntToCharCode[instrument.grainRange]);
-                    buffer.push(base64IntToCharCode[instrument.granularMuted ? 1 : 0]);
-                }
-                if (effectsIncludeRingModulation(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.ringModulation]);
-                    buffer.push(base64IntToCharCode[instrument.ringModulationHz]);
-                    buffer.push(base64IntToCharCode[instrument.ringModWaveformIndex]);
-                    buffer.push(base64IntToCharCode[(instrument.ringModPulseWidth)]);
-                    buffer.push(base64IntToCharCode[(instrument.ringModHzOffset - Config.rmHzOffsetMin) >> 6], base64IntToCharCode[(instrument.ringModHzOffset - Config.rmHzOffsetMin) & 0x3F]);
-                    buffer.push(base64IntToCharCode[instrument.ringModMuted ? 1 : 0]);
-                }
-                if (effectsIncludePhaser(instrument.effects)) {
-                    buffer.push(base64IntToCharCode[instrument.phaserFreq]);
-                    writeVLQ(buffer, instrument.phaserFeedback);
-                    buffer.push(base64IntToCharCode[instrument.phaserStages]);
-                    writeVLQ(buffer, instrument.phaserMix);
-                    buffer.push(base64IntToCharCode[instrument.phaserMuted ? 1 : 0]);
-                }
-                for (const effect of instrument.effectOrder) {
-                    buffer.push(base64IntToCharCode[effect]);
-                }
+                
+                writeEffectChain(buffer, instrument);
 
                 if (instrument.type != InstrumentType.drumset) {
                     buffer.push(SongTagCode.fadeInOut, base64IntToCharCode[instrument.fadeIn], base64IntToCharCode[instrument.fadeOut]);
@@ -5980,9 +6392,9 @@ export class Song {
                     if (legacyGlobalReverb == 0 && !((fromJummBox && beforeFive) || (beforeFour && fromGoldBox))) {
                         // Disable reverb if legacy song reverb was zero.
                         instrument.effects &= ~(1 << EffectType.reverb);
-                    } else if (effectsIncludeReverb(instrument.effects)) {
+                    }/* else if (effectsIncludeReverb(instrument.effects)) {
                         instrument.reverb = legacyGlobalReverb;
-                    }
+                    }*/
                     if (instrument.pan != Config.panCenter) {
                     instrument.effects |= 1 << EffectType.panning;
                     }
@@ -6012,241 +6424,239 @@ export class Song {
                         instrument.effects = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | (base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
                     }
 
-                    if (effectsIncludeNoteFilter(instrument.effects)) {
-                        let typeCheck: number = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        if (fromBeepBox || typeCheck == 0) {
-                            instrument.noteFilterType = false;
-                            if (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
-                                typeCheck = base64CharCodeToInt[compressed.charCodeAt(charIndex++)]; // Skip to next index in jummbox to get actual count
-                            instrument.noteFilter.controlPointCount = clamp(0, Config.filterMaxPoints + 1, typeCheck);
-                            for (let i: number = instrument.noteFilter.controlPoints.length; i < instrument.noteFilter.controlPointCount; i++) {
-                                instrument.noteFilter.controlPoints[i] = new FilterControlPoint();
-                            }
-                            for (let i: number = 0; i < instrument.noteFilter.controlPointCount; i++) {
-                                const point: FilterControlPoint = instrument.noteFilter.controlPoints[i];
-                                point.type = clamp(0, FilterType.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                point.freq = clamp(0, Config.filterFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                point.gain = clamp(0, Config.filterGainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            }
-                            for (let i: number = instrument.noteFilter.controlPointCount; i < typeCheck; i++) {
-                                charIndex += 3;
-                            }
+                    if (!from41Box || beforeFour) {
+                        if (effectsIncludeNoteFilter(instrument.effects)) {
+                            let typeCheck: number = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            if (fromBeepBox || typeCheck == 0) {
+                                instrument.noteFilterType = false;
+                                if (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
+                                    typeCheck = base64CharCodeToInt[compressed.charCodeAt(charIndex++)]; // Skip to next index in jummbox to get actual count
+                                instrument.noteFilter.controlPointCount = clamp(0, Config.filterMaxPoints + 1, typeCheck);
+                                for (let i: number = instrument.noteFilter.controlPoints.length; i < instrument.noteFilter.controlPointCount; i++) {
+                                    instrument.noteFilter.controlPoints[i] = new FilterControlPoint();
+                                }
+                                for (let i: number = 0; i < instrument.noteFilter.controlPointCount; i++) {
+                                    const point: FilterControlPoint = instrument.noteFilter.controlPoints[i];
+                                    point.type = clamp(0, FilterType.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                    point.freq = clamp(0, Config.filterFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                    point.gain = clamp(0, Config.filterGainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                }
+                                for (let i: number = instrument.noteFilter.controlPointCount; i < typeCheck; i++) {
+                                    charIndex += 3;
+                                }
 
-                            // Get subfilters as well. Skip Index 0, is a copy of the base filter.
-                            instrument.noteSubFilters[0] = instrument.noteFilter;
-                            if ((fromJummBox && !beforeFive) || (fromGoldBox) || (fromUltraBox) || (fromSlarmoosBox) || (from41Box)) {
-                                let usingSubFilterBitfield: number = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | (base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                for (let j: number = 0; j < Config.filterMorphCount - 1; j++) {
-                                    if (usingSubFilterBitfield & (1 << j)) {
-                                        // Number of control points
-                                        const originalSubfilterControlPointCount: number = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                                        if (instrument.noteSubFilters[j + 1] == null)
-                                            instrument.noteSubFilters[j + 1] = new FilterSettings();
-                                        instrument.noteSubFilters[j + 1]!.controlPointCount = clamp(0, Config.filterMaxPoints + 1, originalSubfilterControlPointCount);
-                                        for (let i: number = instrument.noteSubFilters[j + 1]!.controlPoints.length; i < instrument.noteSubFilters[j + 1]!.controlPointCount; i++) {
-                                            instrument.noteSubFilters[j + 1]!.controlPoints[i] = new FilterControlPoint();
-                                        }
-                                        for (let i: number = 0; i < instrument.noteSubFilters[j + 1]!.controlPointCount; i++) {
-                                            const point: FilterControlPoint = instrument.noteSubFilters[j + 1]!.controlPoints[i];
-                                            point.type = clamp(0, FilterType.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                            point.freq = clamp(0, Config.filterFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                            point.gain = clamp(0, Config.filterGainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                                        }
-                                        for (let i: number = instrument.noteSubFilters[j + 1]!.controlPointCount; i < originalSubfilterControlPointCount; i++) {
-                                            charIndex += 3;
+                                // Get subfilters as well. Skip Index 0, is a copy of the base filter.
+                                instrument.noteSubFilters[0] = instrument.noteFilter;
+                                if ((fromJummBox && !beforeFive) || (fromGoldBox) || (fromUltraBox) || (fromSlarmoosBox) || (from41Box)) {
+                                    let usingSubFilterBitfield: number = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) | (base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                    for (let j: number = 0; j < Config.filterMorphCount - 1; j++) {
+                                        if (usingSubFilterBitfield & (1 << j)) {
+                                            // Number of control points
+                                            const originalSubfilterControlPointCount: number = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                            if (instrument.noteSubFilters[j + 1] == null)
+                                                instrument.noteSubFilters[j + 1] = new FilterSettings();
+                                            instrument.noteSubFilters[j + 1]!.controlPointCount = clamp(0, Config.filterMaxPoints + 1, originalSubfilterControlPointCount);
+                                            for (let i: number = instrument.noteSubFilters[j + 1]!.controlPoints.length; i < instrument.noteSubFilters[j + 1]!.controlPointCount; i++) {
+                                                instrument.noteSubFilters[j + 1]!.controlPoints[i] = new FilterControlPoint();
+                                            }
+                                            for (let i: number = 0; i < instrument.noteSubFilters[j + 1]!.controlPointCount; i++) {
+                                                const point: FilterControlPoint = instrument.noteSubFilters[j + 1]!.controlPoints[i];
+                                                point.type = clamp(0, FilterType.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                                point.freq = clamp(0, Config.filterFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                                point.gain = clamp(0, Config.filterGainRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                            }
+                                            for (let i: number = instrument.noteSubFilters[j + 1]!.controlPointCount; i < originalSubfilterControlPointCount; i++) {
+                                                charIndex += 3;
+                                            }
                                         }
                                     }
                                 }
+                            } else {
+                                instrument.noteFilterType = true;
+                                instrument.noteFilter.reset();
+                                instrument.noteFilterSimpleCut = clamp(0, Config.filterSimpleCutRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                instrument.noteFilterSimplePeak = clamp(0, Config.filterSimplePeakRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+
                             }
-                        } else {
-                            instrument.noteFilterType = true;
-                            instrument.noteFilter.reset();
-                            instrument.noteFilterSimpleCut = clamp(0, Config.filterSimpleCutRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            instrument.noteFilterSimplePeak = clamp(0, Config.filterSimplePeakRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if (from41Box && !beforeFour) instrument.noteFilterMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludeTransition(instrument.effects)) {
+                            instrument.transition = clamp(0, Config.transitions.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if ((fromUltraBox && !beforeSix)||(from41Box && !beforeFour)) 
+                                if (Config.transitions[instrument.transition].slides == true) instrument.slideTicks = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            
+                            if (from41Box && !beforeFour) instrument.transitionMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludeChord(instrument.effects)) {
+                            instrument.chord = clamp(0, Config.chords.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            // Custom arpeggio speed... only in JB, and only if the instrument arpeggiates.
+                            if (instrument.chord == Config.chords.dictionary["arpeggio"].index && (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)) {
+                                instrument.arpeggioSpeed = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                instrument.fastTwoNoteArp = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) ? true : false;
+                            }
+                            if (instrument.chord == Config.chords.dictionary["monophonic"].index && ((fromSlarmoosBox && !beforeFive) || from41Box)) {
+                                instrument.monoChordTone = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            }
+                            if (Config.chords[instrument.chord].strumParts > 0 && (from41Box && !beforeFour)) {
+                                instrument.strumParts = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            }
+                            if (from41Box && !beforeFour) instrument.chordMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludePitchShift(instrument.effects)) {
+                            instrument.pitchShift = clamp(0, Config.pitchShiftRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if (from41Box && !beforeFour) instrument.pitchShiftMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludeDetune(instrument.effects)) {
+                            if (fromBeepBox) {
+                                // Convert from BeepBox's formula
+                                instrument.detune = clamp(Config.detuneMin, Config.detuneMax + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                instrument.detune = Math.round((instrument.detune - 9) * (Math.abs(instrument.detune - 9) + 1) / 2 + Config.detuneCenter);
+                            } else {
+                                instrument.detune = clamp(Config.detuneMin, Config.detuneMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                if (from41Box && !beforeFour) instrument.detuneMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            }
+                        }
+                        if (effectsIncludeVibrato(instrument.effects)) {
+                            instrument.vibrato = clamp(0, Config.vibratos.length + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
 
+                            // Custom vibrato
+                            if (instrument.vibrato == Config.vibratos.length && (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)) {
+                                instrument.vibratoDepth = clamp(0, Config.modulators.dictionary["vibrato depth"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) / 25;
+                                instrument.vibratoSpeed = clamp(0, Config.modulators.dictionary["vibrato speed"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                instrument.vibratoDelay = clamp(0, Config.modulators.dictionary["vibrato delay"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                instrument.vibratoType = clamp(0, Config.vibratoTypes.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            }
+                            // Enforce standard vibrato settings
+                            else {
+                                instrument.vibratoDepth = Config.vibratos[instrument.vibrato].amplitude;
+                                instrument.vibratoSpeed = 10; // Normal speed
+                                instrument.vibratoDelay = Config.vibratos[instrument.vibrato].delayTicks / 2;
+                                instrument.vibratoType = Config.vibratos[instrument.vibrato].type;
+                            }
+                            if (from41Box && !beforeFour) instrument.vibratoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                         }
-                        if (from41Box && !beforeFour) instrument.noteFilterMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeTransition(instrument.effects)) {
-                        instrument.transition = clamp(0, Config.transitions.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if ((fromUltraBox && !beforeSix)||(from41Box && !beforeFour)) 
-                            if (Config.transitions[instrument.transition].slides == true) instrument.slideTicks = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        
-                        if (from41Box && !beforeFour) instrument.transitionMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeChord(instrument.effects)) {
-                        instrument.chord = clamp(0, Config.chords.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        // Custom arpeggio speed... only in JB, and only if the instrument arpeggiates.
-                        if (instrument.chord == Config.chords.dictionary["arpeggio"].index && (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)) {
-                            instrument.arpeggioSpeed = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                            instrument.fastTwoNoteArp = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) ? true : false;
+                        if (effectsIncludeDistortion(instrument.effects)) {
+                            instrument.distortion = clamp(0, Config.distortionRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if ((fromJummBox && !beforeFive) || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
+                                instrument.aliases = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            if (from41Box && !beforeFour) instrument.distortionMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                         }
-                        if (instrument.chord == Config.chords.dictionary["monophonic"].index && ((fromSlarmoosBox && !beforeFive) || from41Box)) {
-                            instrument.monoChordTone = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                        if (effectsIncludeBitcrusher(instrument.effects)) {
+                            instrument.bitcrusherFreq = clamp(0, Config.bitcrusherFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            instrument.bitcrusherQuantization = clamp(0, Config.bitcrusherQuantizationRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if (from41Box && !beforeFour) instrument.bitcrusherMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                         }
-                        if (Config.chords[instrument.chord].strumParts > 0 && (from41Box && !beforeFour)) {
-                            instrument.strumParts = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        }
-                        if (from41Box && !beforeFour) instrument.chordMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludePitchShift(instrument.effects)) {
-                        instrument.pitchShift = clamp(0, Config.pitchShiftRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if (from41Box && !beforeFour) instrument.pitchShiftMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeDetune(instrument.effects)) {
-                        if (fromBeepBox) {
-                            // Convert from BeepBox's formula
-                            instrument.detune = clamp(Config.detuneMin, Config.detuneMax + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            instrument.detune = Math.round((instrument.detune - 9) * (Math.abs(instrument.detune - 9) + 1) / 2 + Config.detuneCenter);
-                        } else {
-                            instrument.detune = clamp(Config.detuneMin, Config.detuneMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            if (from41Box && !beforeFour) instrument.detuneMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                        }
-                    }
-                    if (effectsIncludeVibrato(instrument.effects)) {
-                        instrument.vibrato = clamp(0, Config.vibratos.length + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                        if (effectsIncludePanning(instrument.effects)) {
+                            if (fromBeepBox) {
+                                // Beepbox has a panMax of 8 (9 total positions), Jummbox has a panMax of 100 (101 total positions)
+                                instrument.pan = clamp(0, Config.panMax + 1, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * ((Config.panMax) / 8.0)));
+                            }
+                            else {
+                                instrument.pan = clamp(0, Config.panMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            }
 
-                        // Custom vibrato
-                        if (instrument.vibrato == Config.vibratos.length && (fromJummBox || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)) {
-                            instrument.vibratoDepth = clamp(0, Config.modulators.dictionary["vibrato depth"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) / 25;
-                            instrument.vibratoSpeed = clamp(0, Config.modulators.dictionary["vibrato speed"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            instrument.vibratoDelay = clamp(0, Config.modulators.dictionary["vibrato delay"].maxRawVol + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            instrument.vibratoType = clamp(0, Config.vibratoTypes.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        }
-                        // Enforce standard vibrato settings
-                        else {
-                            instrument.vibratoDepth = Config.vibratos[instrument.vibrato].amplitude;
-                            instrument.vibratoSpeed = 10; // Normal speed
-                            instrument.vibratoDelay = Config.vibratos[instrument.vibrato].delayTicks / 2;
-                            instrument.vibratoType = Config.vibratos[instrument.vibrato].type;
-                        }
-                        if (from41Box && !beforeFour) instrument.vibratoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeDistortion(instrument.effects)) {
-                        instrument.distortion = clamp(0, Config.distortionRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if ((fromJummBox && !beforeFive) || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
-                            instrument.aliases = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                        if (from41Box && !beforeFour) instrument.distortionMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeBitcrusher(instrument.effects)) {
-                        instrument.bitcrusherFreq = clamp(0, Config.bitcrusherFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        instrument.bitcrusherQuantization = clamp(0, Config.bitcrusherQuantizationRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if (from41Box && !beforeFour) instrument.bitcrusherMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludePanning(instrument.effects)) {
-                        if (fromBeepBox) {
-                            // Beepbox has a panMax of 8 (9 total positions), Jummbox has a panMax of 100 (101 total positions)
-                            instrument.pan = clamp(0, Config.panMax + 1, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * ((Config.panMax) / 8.0)));
-                        }
-                        else {
-                            instrument.pan = clamp(0, Config.panMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        }
-
-                        // Now, pan delay follows on new versions of jummbox.
-                        if ((fromJummBox && !beforeTwo) || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
-                            instrument.panDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            // Now, pan delay follows on new versions of jummbox.
+                            if ((fromJummBox && !beforeTwo) || fromGoldBox || fromUltraBox || fromSlarmoosBox || from41Box)
+                                instrument.panDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
                             if (from41Box && !beforeFour) instrument.panMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeChorus(instrument.effects)) {
-                        if (fromBeepBox) {
-                            // BeepBox has 4 chorus values vs. JB's 8
-                            instrument.chorus = clamp(0, (Config.chorusRange / 2) + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 2;
-                        } else {
-                            instrument.chorus = clamp(0, Config.chorusRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            if (from41Box && !beforeFour) instrument.chorusMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                         }
-                    }
-                    if (effectsIncludeEcho(instrument.effects)) {
-                        if (!from41Box || (from41Box && beforeFour)) { // (!from41Box || beforeFour)
-                            instrument.echoSustain = clamp(0, 8, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 12.5;
-                        } else {
-                            const sustain = readVLQ(compressed, charIndex);
-                            instrument.echoSustain = sustain.value;
-                            charIndex = sustain.cursor;
+                        if (effectsIncludeChorus(instrument.effects)) {
+                            if (fromBeepBox) {
+                                // BeepBox has 4 chorus values vs. JB's 8
+                                instrument.chorus = clamp(0, (Config.chorusRange / 2) + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 2;
+                            } else {
+                                instrument.chorus = clamp(0, Config.chorusRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                if (from41Box && !beforeFour) instrument.chorusMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            }
                         }
-                        if (!from41Box || beforeFour) {
-                            const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                            const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
-                            instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep) + 8;
-                        } else {
-                            const delay = readVLQ(compressed, charIndex);
-                            instrument.echoDelay = delay.value;
-                            charIndex = delay.cursor;
-                        }
-                        if (from41Box && !beforeFour) {
-                           const feedback = readVLQ(compressed, charIndex);
-                            instrument.echoFeedback = feedback.value;
-                            charIndex = feedback.cursor;
-                            instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                        }
-                    }
-                    if (effectsIncludeFlanger(instrument.effects)) {
-                        if (from41Box && !beforeFour) {
-                            const mix = readVLQ(compressed, charIndex);
-                            instrument.flangerMix = mix.value;
-                            charIndex = mix.cursor;
-                            const delay = readVLQ(compressed, charIndex);
-                            instrument.flangerDelay = delay.value;
-                            charIndex = delay.cursor;
+                        if (effectsIncludeEcho(instrument.effects)) {
+                            if (!from41Box || (from41Box && beforeFour)) { // (!from41Box || beforeFour)
+                                instrument.echoSustain = clamp(0, 8, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]) * 12.5;
+                            } else {
+                                const sustain = readVLQ(compressed, charIndex);
+                                instrument.echoSustain = sustain.value;
+                                charIndex = sustain.cursor;
+                            }
+                            if (!from41Box || beforeFour) {
+                                const oldDelay = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                                const delayInBeats = oldDelay / (Config.partsPerBeat / Config.ticksPerPart);
+                                instrument.echoDelay = Math.round(delayInBeats / Config.echoDelayStep) + 8;
+                            } else {
+                                const delay = readVLQ(compressed, charIndex);
+                                instrument.echoDelay = delay.value;
+                                charIndex = delay.cursor;
+                            }
+                            if (from41Box && !beforeFour) {
                             const feedback = readVLQ(compressed, charIndex);
-                            instrument.flangerFeedback = feedback.value;
+                                instrument.echoFeedback = feedback.value;
+                                charIndex = feedback.cursor;
+                                instrument.echoMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            }
+                        }
+                        if (effectsIncludeFlanger(instrument.effects)) {
+                            if (from41Box && !beforeFour) {
+                                const mix = readVLQ(compressed, charIndex);
+                                instrument.flangerMix = mix.value;
+                                charIndex = mix.cursor;
+                                const delay = readVLQ(compressed, charIndex);
+                                instrument.flangerDelay = delay.value;
+                                charIndex = delay.cursor;
+                                const feedback = readVLQ(compressed, charIndex);
+                                instrument.flangerFeedback = feedback.value;
+                                charIndex = feedback.cursor;
+                                instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            }
+                        }
+                        if (effectsIncludeReverb(instrument.effects)) {
+                            if (fromBeepBox) {
+                                instrument.reverb = clamp(0, Config.reverbRange, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * Config.reverbRange / 3.0));
+                                //instrument.reverbDelay = 0;
+                                instrument.reverbShelfHz = 32;
+                                instrument.reverbShelfGain = 6;
+                            } else {
+                                instrument.reverb = clamp(0, Config.reverbRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                                //if (!beforeFour && from41Box) instrument.reverbDelay = clamp(0, Config.reverbDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
+                                if (!beforeFour && from41Box) instrument.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
+                                if (!beforeFour && from41Box) instrument.reverbShelfGain = clamp(0, Config.reverbShelfGainRange + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
+                                if (from41Box && !beforeFour) instrument.reverbMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            }
+                        }
+                        if (effectsIncludeNoteRange(instrument.effects)) {
+                            instrument.upperNoteLimit = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            instrument.lowerNoteLimit = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            if (from41Box && !beforeFour) instrument.noteRangeMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludeGranular(instrument.effects)) {
+                            instrument.granular = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            instrument.grainSize = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            instrument.grainAmounts = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            instrument.grainRange = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
+                            if (from41Box && !beforeFour) instrument.granularMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludeRingModulation(instrument.effects)) {
+                            instrument.ringModulation = clamp(0, Config.ringModRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            instrument.ringModulationHz = clamp(0, Config.ringModHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            instrument.ringModWaveformIndex = clamp(0, Config.operatorWaves.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            instrument.ringModPulseWidth = clamp(0, Config.pulseWidthRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            instrument.ringModHzOffset = clamp(Config.rmHzOffsetMin, Config.rmHzOffsetMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            if (from41Box && !beforeFour) instrument.ringModMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                        }
+                        if (effectsIncludePhaser(instrument.effects) && !beforeFour) {
+                            instrument.phaserFreq = clamp(0, Config.phaserFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
+                            const feedback = readVLQ(compressed, charIndex);
+                            instrument.phaserFeedback = feedback.value;
                             charIndex = feedback.cursor;
-                            instrument.flangerMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
+                            instrument.phaserStages = clamp(0, Config.phaserMaxStages + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]); 
+                            const mix = readVLQ(compressed, charIndex);
+                            instrument.phaserMix = mix.value;
+                            charIndex = mix.cursor;
+                            if (from41Box && !beforeFour) instrument.phaserMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                         }
-                    }
-                    if (effectsIncludeReverb(instrument.effects)) {
-                        if (fromBeepBox) {
-                            instrument.reverb = clamp(0, Config.reverbRange, Math.round(base64CharCodeToInt[compressed.charCodeAt(charIndex++)] * Config.reverbRange / 3.0));
-                            //instrument.reverbDelay = 0;
-                            instrument.reverbShelfHz = 32;
-                            instrument.reverbShelfGain = 6;
-                        } else {
-                            instrument.reverb = clamp(0, Config.reverbRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                            //if (!beforeFour && from41Box) instrument.reverbDelay = clamp(0, Config.reverbDelayRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
-                            if (!beforeFour && from41Box) instrument.reverbShelfHz = clamp(0, Config.reverbShelfHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
-                            if (!beforeFour && from41Box) instrument.reverbShelfGain = clamp(0, Config.reverbShelfGainRange + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)])
-                            if (from41Box && !beforeFour) instrument.reverbMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                        }
-                    }
-                    if (effectsIncludeNoteRange(instrument.effects)) {
-                        instrument.upperNoteLimit = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        instrument.lowerNoteLimit = (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        if (from41Box && !beforeFour) instrument.noteRangeMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeGranular(instrument.effects)) {
-                        instrument.granular = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        instrument.grainSize = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        instrument.grainAmounts = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        instrument.grainRange = base64CharCodeToInt[compressed.charCodeAt(charIndex++)];
-                        if (from41Box && !beforeFour) instrument.granularMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludeRingModulation(instrument.effects)) {
-                        instrument.ringModulation = clamp(0, Config.ringModRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        instrument.ringModulationHz = clamp(0, Config.ringModHzRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        instrument.ringModWaveformIndex = clamp(0, Config.operatorWaves.length, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        instrument.ringModPulseWidth = clamp(0, Config.pulseWidthRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        instrument.ringModHzOffset = clamp(Config.rmHzOffsetMin, Config.rmHzOffsetMax + 1, (base64CharCodeToInt[compressed.charCodeAt(charIndex++)] << 6) + base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        if (from41Box && !beforeFour) instrument.ringModMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
-                    }
-                    if (effectsIncludePhaser(instrument.effects) && !beforeFour) {
-                        instrument.phaserFreq = clamp(0, Config.phaserFreqRange, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        const feedback = readVLQ(compressed, charIndex);
-                        instrument.phaserFeedback = feedback.value;
-                        charIndex = feedback.cursor;
-                        instrument.phaserStages = clamp(0, Config.phaserMaxStages + 1, base64CharCodeToInt[compressed.charCodeAt(charIndex++)]); 
-                        const mix = readVLQ(compressed, charIndex);
-                        instrument.phaserMix = mix.value;
-                        charIndex = mix.cursor;
-                        if (from41Box && !beforeFour) instrument.phaserMuted = base64CharCodeToInt[compressed.charCodeAt(charIndex++)] ? true : false;
                     }
                     if (from41Box && !beforeFour) {
-                        const effectOrder: EffectType[] = [];
-
-                        for (let i = 0; i < EffectType.length; i++) {
-                            effectOrder.push(base64CharCodeToInt[compressed.charCodeAt(charIndex++)]);
-                        }
-
-                        instrument.effectOrder = effectOrder;
+                        charIndex = readEffectChain(compressed, charIndex, instrument);
+                    } else {
+                        //instrument.rebuildEffectChainFromLegacySettings();
                     }
                 }
                 // Clamp the range.
