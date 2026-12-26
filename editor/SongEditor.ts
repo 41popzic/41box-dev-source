@@ -50,7 +50,7 @@ import { SpectrumEditor, SpectrumEditorPrompt } from "./SpectrumEditor";
 import { CustomThemePrompt } from "./CustomThemePrompt";
 import { ThemePrompt } from "./ThemePrompt";
 import { TipPrompt } from "./TipPrompt";
-import { ChangeTempo, ChangeKeyOctave, ChangeChorus, ChangeReverb, ChangeVolume, ChangePan, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangePanMuted, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
+import { ChangeTempo, ChangeKeyOctave, ChangeChorus, ChangeReverb, ChangeVolume, ChangePan, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
 import { TrackEditor } from "./TrackEditor";
 import { oscilloscopeCanvas } from "../global/Oscilloscope";
 import { VisualLoopControlsPrompt } from "./VisualLoopControlsPrompt";
@@ -2141,7 +2141,7 @@ export class SongEditor {
         // Effect order
         this._setupEffectDragAndDrop();
         this._renderEffectOrder();
-
+/*
         // Pan
         //this._panKnobInputBox.addEventListener("input", () => { this.doc.record(new ChangePan(this.doc, this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].pan, Math.min(100.0, Math.max(0.0, Math.round(+this._panKnobInputBox.value ))))) });
         this._panTitle.addEventListener("click", () => this.collapseEffect("pan"));
@@ -2163,7 +2163,7 @@ export class SongEditor {
             this._panDelayText.classList.toggle("muted", instrument.panMuted); // Pan delay tip prompt text
             this.whenUpdated();
         });
-/*
+
         // Reverb
         this._reverbTitle.addEventListener("click", () => this.collapseEffect("reverb"));
         this._reverbMuteButton.addEventListener("click", () => {
@@ -3551,7 +3551,7 @@ export class SongEditor {
 
         // Effect order
         this._renderEffectOrder();
-
+/*
         // Pan
         this._panMuteButton.classList.toggle("muted", instrumentEffects.panMuted);
         this._panTitle.classList.toggle("muted", instrumentEffects.panMuted);
@@ -3567,7 +3567,7 @@ export class SongEditor {
         this._panDelayText.classList.toggle("muted", instrumentEffects.panMuted); // Pan delay tip prompt text
         
         // Reverb
-        /*this._reverbMuteButton.classList.toggle("muted", instrumentEffects.reverbMuted);
+        this._reverbMuteButton.classList.toggle("muted", instrumentEffects.reverbMuted);
         this._reverbTitle.classList.toggle("muted", instrumentEffects.reverbMuted);
 
         this._reverbMixSlider.setMute(instrumentEffects.reverbMuted); // Reverb mix slider
@@ -7422,26 +7422,23 @@ export class SongEditor {
 
     private _getLegacyEffectElement(type: EffectType): HTMLDivElement {
         switch (type) {
-            case EffectType.panning: return this._panContainer;
+            //case EffectType.panning: return this._panContainer;
             case EffectType.transition: return this._transitionContainer;
             case EffectType.chord: return this._chordContainer;
             case EffectType.pitchShift: return this._pitchShiftContainer;
             case EffectType.detune: return this._detuneContainer;
             case EffectType.vibrato: return this._vibratoContainer;
             case EffectType.noteFilter: return this._noteFilterContainer;
-            case EffectType.granular: return this._granularContainer;
+            //case EffectType.granular: return this._granularContainer;
             //case EffectType.distortion: return this._distortionContainer;
-            case EffectType.bitcrusher: return this._bitcrusherContainer;
-            case EffectType.chorus: return this._chorusContainer;
-            case EffectType.reverb: return this._reverbContainer;
+            //case EffectType.bitcrusher: return this._bitcrusherContainer;
+            //case EffectType.chorus: return this._chorusContainer;
+            //case EffectType.reverb: return this._reverbContainer;
             //case EffectType.echo: return this._echoContainer;
-            case EffectType.ringModulation: return this._ringModContainer;
-            case EffectType.flanger: return this._flangerContainer;
-            case EffectType.phaser: return this._phaserContainer;
+            //case EffectType.ringModulation: return this._ringModContainer;
+            //case EffectType.flanger: return this._flangerContainer;
+            //case EffectType.phaser: return this._phaserContainer;
             case EffectType.noteRange: return this._noteRangeContainer;
-
-            case EffectType.echo:
-                throw new Error("Echo uses instance-specific controls.");
 
             default:
                 throw new Error(`Unknown effect type: ${type}`);
@@ -7486,16 +7483,13 @@ export class SongEditor {
     }
 
     private _removeEffectInstance(instance: EffectInstance): void {
-        const instrument = this.doc.song.channels[this.doc.channel]
-            .instruments[this.doc.getCurrentInstrument()];
+        const instrument = this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()];
 
         const oldChain = [...instrument.effectChain];
 
         if (!oldChain.includes(instance)) return;
 
-        const sameTypeCount = oldChain.filter(
-            item => item.type === instance.type
-        ).length;
+        const sameTypeCount = oldChain.filter(item => item.type === instance.type).length;
 
         let newChain = [...oldChain];
         let newEffects = instrument.effects;
