@@ -8141,11 +8141,11 @@ export class SongEditor {
         const arrows = new EffectArrows();
 
         const ringModWaveSelect: HTMLSelectElement = buildOptions(select({}), Config.operatorWaves.map(wave => wave.name));
-        const ringModPulsewidthSlider: Slider = new Slider(input({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
-        const ringModSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingMod(this.doc, oldValue, newValue), false);
+        const ringModPulsewidthSlider: Slider = new Slider(input({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "ringModPulseWidth", oldValue, newValue), true);
+        const ringModSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "ringModulation", oldValue, newValue), false);
         const ringModText = span({ class: "tip", onclick: () => this._openPrompt("ringMod") }, "mix");
         const ringModRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(ringModText), ringModSlider.container);
-        const ringModHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: (Config.ringModHzRange - (Config.ringModHzRange / 2)), step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
+        const ringModHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: (Config.ringModHzRange - (Config.ringModHzRange / 2)), step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "ringModulationHz", oldValue, newValue), true);
         const ringModHzNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
         const ringModHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("RingModHz") }, "hertz ");
         const ringModHzSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
@@ -8162,7 +8162,7 @@ export class SongEditor {
         );
         const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, ringModContainerRow);
         const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "ring mod", arrows.container);
-        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(ringModTitle), ringModPreContainer);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
 
         let collapsed = this.doc.prefs.collapseEffectsOnLoad;
 
