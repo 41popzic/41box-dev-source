@@ -7582,6 +7582,9 @@ export class SongEditor {
         if (instance.type === EffectType.panning) {
             return this._createPanEffectElement(instance);
         }
+        if (instance.type === EffectType.ringModulation) {
+            return this._createRingModEffectElement(instance);
+        }
 
         // Check whether this type already has an instance in the UI.
         const alreadyExists = [...this._effectElements.keys()].some(
@@ -8125,6 +8128,110 @@ export class SongEditor {
         };
 
         bindNumberInput(panKnobInputBox, "pan", 0, Config.panMax - 1);
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createRingModEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const ringModWaveSelect: HTMLSelectElement = buildOptions(select({}), Config.operatorWaves.map(wave => wave.name));
+        const ringModPulsewidthSlider: Slider = new Slider(input({ style: "margin-left: 10px; width: 85%;", type: "range", min: "0", max: Config.pwmOperatorWaves.length - 1, value: "0", step: "1", title: "pulse width" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModPulseWidth(this.doc, oldValue, newValue), true);
+        const ringModSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingMod(this.doc, oldValue, newValue), false);
+        const ringModText = span({ class: "tip", onclick: () => this._openPrompt("ringMod") }, "mix");
+        const ringModRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(ringModText), ringModSlider.container);
+        const ringModHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.ringModHzRange - 1, value: (Config.ringModHzRange - (Config.ringModHzRange / 2)), step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeRingModHz(this.doc, oldValue, newValue), true);
+        const ringModHzNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "ringModHzNum" });
+        const ringModHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("RingModHz") }, "hertz ");
+        const ringModHzSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+            span(ringModHzText),
+            div(ringModHzNum),
+        ), ringModHzSlider.container);
+        const ringModWaveText: HTMLSpanElement = span({ class: "tip", onclick: () => this._openPrompt("ringModChipWave") }, "wave ")
+        const ringModWaveSelectRow: HTMLDivElement = div({ class: "selectRow", style: "width: 100%;" }, ringModWaveText, ringModPulsewidthSlider.container, div({ class: "selectContainer", style: "width:40%;" }, ringModWaveSelect));
+        const ringModContainerRow: HTMLDivElement = div({ class: "", style: "display:flex; flex-direction:column;" },
+            ringModRow,
+            ringModHzSliderRow,
+            // this._rmOffsetHzSliderRow,
+            ringModWaveSelectRow
+        );
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, ringModContainerRow);
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "ring mod", arrows.container);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(ringModTitle), ringModPreContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        ringModWaveSelect.addEventListener("change", () => {
+            this._setEffectInstanceSetting(
+                instance,
+                "ringModWaveformIndex",
+                ringModWaveSelect.selectedIndex
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const ringMod = settings.ringModulation ?? 0;
+            const ringModHz = settings.ringModulationHz ?? 0;
+            //const hzOffset = settings.ringModHzOffset ?? 0;
+            //const waveformIndex = settings.ringModWaveformIndex ?? 0;
+            const pulseWidth = settings.ringModPulseWidth ?? 0;
+            const muted = settings.muted ?? false;
+
+            ringModSlider.updateValue(ringMod);
+            ringModHzSlider.updateValue(ringModHz);
+            // ringModHzOffsetSlider.updateValue(hzOffset);
+            ringModPulsewidthSlider.updateValue(pulseWidth);
+
+            ringModHzNum.innerHTML = " (" + calculateRingModHertz(ringModHz / (Config.ringModHzRange - 1)) + ")";
+
+            if (ringModWaveSelect.selectedIndex == Config.operatorWaves.dictionary['pulse width'].index) {
+                ringModPulsewidthSlider.container.style.display = "";
+                ringModWaveText.style.display = "none";
+            } else {
+                ringModPulsewidthSlider.container.style.display = "none";
+                ringModWaveText.style.display = "";
+            }
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            ringModSlider.setMute(muted);
+            ringModHzSlider.setMute(muted);
+            ringModPulsewidthSlider.setMute(muted);
+
+            ringModText.classList.toggle("muted", muted);
+            ringModHzText.classList.toggle("muted", muted);
+            ringModWaveText.classList.toggle("muted", muted);
+        };
 
         this._effectRenderers.set(container, render);
 
