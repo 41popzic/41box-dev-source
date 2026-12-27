@@ -50,7 +50,7 @@ import { SpectrumEditor, SpectrumEditorPrompt } from "./SpectrumEditor";
 import { CustomThemePrompt } from "./CustomThemePrompt";
 import { ThemePrompt } from "./ThemePrompt";
 import { TipPrompt } from "./TipPrompt";
-import { ChangeTempo, ChangeKeyOctave, ChangeVolume, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeBitcrusherFreq, ChangeBitcrusherQuantization, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangePanDelay, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeRingMod, ChangeRingModHz, ChangeRingModChipWave, ChangeRingModPulseWidth, ChangeGranular, ChangeGrainSize, ChangeGrainAmounts, ChangeGrainRange, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeFlangerDelay, ChangeFlangerFeedback, ChangeFlangerMix, ChangeRhythmEnabled, ChangeReverbShelfHz, ChangeReverbShelfGain, ChangeSlideSpeed, ChangeStrumSpeed, ChangePhaserMix, ChangePhaserFeedback, ChangePhaserFreq, ChangePhaserStages, ChangeUpperLimit, ChangeLowerLimit, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
+import { ChangeTempo, ChangeKeyOctave, ChangeVolume, ChangePatternSelection, ChangePatternsPerChannel, ChangePatternNumbers, ChangeSupersawDynamism, ChangeSupersawSpread, ChangeSupersawShape, ChangePulseWidth, ChangeFeedbackAmplitude, ChangeOperatorAmplitude, ChangeOperatorFrequency, ChangeDrumsetEnvelope, ChangePasteInstrument, ChangePreset, pickRandomPresetValue, ChangeRandomGeneratedInstrument, ChangeEQFilterType, ChangeNoteFilterType, ChangeEQFilterSimpleCut, ChangeEQFilterSimplePeak, ChangeNoteFilterSimpleCut, ChangeNoteFilterSimplePeak, ChangeScale, ChangeDetectKey, ChangeKey, ChangeRhythm, ChangeFeedbackType, ChangeAlgorithm, ChangeChipWave, ChangeNoiseWave, ChangeTransition, ChangeVibrato, ChangeUnison, ChangeChord, ChangeSong, ChangePitchShift, ChangeDetune, ChangeStringSustain, ChangeAddEnvelope, ChangeEnvelopeSpeed, ChangeAddChannelInstrument, ChangeRemoveChannelInstrument, ChangeCustomWave, ChangeOperatorWaveform, ChangeOperatorPulseWidth, ChangeSongTitle, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangeVibratoType, ChangeArpeggioSpeed, ChangeFastTwoNoteArp, ChangeClicklessTransition, ChangeSetPatternInstruments, ChangeHoldingModRecording, ChangeChipWavePlayBackwards, ChangeChipWaveStartOffset, ChangeChipWaveLoopEnd, ChangeChipWaveLoopStart, ChangeChipWaveLoopMode, ChangeChipWaveUseAdvancedLoopControls, ChangeDecimalOffset, ChangeUnisonVoices, ChangeUnisonSpread, ChangeUnisonOffset, ChangeUnisonExpression, ChangeUnisonSign, Change6OpFeedbackType, Change6OpAlgorithm, ChangeCustomAlgorythmorFeedback, ChangeMonophonicTone, ChangeLoop, ChangeChannelBar, ChangePasteInstrumentEditSelective, ChangeSwapInstrumentOrder, ChangeRhythmEnabled, ChangeSlideSpeed, ChangeStrumSpeed, ChangeUpperLimit, ChangeLowerLimit, ChangeTransitionMuted, ChangeChordMuted, ChangePitchShiftMuted, ChangeDetuneMuted, ChangeVibratoMuted, ChangeNoteRangeMuted, ChangeEffectChain, ChangeEffectInstanceSetting, } from "./changes";
 import { TrackEditor } from "./TrackEditor";
 import { oscilloscopeCanvas } from "../global/Oscilloscope";
 import { VisualLoopControlsPrompt } from "./VisualLoopControlsPrompt";
@@ -4824,7 +4824,7 @@ export class SongEditor {
                             allInstrumentDistorts: boolean = true,
                             allInstrumentBitcrushes: boolean = true,
                             allInstrumentPans: boolean = true,
-                            allInstrumentFlanger: boolean = false,
+                            allInstrumentFlanger: boolean = true,
                             allInstrumentChorus: boolean = true,
                             allInstrumentEchoes: boolean = true,
                             allInstrumentReverbs: boolean = true,
@@ -7579,6 +7579,9 @@ export class SongEditor {
         if (instance.type === EffectType.chorus) {
             return this._createChorusEffectElement(instance);
         }
+        if (instance.type === EffectType.panning) {
+            return this._createPanEffectElement(instance);
+        }
 
         // Check whether this type already has an instance in the UI.
         const alreadyExists = [...this._effectElements.keys()].some(
@@ -8019,6 +8022,109 @@ export class SongEditor {
 
             chorusText.classList.toggle("muted", muted);
         };
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createPanEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const panKnob: Knob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "pan", oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false])
+        const panKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
+        const panDropdown: HTMLButtonElement = button({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Pan) }, "▼");
+        const panKnobInputBoxRow: HTMLDivElement = div({ style: "display: flex; flex-direction: column;" }, panKnob.container, panKnobInputBox)
+        const panText = span({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: () => this._openPrompt("pan") }, "controls");
+        const panKnobRow: HTMLDivElement = div({ style: "margin-top: 2.367em", class: "selectRow" }, div(
+            span(panText),
+        ), panDropdown, panKnobInputBoxRow,);
+
+        const panDelayText = span({ class: "tip", style: "margin-left:4px;", onclick: () => this._openPrompt("panDelay") }, "‣ delay");
+        const panDelaySlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "panDelay", oldValue, newValue), false);
+        const panDelayRow: HTMLElement = div({ style: "margin-top: 1em", class: "selectRow dropFader" }, span(panDelayText), panDelaySlider.container);
+        const panDropdownGroup: HTMLElement = div({ class: "editor-controls-alt", style: "display: none;" }, panDelayRow);
+
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, panKnobRow, panDropdownGroup);
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "panning", arrows.container);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;"}, title, preContainer)
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const pan = settings.pan ?? 0;
+            const panDelay = settings.panDelay ?? 0;
+            const muted = settings.muted ?? false;
+
+            panKnob.updateValue(pan);
+            panDelaySlider.updateValue(panDelay);
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            panKnob.setMute(muted);
+            panDelaySlider.setMute(muted);
+
+            panText.classList.toggle("muted", muted);
+            panDelayText.classList.toggle("muted", muted);
+        };
+
+        const bindNumberInput = (
+            element: HTMLInputElement,
+            setting: "pan",
+            minimum: number,
+            maximum: number,
+            fromDisplay: (value: number) => number = value => value
+        ): void => {
+            element.addEventListener("change", () => {
+                const displayedValue = Number(element.value);
+
+                if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+                    render();
+                    return;
+                }
+
+                const value = Math.max(
+                    minimum,
+                    Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+                );
+
+                this._setEffectInstanceSetting(instance, setting, value);
+            });
+
+            element.addEventListener("keydown", (event: KeyboardEvent) => {
+                event.stopPropagation();
+            });
+        };
+
+        bindNumberInput(panKnobInputBox, "pan", 0, Config.panMax - 1);
 
         this._effectRenderers.set(container, render);
 

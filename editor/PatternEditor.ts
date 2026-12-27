@@ -1104,6 +1104,7 @@ export class PatternEditor {
         }
         /* Song reverb - a casualty of splitting to reverb per instrument, it's not modulate-able via slider!
         else if (change instanceof ChangeSongReverb) { } */
+        // Some of the effects below will be commented out for now. -41popzic
         else if (change instanceof ChangeVolume) {
             var modulator = Config.modulators.dictionary["mix volume"];
             applyToMods.push(modulator.index);
@@ -1112,7 +1113,7 @@ export class PatternEditor {
             slider = songEditor.getSliderForModSetting(modulator.index);
             if (slider != null)
                 instrument.volume = slider.getValueBeforeProspectiveChange();
-        }
+        }/*
         else if (change instanceof ChangePan) {
             var modulator = Config.modulators.dictionary["pan"];
             applyToMods.push(modulator.index);
@@ -1205,7 +1206,7 @@ export class PatternEditor {
                 instrument.grainRange = slider.getValueBeforeProspectiveChange();
                 songEditor.grainRangeNum.innerHTML = "(" + (instrument.grainRange * Config.grainSizeStep) + ")";
             }
-        }
+        }*/
         else if (change instanceof ChangeOperatorAmplitude) {
             var modulator = Config.modulators.dictionary["fm slider " + (change.operatorIndex + 1)];
             applyToMods.push(modulator.index);
@@ -1297,6 +1298,7 @@ export class PatternEditor {
                 instrument.arpeggioSpeed = slider.getValueBeforeProspectiveChange();
             }
         }
+        /*
         else if (change instanceof ChangePanDelay) {
             var modulator = Config.modulators.dictionary["pan delay"];
             applyToMods.push(modulator.index);
@@ -1306,7 +1308,7 @@ export class PatternEditor {
             if (slider != null) {
                 instrument.panDelay = slider.getValueBeforeProspectiveChange();
             }
-        }
+        }*/
         else if (change instanceof ChangeSequence && change.checkFirst() instanceof ChangeFilterMovePoint && !change.isCommitted()) {
             // Pushes some pieces of data in each array, to be handled individually down below.
             //   applyToMods:
@@ -1376,7 +1378,7 @@ export class PatternEditor {
                 }
             }
 
-        }
+        }/*
         else if (change instanceof ChangeBitcrusherQuantization) {
             var modulator = Config.modulators.dictionary["bit crush"];
             applyToMods.push(modulator.index);
@@ -1416,7 +1418,7 @@ export class PatternEditor {
             if (slider != null) {
                 instrument.chorus = slider.getValueBeforeProspectiveChange();
             }
-        }
+        }*/
         else if (change instanceof ChangeEQFilterSimpleCut) {
             var modulator = Config.modulators.dictionary["eq filt cut"];
             applyToMods.push(modulator.index);

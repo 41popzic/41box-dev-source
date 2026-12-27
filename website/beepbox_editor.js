@@ -39168,112 +39168,6 @@ li.select2-results__option[role=group] > strong:hover {
       instrument.preset = instrument.type;
     }
   };
-  var ChangeRingMod = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeRingMod");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.ringModulation = newValue;
-      doc.notifier.changed();
-      doc.synth.unsetMod(Config.modulators.dictionary["ring modulation"].index, doc.channel, doc.getCurrentInstrument());
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeRingModHz = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeRingModHz");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.ringModulationHz = newValue;
-      doc.notifier.changed();
-      doc.synth.unsetMod(Config.modulators.dictionary["ring mod hertz"].index, doc.channel, doc.getCurrentInstrument());
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeGranular = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeGranular");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.granular = newValue;
-      doc.notifier.changed();
-      doc.synth.unsetMod(Config.modulators.dictionary["granular"].index, doc.channel, doc.getCurrentInstrument());
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeGrainSize = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeGrainSize");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.grainSize = newValue;
-      doc.notifier.changed();
-      doc.synth.unsetMod(Config.modulators.dictionary["grain size"].index, doc.channel, doc.getCurrentInstrument());
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeGrainAmounts = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeGrainAmounts");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.grainAmounts = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeGrainRange = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeGrainRange");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.grainRange = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeDistortion = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeDistortion");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.distortion = newValue;
-      doc.notifier.changed();
-      doc.synth.unsetMod(Config.modulators.dictionary["distortion"].index, doc.channel, doc.getCurrentInstrument());
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeBitcrusherFreq = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeBitcrusherFreq");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.bitcrusherFreq = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["bit crush"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeBitcrusherQuantization = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeBitcrusherQuantization");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      doc.synth.unsetMod(Config.modulators.dictionary["freq crush"].index, doc.channel, doc.getCurrentInstrument());
-      this._instrument.bitcrusherQuantization = newValue;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
   var ChangeAddNewSequence = class extends Change {
     static {
       __name(this, "ChangeAddNewSequence");
@@ -41312,42 +41206,6 @@ li.select2-results__option[role=group] > strong:hover {
       if (oldValue != newValue) this._didSomething();
     }
   };
-  var ChangeEchoSustain = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeEchoSustain");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.echoSustain = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["echo"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeChorus = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeChorus");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.chorus = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["chorus"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangeReverb = class extends ChangeInstrumentSlider {
-    static {
-      __name(this, "ChangeReverb");
-    }
-    constructor(doc, oldValue, newValue) {
-      super(doc);
-      this._instrument.reverb = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["reverb"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
   var ChangeEffectChain = class extends Change {
     static {
       __name(this, "ChangeEffectChain");
@@ -41963,29 +41821,6 @@ li.select2-results__option[role=group] > strong:hover {
       }
       doc.song.channels[doc.muteEditorChannel].name = newValue;
       doc.recalcChannelNames = true;
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePan = class extends Change {
-    static {
-      __name(this, "ChangePan");
-    }
-    constructor(doc, oldValue, newValue) {
-      super();
-      doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()].pan = newValue;
-      doc.synth.unsetMod(Config.modulators.dictionary["pan"].index, doc.channel, doc.getCurrentInstrument());
-      doc.notifier.changed();
-      if (oldValue != newValue) this._didSomething();
-    }
-  };
-  var ChangePanDelay = class extends Change {
-    static {
-      __name(this, "ChangePanDelay");
-    }
-    constructor(doc, oldValue, newValue) {
-      super();
-      doc.song.channels[doc.channel].instruments[doc.getCurrentInstrument()].panDelay = newValue;
       doc.notifier.changed();
       if (oldValue != newValue) this._didSomething();
     }
@@ -54528,81 +54363,6 @@ You should be redirected to the song at:<br /><br />
         slider = songEditor.getSliderForModSetting(modulator.index);
         if (slider != null)
           instrument.volume = slider.getValueBeforeProspectiveChange();
-      } else if (change instanceof ChangePan) {
-        var modulator = Config.modulators.dictionary["pan"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.pan - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.pan = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeReverb) {
-        var modulator = Config.modulators.dictionary["reverb"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.reverb - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.reverb = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeDistortion) {
-        var modulator = Config.modulators.dictionary["distortion"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.distortion - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.distortion = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeRingMod) {
-        var modulator = Config.modulators.dictionary["ring modulation"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.ringModulation - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.ringModulation = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeRingModHz) {
-        var modulator = Config.modulators.dictionary["ring mod hertz"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.ringModulationHz - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.ringModulationHz = slider.getValueBeforeProspectiveChange();
-          songEditor.ringModHzNum.innerHTML = "(" + instrument.ringModulationHz + ")";
-        }
-      } else if (change instanceof ChangeGranular) {
-        var modulator = Config.modulators.dictionary["granular"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.granular - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.granular = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeGrainAmounts) {
-        var modulator = Config.modulators.dictionary["grain freq"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.grainAmounts - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.grainAmounts = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeGrainSize) {
-        var modulator = Config.modulators.dictionary["grain size"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.grainSize - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.grainSize = slider.getValueBeforeProspectiveChange();
-          songEditor.grainSizeNum.innerHTML = "(" + instrument.grainSize * Config.grainSizeStep + ")";
-        }
-      } else if (change instanceof ChangeGrainRange) {
-        var modulator = Config.modulators.dictionary["grain range"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.grainRange - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.grainRange = slider.getValueBeforeProspectiveChange();
-          songEditor.grainRangeNum.innerHTML = "(" + instrument.grainRange * Config.grainSizeStep + ")";
-        }
       } else if (change instanceof ChangeOperatorAmplitude) {
         var modulator = Config.modulators.dictionary["fm slider " + (change.operatorIndex + 1)];
         applyToMods.push(modulator.index);
@@ -54675,14 +54435,6 @@ You should be redirected to the song at:<br /><br />
         if (slider != null) {
           instrument.arpeggioSpeed = slider.getValueBeforeProspectiveChange();
         }
-      } else if (change instanceof ChangePanDelay) {
-        var modulator = Config.modulators.dictionary["pan delay"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.panDelay - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.panDelay = slider.getValueBeforeProspectiveChange();
-        }
       } else if (change instanceof ChangeSequence && change.checkFirst() instanceof ChangeFilterMovePoint && !change.isCommitted()) {
         const useChange = change.checkFirst();
         const preMoveData = useChange.getMoveData(true);
@@ -54727,38 +54479,6 @@ You should be redirected to the song at:<br /><br />
             point.freq = preMoveData.freq;
             point.gain = preMoveData.gain;
           }
-        }
-      } else if (change instanceof ChangeBitcrusherQuantization) {
-        var modulator = Config.modulators.dictionary["bit crush"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.bitcrusherQuantization - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.bitcrusherQuantization = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeBitcrusherFreq) {
-        var modulator = Config.modulators.dictionary["freq crush"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.bitcrusherFreq - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.bitcrusherFreq = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeEchoSustain) {
-        var modulator = Config.modulators.dictionary["echo"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.echoSustain - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.echoSustain = slider.getValueBeforeProspectiveChange();
-        }
-      } else if (change instanceof ChangeChorus) {
-        var modulator = Config.modulators.dictionary["chorus"];
-        applyToMods.push(modulator.index);
-        if (toApply) applyValues.push(instrument.chorus - modulator.convertRealFactor);
-        slider = songEditor.getSliderForModSetting(modulator.index);
-        if (slider != null) {
-          instrument.chorus = slider.getValueBeforeProspectiveChange();
         }
       } else if (change instanceof ChangeEQFilterSimpleCut) {
         var modulator = Config.modulators.dictionary["eq filt cut"];
@@ -65330,7 +65050,7 @@ You should be redirected to the song at:<br /><br />
                 settingList.push("mix volume");
                 let tgtInstrumentTypes = [];
                 let anyInstrumentAdvancedEQ = false, anyInstrumentSimpleEQ = false, anyInstrumentAdvancedNote = false, anyInstrumentSimpleNote = false, anyInstrumentArps = false, anyInstrumentPitchShifts = false, anyInstrumentDetunes = false, anyInstrumentVibratos = false, anyInstrumentNoteFilters = false, anyInstrumentDistorts = false, anyInstrumentBitcrushes = false, anyInstrumentPans = false, anyInstrumentFlanger = false, anyInstrumentChorus = false, anyInstrumentEchoes = false, anyInstrumentReverbs = false, anyInstrumentRingMods = false, anyInstrumentGranulars = false, anyInstrumentHasEnvelopes = false;
-                let allInstrumentPitchShifts = true, allInstrumentNoteFilters = true, allInstrumentDetunes = true, allInstrumentVibratos = true, allInstrumentDistorts = true, allInstrumentBitcrushes = true, allInstrumentPans = true, allInstrumentFlanger = false, allInstrumentChorus = true, allInstrumentEchoes = true, allInstrumentReverbs = true, allInstrumentRingMods = true, allInstrumentGranulars = true;
+                let allInstrumentPitchShifts = true, allInstrumentNoteFilters = true, allInstrumentDetunes = true, allInstrumentVibratos = true, allInstrumentDistorts = true, allInstrumentBitcrushes = true, allInstrumentPans = true, allInstrumentFlanger = true, allInstrumentChorus = true, allInstrumentEchoes = true, allInstrumentReverbs = true, allInstrumentRingMods = true, allInstrumentGranulars = true;
                 let instrumentCandidates = [];
                 if (modInstrument >= channel2.instruments.length) {
                   for (let i = 0; i < channel2.instruments.length; i++) {
@@ -68745,6 +68465,12 @@ You should be redirected to the song at:<br /><br />
       if (instance.type === 4 /* bitcrusher */) {
         return this._createBitcrusherEffectElement(instance);
       }
+      if (instance.type === 1 /* chorus */) {
+        return this._createChorusEffectElement(instance);
+      }
+      if (instance.type === 2 /* panning */) {
+        return this._createPanEffectElement(instance);
+      }
       const alreadyExists = [...this._effectElements.keys()].some(
         (existing) => existing.type === instance.type
       );
@@ -69041,6 +68767,117 @@ You should be redirected to the song at:<br /><br />
         bitcrusherFreqText.classList.toggle("muted", muted);
         bitcrusherQuantizationText.classList.toggle("muted", muted);
       }, "render");
+      this._effectRenderers.set(container, render);
+      render();
+      return container;
+    }
+    _createChorusEffectElement(instance) {
+      const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
+      const arrows = new EffectArrows();
+      const chorusSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.chorusRange - 1, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "chorus", oldValue, newValue), false);
+      const chorusText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("chorusMix"), "onclick") }, "mix");
+      const chorusRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(chorusText), chorusSlider.container);
+      const preContainer = div32({ style: "display: flex; flex-direction: column" }, chorusRow);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "chorus", arrows.container);
+      const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
+      let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+      preContainer.style.display = collapsed ? "none" : "";
+      title.addEventListener("click", (event2) => {
+        if (event2.target instanceof Node && muteButton.contains(event2.target)) {
+          return;
+        }
+        collapsed = !collapsed;
+        preContainer.style.display = collapsed ? "none" : "";
+      });
+      muteButton.addEventListener("click", (event2) => {
+        event2.stopPropagation();
+        this._setEffectInstanceSetting(
+          instance,
+          "muted",
+          !(instance.settings.muted ?? false)
+        );
+      });
+      const render = /* @__PURE__ */ __name(() => {
+        const settings = instance.settings;
+        const chorus = settings.chorus ?? 0;
+        const muted = settings.muted ?? false;
+        chorusSlider.updateValue(chorus);
+        muteButton.classList.toggle("muted", muted);
+        title.classList.toggle("muted", muted);
+        chorusSlider.setMute(muted);
+        chorusText.classList.toggle("muted", muted);
+      }, "render");
+      this._effectRenderers.set(container, render);
+      render();
+      return container;
+    }
+    _createPanEffectElement(instance) {
+      const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
+      const arrows = new EffectArrows();
+      const panKnob = new Knob(0, Config.panMax, 1, Config.panCenter, true, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "pan", oldValue, newValue), [0, Config.panCenter, Config.panMax], [false, true, false]);
+      const panKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "panSliderInputBox", type: "number", step: "1", min: "-50", max: "50", value: "0" });
+      const panDropdown = button32({ class: "dropdown", style: "margin-top: 0em; margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: /* @__PURE__ */ __name(() => this._toggleDropdownMenu(1 /* Pan */), "onclick") }, "\u25BC");
+      const panKnobInputBoxRow = div32({ style: "display: flex; flex-direction: column;" }, panKnob.container, panKnobInputBox);
+      const panText = span11({ class: "tip", tabindex: "0", style: "height:0em; font-size: smaller;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("pan"), "onclick") }, "controls");
+      const panKnobRow = div32({ style: "margin-top: 2.367em", class: "selectRow" }, div32(
+        span11(panText)
+      ), panDropdown, panKnobInputBoxRow);
+      const panDelayText = span11({ class: "tip", style: "margin-left:4px;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("panDelay"), "onclick") }, "\u2023 delay");
+      const panDelaySlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.modulators.dictionary["pan delay"].maxRawVol, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "panDelay", oldValue, newValue), false);
+      const panDelayRow = div32({ style: "margin-top: 1em", class: "selectRow dropFader" }, span11(panDelayText), panDelaySlider.container);
+      const panDropdownGroup = div32({ class: "editor-controls-alt", style: "display: none;" }, panDelayRow);
+      const preContainer = div32({ style: "display: flex; flex-direction: column" }, panKnobRow, panDropdownGroup);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "panning", arrows.container);
+      const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em; padding: 2em;" }, title, preContainer);
+      let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+      preContainer.style.display = collapsed ? "none" : "";
+      title.addEventListener("click", (event2) => {
+        if (event2.target instanceof Node && muteButton.contains(event2.target)) {
+          return;
+        }
+        collapsed = !collapsed;
+        preContainer.style.display = collapsed ? "none" : "";
+      });
+      muteButton.addEventListener("click", (event2) => {
+        event2.stopPropagation();
+        this._setEffectInstanceSetting(
+          instance,
+          "muted",
+          !(instance.settings.muted ?? false)
+        );
+      });
+      const render = /* @__PURE__ */ __name(() => {
+        const settings = instance.settings;
+        const pan = settings.pan ?? 0;
+        const panDelay = settings.panDelay ?? 0;
+        const muted = settings.muted ?? false;
+        panKnob.updateValue(pan);
+        panDelaySlider.updateValue(panDelay);
+        muteButton.classList.toggle("muted", muted);
+        title.classList.toggle("muted", muted);
+        panKnob.setMute(muted);
+        panDelaySlider.setMute(muted);
+        panText.classList.toggle("muted", muted);
+        panDelayText.classList.toggle("muted", muted);
+      }, "render");
+      const bindNumberInput = /* @__PURE__ */ __name((element, setting, minimum, maximum, fromDisplay = (value) => value) => {
+        element.addEventListener("change", () => {
+          const displayedValue = Number(element.value);
+          if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+            render();
+            return;
+          }
+          const value = Math.max(
+            minimum,
+            Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+          );
+          this._setEffectInstanceSetting(instance, setting, value);
+        });
+        element.addEventListener("keydown", (event2) => {
+          event2.stopPropagation();
+        });
+      }, "bindNumberInput");
+      bindNumberInput(panKnobInputBox, "pan", 0, Config.panMax - 1);
       this._effectRenderers.set(container, render);
       render();
       return container;
