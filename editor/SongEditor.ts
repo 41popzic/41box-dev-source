@@ -7585,6 +7585,9 @@ export class SongEditor {
         if (instance.type === EffectType.ringModulation) {
             return this._createRingModEffectElement(instance);
         }
+        if (instance.type === EffectType.flanger) {
+            return this._createFlangerEffectElement(instance);
+        }
 
         // Check whether this type already has an instance in the UI.
         const alreadyExists = [...this._effectElements.keys()].some(
@@ -7699,12 +7702,12 @@ export class SongEditor {
         const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
         const arrows = new EffectArrows();
 
-        const sustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoSustain", oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
-        const sustainKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoSustainRange - 1)});
-        const sustainText = span({ class: "tip", onclick: () => this._openPrompt("echoSustain") }, "mix ");
-        const sustainRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(sustainText), sustainKnob.container, sustainKnobInputBox);
+        const echoSustainKnob: Knob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoSustain", oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
+        const echoSustainKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoSustainRange - 1)});
+        const echoSustainText = span({ class: "tip", onclick: () => this._openPrompt("echoSustain") }, "mix ");
+        const echoSustainRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(echoSustainText), echoSustainKnob.container, echoSustainKnobInputBox);
 
-        const delayKnob: Knob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoDelay", oldValue, newValue), 
+        const echoDelayKnob: Knob = new Knob(0, Config.echoDelayRange / Config.echoDelayStep - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoDelay", oldValue, newValue), 
         [
             1, 
             (Config.echoDelayRange / Config.echoDelayStep - 1 ) / 8, 
@@ -7727,18 +7730,18 @@ export class SongEditor {
             false, 
             true
         ]);
-        const delayKnobInputBox = input({class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange)});
-        const delayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoDelay") }, "delay ");
-        const delayRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
-            span(delayText),
-        ), delayKnob.container, delayKnobInputBox);
+        const echoDelayKnobInputBox = input({class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange)});
+        const echoDelayText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoDelay") }, "delay ");
+        const echoDelayRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
+            span(echoDelayText),
+        ), echoDelayKnob.container, echoDelayKnobInputBox);
 
-        const feedbackKnob: Knob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoFeedback", oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
-        const feedbackKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoFeedbackRange)});
-        const feedbackText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoFeedback") }, "cycles ");
-        const feedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span(feedbackText)), feedbackKnob.container, feedbackKnobInputBox);
+        const echoFeedbackKnob: Knob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "echoFeedback", oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
+        const echoFeedbackKnobInputBox = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoFeedbackRange)});
+        const echoFeedbackText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("echoFeedback") }, "cycles ");
+        const echoFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, div({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span(echoFeedbackText)), echoFeedbackKnob.container, echoFeedbackKnobInputBox);
 
-        const preContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, sustainRow, delayRow, feedbackRow);
+        const preContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, echoSustainRow, echoDelayRow, echoFeedbackRow);
         const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "echo", arrows.container);
         const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
 
@@ -7774,24 +7777,24 @@ export class SongEditor {
             const feedback = settings.echoFeedback ?? 0;
             const muted = settings.muted ?? false;
 
-            sustainKnob.updateValue(sustain);
-            delayKnob.updateValue(delay);
-            feedbackKnob.updateValue(feedback);
+            echoSustainKnob.updateValue(sustain);
+            echoDelayKnob.updateValue(delay);
+            echoFeedbackKnob.updateValue(feedback);
 
-            sustainKnobInputBox.value = String(sustain);
-            delayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
-            feedbackKnobInputBox.value = String(feedback);
+            echoSustainKnobInputBox.value = String(sustain);
+            echoDelayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+            echoFeedbackKnobInputBox.value = String(feedback);
 
             muteButton.classList.toggle("muted", muted);
             title.classList.toggle("muted", muted);
 
-            sustainKnob.setMute(muted);
-            delayKnob.setMute(muted);
-            feedbackKnob.setMute(muted);
+            echoSustainKnob.setMute(muted);
+            echoDelayKnob.setMute(muted);
+            echoFeedbackKnob.setMute(muted);
 
-            sustainText.classList.toggle("muted", muted);
-            delayText.classList.toggle("muted", muted);
-            feedbackText.classList.toggle("muted", muted);
+            echoSustainText.classList.toggle("muted", muted);
+            echoDelayText.classList.toggle("muted", muted);
+            echoFeedbackText.classList.toggle("muted", muted);
         };
 
         const bindNumberInput = (
@@ -7822,9 +7825,9 @@ export class SongEditor {
             });
         };
 
-        bindNumberInput(sustainKnobInputBox, "echoSustain", 0, Config.echoSustainRange - 1);
-        bindNumberInput(delayKnobInputBox, "echoDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
-        bindNumberInput(feedbackKnobInputBox, "echoFeedback", 0, Config.echoFeedbackRange);
+        bindNumberInput(echoSustainKnobInputBox, "echoSustain", 0, Config.echoSustainRange - 1);
+        bindNumberInput(echoDelayKnobInputBox, "echoDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
+        bindNumberInput(echoFeedbackKnobInputBox, "echoFeedback", 0, Config.echoFeedbackRange);
 
         this._effectRenderers.set(container, render);
 
@@ -8234,6 +8237,120 @@ export class SongEditor {
             ringModHzText.classList.toggle("muted", muted);
             ringModWaveText.classList.toggle("muted", muted);
         };
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createFlangerEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const flangerMixKnob: Knob = new Knob(0, Config.flangerMixRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerMix", oldValue, newValue), [0, Config.flangerMixRange / 2, Config.flangerMixRange]);
+        const flangerMixKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerMixKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+        const flangerMixText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerMix"),}, span("mix"));
+        const flangerMixRow: HTMLDivElement = div({ style: "margin-top: 0em", class: "selectRowKnob" }, span(flangerMixText), flangerMixKnob.container, flangerMixKnobInputBox);
+
+        const flangerDelayKnob: Knob = new Knob(0, Config.flangerDelayRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerDelay", oldValue, newValue), [0, Config.flangerDelayRange / 2, Config.flangerDelayRange]);
+        const flangerDelayKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerDelayKnobInputBox", type: "number", step: "1", min: "0", max: Config.flangerDelayRange, value: "0" });
+        const flangerDelayText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerDelay"),}, span("delay "));
+        const flangerDelayRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(flangerDelayText), flangerDelayKnob.container, flangerDelayKnobInputBox);
+
+        const flangerFeedbackKnob: Knob = new Knob(0, Config.flangerFeedbackRange, 1, 1, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerFeedback", oldValue, newValue), [0, Config.flangerFeedbackRange / 2, Config.flangerFeedbackRange]);
+        const flangerFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerFeedbaclKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+        const flangerFeedbackText = span({ style: "text-align: left", class: "tip", onclick: () => this._openPrompt("flangerFeedback"),}, span("feedback"));
+        const flangerFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(flangerFeedbackText), flangerFeedbackKnob.container, flangerFeedbackKnobInputBox);    
+
+        const preContainer: HTMLDivElement = div({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, flangerMixRow, flangerDelayRow, flangerFeedbackRow);
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "flanger", arrows.container);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const mix = settings.flangerMix ?? 0;
+            const delay = settings.flangerDelay ?? 0;
+            const feedback = settings.flangerFeedback ?? 0;
+            const muted = settings.muted ?? false;
+
+            flangerMixKnob.updateValue(mix);
+            flangerDelayKnob.updateValue(delay);
+            flangerFeedbackKnob.updateValue(feedback);
+
+            flangerMixKnobInputBox.value = String(mix);
+            flangerDelayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+            flangerFeedbackKnobInputBox.value = String(feedback);
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            flangerMixKnob.setMute(muted);
+            flangerDelayKnob.setMute(muted);
+            flangerFeedbackKnob.setMute(muted);
+
+            flangerMixText.classList.toggle("muted", muted);
+            flangerDelayText.classList.toggle("muted", muted);
+            flangerFeedbackText.classList.toggle("muted", muted);
+        };
+
+        const bindNumberInput = (
+            element: HTMLInputElement,
+            setting: "flangerMix" | "flangerDelay" | "flangerFeedback",
+            minimum: number,
+            maximum: number,
+            fromDisplay: (value: number) => number = value => value
+        ): void => {
+            element.addEventListener("change", () => {
+                const displayedValue = Number(element.value);
+
+                if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+                    render();
+                    return;
+                }
+
+                const value = Math.max(
+                    minimum,
+                    Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+                );
+
+                this._setEffectInstanceSetting(instance, setting, value);
+            });
+
+            element.addEventListener("keydown", (event: KeyboardEvent) => {
+                event.stopPropagation();
+            });
+        };
+
+        bindNumberInput(flangerMixKnobInputBox, "flangerMix", 0, Config.echoSustainRange - 1);
+        bindNumberInput(flangerDelayKnobInputBox, "flangerDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
+        bindNumberInput(flangerFeedbackKnobInputBox, "flangerFeedback", 0, Config.echoFeedbackRange);
 
         this._effectRenderers.set(container, render);
 
