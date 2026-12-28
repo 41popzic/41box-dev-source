@@ -8089,6 +8089,8 @@ export class SongEditor {
             panKnob.updateValue(pan);
             panDelaySlider.updateValue(panDelay);
 
+            panKnobInputBox.value = pan - 50 + "";
+
             muteButton.classList.toggle("muted", muted);
             title.classList.toggle("muted", muted);
 
