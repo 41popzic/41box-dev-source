@@ -7588,6 +7588,15 @@ export class SongEditor {
         if (instance.type === EffectType.flanger) {
             return this._createFlangerEffectElement(instance);
         }
+        if (instance.type === EffectType.reverb) {
+            return this._createReverbModEffectElement(instance);
+        }
+        if (instance.type === EffectType.granular) {
+            //return this._createGranularModEffectElement(instance);
+        }
+        if (instance.type === EffectType.phaser) {
+            //return this._createPhaserModEffectElement(instance);
+        }
 
         // Check whether this type already has an instance in the UI.
         const alreadyExists = [...this._effectElements.keys()].some(
@@ -8351,6 +8360,93 @@ export class SongEditor {
         bindNumberInput(flangerMixKnobInputBox, "flangerMix", 0, Config.echoSustainRange - 1);
         bindNumberInput(flangerDelayKnobInputBox, "flangerDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
         bindNumberInput(flangerFeedbackKnobInputBox, "flangerFeedback", 0, Config.echoFeedbackRange);
+
+        this._effectRenderers.set(container, render);
+
+        render();
+
+        return container;
+    }
+
+    private _createReverbModEffectElement(instance: EffectInstance): HTMLDivElement {
+        const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
+        const arrows = new EffectArrows();
+
+        const reverbShelfHzNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
+        const reverbShelfGainNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
+
+        const reverbMixSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverb", oldValue, newValue), false);
+        const reverbMixText = span({ class: "tip", onclick: () => this._openPrompt("reverbMix") }, "mix");
+        const reverbMixRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(reverbMixText), reverbMixSlider.container);
+        
+        const reverbShelfHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfHz", oldValue, newValue), false);
+        const reverbShelfHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf hz. ");
+        const reverbShelfHzRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+            span(reverbShelfHzText),
+            div({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfHzNum),
+        ), reverbShelfHzSlider.container);
+    
+        const reverbShelfGainSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfGain", oldValue, newValue), false);
+        const reverbShelfGainText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf gain ");
+        const reverbShelfGainRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+            span(reverbShelfGainText),
+            div({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfGainNum),
+        ), reverbShelfGainSlider.container);
+        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column"}, reverbMixRow, reverbShelfHzRow, reverbShelfGainRow)
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "reverb", arrows.container);
+        const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
+
+        let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+
+        preContainer.style.display = collapsed ? "none" : "";
+
+        title.addEventListener("click", (event: MouseEvent) => {
+            // Clicking mute shouldn't collapse the effect.
+            if (event.target instanceof Node && muteButton.contains(event.target)) {
+                return;
+            }
+
+            collapsed = !collapsed;
+            preContainer.style.display = collapsed ? "none" : "";
+        });
+
+        muteButton.addEventListener("click", (event: MouseEvent) => {
+            event.stopPropagation();
+
+            this._setEffectInstanceSetting(
+                instance,
+                "muted",
+                !(instance.settings.muted ?? false)
+            );
+        });
+
+        const render = (): void => {
+            const settings = instance.settings;
+
+            const reverbMix = settings.reverb ?? 0;
+            const reverbShelfHz = settings.reverbShelfHz ?? 0;
+            const reverbShelfGain = settings.reverbShelfGain ?? 0;
+            const muted = settings.muted ?? false;
+
+            reverbMixSlider.updateValue(reverbMix);
+            reverbShelfHzSlider.updateValue(reverbShelfHz);
+            reverbShelfGainSlider.updateValue(reverbShelfGain);
+
+            reverbShelfHzNum.innerHTML = " (" + (prettyNumber(reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
+            reverbShelfGainNum.innerHTML = " (" + (prettyNumber(reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
+ 
+
+            muteButton.classList.toggle("muted", muted);
+            title.classList.toggle("muted", muted);
+
+            reverbMixSlider.setMute(muted);
+            reverbShelfHzSlider.setMute(muted);
+            reverbShelfGainSlider.setMute(muted);
+
+            reverbMixText.classList.toggle("muted", muted);
+            reverbShelfHzText.classList.toggle("muted", muted);
+            reverbShelfGainText.classList.toggle("muted", muted);
+        };
 
         this._effectRenderers.set(container, render);
 

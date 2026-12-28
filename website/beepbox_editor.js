@@ -68474,6 +68474,16 @@ You should be redirected to the song at:<br /><br />
       if (instance.type === 13 /* ringModulation */) {
         return this._createRingModEffectElement(instance);
       }
+      if (instance.type === 15 /* flanger */) {
+        return this._createFlangerEffectElement(instance);
+      }
+      if (instance.type === 0 /* reverb */) {
+        return this._createReverbModEffectElement(instance);
+      }
+      if (instance.type === 14 /* granular */) {
+      }
+      if (instance.type === 16 /* phaser */) {
+      }
       const alreadyExists = [...this._effectElements.keys()].some(
         (existing) => existing.type === instance.type
       );
@@ -68564,11 +68574,11 @@ You should be redirected to the song at:<br /><br />
     _createEchoEffectElement(instance) {
       const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
       const arrows = new EffectArrows();
-      const sustainKnob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "echoSustain", oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
-      const sustainKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoSustainRange - 1) });
-      const sustainText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoSustain"), "onclick") }, "mix ");
-      const sustainRow = div32({ class: "selectRowKnob" }, span11(sustainText), sustainKnob.container, sustainKnobInputBox);
-      const delayKnob = new Knob(
+      const echoSustainKnob = new Knob(0, Config.echoSustainRange - 1, 1, 0, true, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "echoSustain", oldValue, newValue), [1, Config.echoSustainRange / 2, Config.echoSustainRange - 1], [false, true, false]);
+      const echoSustainKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoSustainRange - 1) });
+      const echoSustainText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoSustain"), "onclick") }, "mix ");
+      const echoSustainRow = div32({ class: "selectRowKnob" }, span11(echoSustainText), echoSustainKnob.container, echoSustainKnobInputBox);
+      const echoDelayKnob = new Knob(
         0,
         Config.echoDelayRange / Config.echoDelayStep - 1,
         1,
@@ -68599,17 +68609,17 @@ You should be redirected to the song at:<br /><br />
           true
         ]
       );
-      const delayKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange) });
-      const delayText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoDelay"), "onclick") }, "delay ");
-      const delayRow = div32({ class: "selectRowKnob" }, div32(
+      const echoDelayKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "0.01", min: "0", max: String(Config.echoDelayRange) });
+      const echoDelayText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoDelay"), "onclick") }, "delay ");
+      const echoDelayRow = div32({ class: "selectRowKnob" }, div32(
         { style: "display:flex; flex-direction:column; align-items:center;" },
-        span11(delayText)
-      ), delayKnob.container, delayKnobInputBox);
-      const feedbackKnob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "echoFeedback", oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
-      const feedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoFeedbackRange) });
-      const feedbackText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoFeedback"), "onclick") }, "cycles ");
-      const feedbackRow = div32({ class: "selectRowKnob" }, div32({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span11(feedbackText)), feedbackKnob.container, feedbackKnobInputBox);
-      const preContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, sustainRow, delayRow, feedbackRow);
+        span11(echoDelayText)
+      ), echoDelayKnob.container, echoDelayKnobInputBox);
+      const echoFeedbackKnob = new Knob(0, Config.echoFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "echoFeedback", oldValue, newValue), [0, Config.echoFeedbackRange / 2, Config.echoFeedbackRange]);
+      const echoFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", type: "number", step: "1", min: "0", max: String(Config.echoFeedbackRange) });
+      const echoFeedbackText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("echoFeedback"), "onclick") }, "cycles ");
+      const echoFeedbackRow = div32({ class: "selectRowKnob" }, div32({ style: "display: flex; flex-direction: column; width: 100%; min-width: 0; align-items: center;" }, span11(echoFeedbackText)), echoFeedbackKnob.container, echoFeedbackKnobInputBox);
+      const preContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, echoSustainRow, echoDelayRow, echoFeedbackRow);
       const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "echo", arrows.container);
       const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
       let collapsed = this.doc.prefs.collapseEffectsOnLoad;
@@ -68635,20 +68645,20 @@ You should be redirected to the song at:<br /><br />
         const delay = settings.echoDelay ?? 0;
         const feedback = settings.echoFeedback ?? 0;
         const muted = settings.muted ?? false;
-        sustainKnob.updateValue(sustain);
-        delayKnob.updateValue(delay);
-        feedbackKnob.updateValue(feedback);
-        sustainKnobInputBox.value = String(sustain);
-        delayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
-        feedbackKnobInputBox.value = String(feedback);
+        echoSustainKnob.updateValue(sustain);
+        echoDelayKnob.updateValue(delay);
+        echoFeedbackKnob.updateValue(feedback);
+        echoSustainKnobInputBox.value = String(sustain);
+        echoDelayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+        echoFeedbackKnobInputBox.value = String(feedback);
         muteButton.classList.toggle("muted", muted);
         title.classList.toggle("muted", muted);
-        sustainKnob.setMute(muted);
-        delayKnob.setMute(muted);
-        feedbackKnob.setMute(muted);
-        sustainText.classList.toggle("muted", muted);
-        delayText.classList.toggle("muted", muted);
-        feedbackText.classList.toggle("muted", muted);
+        echoSustainKnob.setMute(muted);
+        echoDelayKnob.setMute(muted);
+        echoFeedbackKnob.setMute(muted);
+        echoSustainText.classList.toggle("muted", muted);
+        echoDelayText.classList.toggle("muted", muted);
+        echoFeedbackText.classList.toggle("muted", muted);
       }, "render");
       const bindNumberInput = /* @__PURE__ */ __name((element, setting, minimum, maximum, fromDisplay = (value) => value) => {
         element.addEventListener("change", () => {
@@ -68667,9 +68677,9 @@ You should be redirected to the song at:<br /><br />
           event2.stopPropagation();
         });
       }, "bindNumberInput");
-      bindNumberInput(sustainKnobInputBox, "echoSustain", 0, Config.echoSustainRange - 1);
-      bindNumberInput(delayKnobInputBox, "echoDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, (value) => value / Config.echoDelayStep);
-      bindNumberInput(feedbackKnobInputBox, "echoFeedback", 0, Config.echoFeedbackRange);
+      bindNumberInput(echoSustainKnobInputBox, "echoSustain", 0, Config.echoSustainRange - 1);
+      bindNumberInput(echoDelayKnobInputBox, "echoDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, (value) => value / Config.echoDelayStep);
+      bindNumberInput(echoFeedbackKnobInputBox, "echoFeedback", 0, Config.echoFeedbackRange);
       this._effectRenderers.set(container, render);
       render();
       return container;
@@ -68963,6 +68973,152 @@ You should be redirected to the song at:<br /><br />
         ringModText.classList.toggle("muted", muted);
         ringModHzText.classList.toggle("muted", muted);
         ringModWaveText.classList.toggle("muted", muted);
+      }, "render");
+      this._effectRenderers.set(container, render);
+      render();
+      return container;
+    }
+    _createFlangerEffectElement(instance) {
+      const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
+      const arrows = new EffectArrows();
+      const flangerMixKnob = new Knob(0, Config.flangerMixRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerMix", oldValue, newValue), [0, Config.flangerMixRange / 2, Config.flangerMixRange]);
+      const flangerMixKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerMixKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+      const flangerMixText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerMix"), "onclick") }, span11("mix"));
+      const flangerMixRow = div32({ style: "margin-top: 0em", class: "selectRowKnob" }, span11(flangerMixText), flangerMixKnob.container, flangerMixKnobInputBox);
+      const flangerDelayKnob = new Knob(0, Config.flangerDelayRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerDelay", oldValue, newValue), [0, Config.flangerDelayRange / 2, Config.flangerDelayRange]);
+      const flangerDelayKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerDelayKnobInputBox", type: "number", step: "1", min: "0", max: Config.flangerDelayRange, value: "0" });
+      const flangerDelayText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerDelay"), "onclick") }, span11("delay "));
+      const flangerDelayRow = div32({ class: "selectRowKnob" }, span11(flangerDelayText), flangerDelayKnob.container, flangerDelayKnobInputBox);
+      const flangerFeedbackKnob = new Knob(0, Config.flangerFeedbackRange, 1, 1, false, this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "flangerFeedback", oldValue, newValue), [0, Config.flangerFeedbackRange / 2, Config.flangerFeedbackRange]);
+      const flangerFeedbackKnobInputBox = input22({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "flangerFeedbaclKnobInputBox", type: "number", step: "1", min: "0", max: "100", value: "0" });
+      const flangerFeedbackText = span11({ style: "text-align: left", class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("flangerFeedback"), "onclick") }, span11("feedback"));
+      const flangerFeedbackRow = div32({ class: "selectRowKnob" }, span11(flangerFeedbackText), flangerFeedbackKnob.container, flangerFeedbackKnobInputBox);
+      const preContainer = div32({ style: "display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%;", class: "knobs" }, flangerMixRow, flangerDelayRow, flangerFeedbackRow);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "flanger", arrows.container);
+      const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
+      let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+      preContainer.style.display = collapsed ? "none" : "";
+      title.addEventListener("click", (event2) => {
+        if (event2.target instanceof Node && muteButton.contains(event2.target)) {
+          return;
+        }
+        collapsed = !collapsed;
+        preContainer.style.display = collapsed ? "none" : "";
+      });
+      muteButton.addEventListener("click", (event2) => {
+        event2.stopPropagation();
+        this._setEffectInstanceSetting(
+          instance,
+          "muted",
+          !(instance.settings.muted ?? false)
+        );
+      });
+      const render = /* @__PURE__ */ __name(() => {
+        const settings = instance.settings;
+        const mix = settings.flangerMix ?? 0;
+        const delay = settings.flangerDelay ?? 0;
+        const feedback = settings.flangerFeedback ?? 0;
+        const muted = settings.muted ?? false;
+        flangerMixKnob.updateValue(mix);
+        flangerDelayKnob.updateValue(delay);
+        flangerFeedbackKnob.updateValue(feedback);
+        flangerMixKnobInputBox.value = String(mix);
+        flangerDelayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+        flangerFeedbackKnobInputBox.value = String(feedback);
+        muteButton.classList.toggle("muted", muted);
+        title.classList.toggle("muted", muted);
+        flangerMixKnob.setMute(muted);
+        flangerDelayKnob.setMute(muted);
+        flangerFeedbackKnob.setMute(muted);
+        flangerMixText.classList.toggle("muted", muted);
+        flangerDelayText.classList.toggle("muted", muted);
+        flangerFeedbackText.classList.toggle("muted", muted);
+      }, "render");
+      const bindNumberInput = /* @__PURE__ */ __name((element, setting, minimum, maximum, fromDisplay = (value) => value) => {
+        element.addEventListener("change", () => {
+          const displayedValue = Number(element.value);
+          if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+            render();
+            return;
+          }
+          const value = Math.max(
+            minimum,
+            Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+          );
+          this._setEffectInstanceSetting(instance, setting, value);
+        });
+        element.addEventListener("keydown", (event2) => {
+          event2.stopPropagation();
+        });
+      }, "bindNumberInput");
+      bindNumberInput(flangerMixKnobInputBox, "flangerMix", 0, Config.echoSustainRange - 1);
+      bindNumberInput(flangerDelayKnobInputBox, "flangerDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, (value) => value / Config.echoDelayStep);
+      bindNumberInput(flangerFeedbackKnobInputBox, "flangerFeedback", 0, Config.echoFeedbackRange);
+      this._effectRenderers.set(container, render);
+      render();
+      return container;
+    }
+    _createReverbModEffectElement(instance) {
+      const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
+      const arrows = new EffectArrows();
+      const reverbShelfHzNum = div32({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
+      const reverbShelfGainNum = div32({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
+      const reverbMixSlider = new Slider(input22({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverb", oldValue, newValue), false);
+      const reverbMixText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbMix"), "onclick") }, "mix");
+      const reverbMixRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(reverbMixText), reverbMixSlider.container);
+      const reverbShelfHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfHz", oldValue, newValue), false);
+      const reverbShelfHzText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf hz. ");
+      const reverbShelfHzRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
+        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+        span11(reverbShelfHzText),
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfHzNum)
+      ), reverbShelfHzSlider.container);
+      const reverbShelfGainSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfGain", oldValue, newValue), false);
+      const reverbShelfGainText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf gain ");
+      const reverbShelfGainRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
+        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
+        span11(reverbShelfGainText),
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfGainNum)
+      ), reverbShelfGainSlider.container);
+      const preContainer = div32({ style: "display: flex; flex-direction: column" }, reverbMixRow, reverbShelfHzRow, reverbShelfGainRow);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "reverb", arrows.container);
+      const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
+      let collapsed = this.doc.prefs.collapseEffectsOnLoad;
+      preContainer.style.display = collapsed ? "none" : "";
+      title.addEventListener("click", (event2) => {
+        if (event2.target instanceof Node && muteButton.contains(event2.target)) {
+          return;
+        }
+        collapsed = !collapsed;
+        preContainer.style.display = collapsed ? "none" : "";
+      });
+      muteButton.addEventListener("click", (event2) => {
+        event2.stopPropagation();
+        this._setEffectInstanceSetting(
+          instance,
+          "muted",
+          !(instance.settings.muted ?? false)
+        );
+      });
+      const render = /* @__PURE__ */ __name(() => {
+        const settings = instance.settings;
+        const reverbMix = settings.reverb ?? 0;
+        const reverbShelfHz = settings.reverbShelfHz ?? 0;
+        const reverbShelfGain = settings.reverbShelfGain ?? 0;
+        const muted = settings.muted ?? false;
+        reverbMixSlider.updateValue(reverbMix);
+        reverbShelfHzSlider.updateValue(reverbShelfHz);
+        reverbShelfGainSlider.updateValue(reverbShelfGain);
+        reverbShelfHzNum.innerHTML = " (" + (prettyNumber(reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
+        reverbShelfGainNum.innerHTML = " (" + (prettyNumber(reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
+        muteButton.classList.toggle("muted", muted);
+        title.classList.toggle("muted", muted);
+        reverbMixSlider.setMute(muted);
+        reverbShelfHzSlider.setMute(muted);
+        reverbShelfGainSlider.setMute(muted);
+        reverbMixText.classList.toggle("muted", muted);
+        reverbShelfHzText.classList.toggle("muted", muted);
+        reverbShelfGainText.classList.toggle("muted", muted);
       }, "render");
       this._effectRenderers.set(container, render);
       render();
