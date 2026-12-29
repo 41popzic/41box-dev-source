@@ -8101,7 +8101,7 @@ export class SongEditor {
             panKnob.updateValue(pan);
             panDelaySlider.updateValue(panDelay);
 
-            panKnobInputBox.value = pan - 50 + "";
+            panKnobInputBox.value = pan - 0 + "";
 
             muteButton.classList.toggle("muted", muted);
             title.classList.toggle("muted", muted);
@@ -8141,7 +8141,7 @@ export class SongEditor {
             });
         };
 
-        bindNumberInput(panKnobInputBox, "pan", 0, Config.panMax - 1);
+        bindNumberInput(panKnobInputBox, "pan", 0, Config.panMax);
 
         this._effectRenderers.set(container, render);
 
@@ -8314,7 +8314,7 @@ export class SongEditor {
             flangerFeedbackKnob.updateValue(feedback);
 
             flangerMixKnobInputBox.value = String(mix);
-            flangerDelayKnobInputBox.value = (delay * Config.echoDelayStep).toFixed(2);
+            flangerDelayKnobInputBox.value = String(delay);
             flangerFeedbackKnobInputBox.value = String(feedback);
 
             muteButton.classList.toggle("muted", muted);
@@ -8357,9 +8357,9 @@ export class SongEditor {
             });
         };
 
-        bindNumberInput(flangerMixKnobInputBox, "flangerMix", 0, Config.echoSustainRange - 1);
-        bindNumberInput(flangerDelayKnobInputBox, "flangerDelay", 0, Math.floor(Config.echoDelayRange / Config.echoDelayStep) - 1, value => value / Config.echoDelayStep);
-        bindNumberInput(flangerFeedbackKnobInputBox, "flangerFeedback", 0, Config.echoFeedbackRange);
+        bindNumberInput(flangerMixKnobInputBox, "flangerMix", 0, Config.flangerMixRange - 1);
+        bindNumberInput(flangerDelayKnobInputBox, "flangerDelay", 0, Config.flangerDelayRange);
+        bindNumberInput(flangerFeedbackKnobInputBox, "flangerFeedback", 0, Config.flangerFeedbackRange);
 
         this._effectRenderers.set(container, render);
 
@@ -8454,7 +8454,7 @@ export class SongEditor {
 
         return container;
     }
-    
+
     private _createGranularModEffectElement(instance: EffectInstance): HTMLDivElement {
         const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
         const arrows = new EffectArrows();
@@ -8557,60 +8557,35 @@ export class SongEditor {
         return container;
     }
 
-/*    private readonly _phaserMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-    private readonly _phaserArrows: EffectArrows = new EffectArrows();
-    //private readonly _phaserMixSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserMixRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), false);
-    private readonly _phaserMixKnob: Knob = new Knob(0, Config.phaserMixRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserMix(this.doc, oldValue, newValue), [0, (Config.phaserMixRange - 1) / 2, Config.phaserMixRange - 1]);
-    private readonly _phaserMixKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserMixKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMixRange -1, value: "0" });
-    private readonly _phaserMixText = span({ class: "tip", onclick: () => this._openPrompt("phaserMix") }, span("mix"));
-    private readonly _phaserMixRow: HTMLDivElement = div({ style: "", class: "selectRowKnob" }, span(this._phaserMixText), this._phaserMixKnob.container, this._phaserMixKnobInputBox);
-    //private readonly _phaserFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFreqRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), false);
-    private readonly _phaserFreqKnob: Knob = new Knob(0, Config.phaserFreqRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserFreq(this.doc, oldValue, newValue), [0, (Config.phaserFreqRange - 1) / 2, Config.phaserFreqRange - 1]);
-    private readonly _phaserFreqKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFreqRange -1, value: "0" });
-    private readonly _phaserFreqText = span({ class: "tip", onclick: () => this._openPrompt("phaserFreq") }, span(" freq"));
-    private readonly _phaserFreqRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserFreqText), this._phaserFreqKnob.container, this._phaserFreqKnobInputBox);
-    //private readonly _phaserFeedbackSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.phaserFeedbackRange - 1, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), false);
-    private readonly _phaserFeedbackKnob: Knob = new Knob(0, Config.phaserFeedbackRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserFeedback(this.doc, oldValue, newValue), [0, (Config.phaserFeedbackRange - 1) / 2, Config.phaserFeedbackRange - 1]);
-    private readonly _phaserFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFeedbackRange -1, value: "0" });
-    private readonly _phaserFeedbackText = span({ class: "tip", onclick: () => this._openPrompt("phaserFeedback") }, span(" feedback"));
-    private readonly _phaserFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserFeedbackText), this._phaserFeedbackKnob.container, this._phaserFeedbackKnobInputBox);
-    //private readonly _phaserStagesSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.phaserMinStages, max: Config.phaserMaxStages, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), false);
-    private readonly _phaserStagesKnob: Knob = new Knob(Config.phaserMinStages, Config.phaserMaxStages - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangePhaserStages(this.doc, oldValue, newValue), [0, (Config.phaserMaxStages - 1) / 2, Config.phaserMaxStages - 1]);
-    private readonly _phaserStagesKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserStagesKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMaxStages -1, value: "0" });
-    private readonly _phaserStagesText = span({ class: "tip", onclick: () => this._openPrompt("phaserStages") }, span(" stages"));
-    private readonly _phaserStagesRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(this._phaserStagesText), this._phaserStagesKnob.container, this._phaserStagesKnobInputBox);
-    private readonly _phaserMixAndFreqRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr; margin-top: 0.2em" }, this._phaserMixRow, this._phaserFreqRow);
-    private readonly _phaserFeedbackAndStagesRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr" }, this._phaserFeedbackRow, this._phaserStagesRow);
-    private readonly _phaserPreContainer: HTMLDivElement = div({ style: "grid-template-rows: 1fr 1fr" }, this._phaserMixAndFreqRow, this._phaserFeedbackAndStagesRow);
-    private readonly _phaserTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._phaserMuteButton, "phaser", this._phaserArrows.container);
-    private readonly _phaserContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._phaserTitle), this._phaserPreContainer);
-*/
     private _createPhaserModEffectElement(instance: EffectInstance): HTMLDivElement {
         const muteButton: HTMLDivElement = div({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);",});
         const arrows = new EffectArrows();
 
-        const reverbShelfHzNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
-        const reverbShelfGainNum: HTMLParagraphElement = div({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
+        const phaserMixKnob: Knob = new Knob(0, Config.phaserMixRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "phaserMix", oldValue, newValue), [0, (Config.phaserMixRange - 1) / 2, Config.phaserMixRange - 1]);
+        const phaserMixKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserMixKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMixRange -1, value: "0" });
+        const phaserMixText = span({ class: "tip", onclick: () => this._openPrompt("phaserMix") }, span("mix"));
+        const phaserMixRow: HTMLDivElement = div({ style: "", class: "selectRowKnob" }, span(phaserMixText), phaserMixKnob.container, phaserMixKnobInputBox);
 
-        const reverbMixSlider: Slider = new Slider(input({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverb", oldValue, newValue), false);
-        const reverbMixText = span({ class: "tip", onclick: () => this._openPrompt("reverbMix") }, "mix");
-        const reverbMixRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(reverbMixText), reverbMixSlider.container);
-        
-        const reverbShelfHzSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfHz", oldValue, newValue), false);
-        const reverbShelfHzText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf hz. ");
-        const reverbShelfHzRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-            span(reverbShelfHzText),
-            div({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfHzNum),
-        ), reverbShelfHzSlider.container);
-    
-        const reverbShelfGainSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfGain", oldValue, newValue), false);
-        const reverbShelfGainText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("reverbShelf") }, "shelf gain ");
-        const reverbShelfGainRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-            span(reverbShelfGainText),
-            div({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfGainNum),
-        ), reverbShelfGainSlider.container);
-        const preContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column"}, reverbMixRow, reverbShelfHzRow, reverbShelfGainRow)
-        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "reverb", arrows.container);
+        const phaserFreqKnob: Knob = new Knob(0, Config.phaserFreqRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "phaserFreq", oldValue, newValue), [0, (Config.phaserFreqRange - 1) / 2, Config.phaserFreqRange - 1]);
+        const phaserFreqKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFreqKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFreqRange -1, value: "0" });
+        const phaserFreqText = span({ class: "tip", onclick: () => this._openPrompt("phaserFreq") }, span(" freq"));
+        const phaserFreqRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(phaserFreqText), phaserFreqKnob.container, phaserFreqKnobInputBox);
+
+        const phaserFeedbackKnob: Knob = new Knob(0, Config.phaserFeedbackRange - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "phaserFeedback", oldValue, newValue), [0, (Config.phaserFeedbackRange - 1) / 2, Config.phaserFeedbackRange - 1]);
+        const phaserFeedbackKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserFeedbackKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserFeedbackRange -1, value: "0" });
+        const phaserFeedbackText = span({ class: "tip", onclick: () => this._openPrompt("phaserFeedback") }, span(" feedback"));
+        const phaserFeedbackRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(phaserFeedbackText), phaserFeedbackKnob.container, phaserFeedbackKnobInputBox);
+
+        const phaserStagesKnob: Knob = new Knob(Config.phaserMinStages, Config.phaserMaxStages - 1, 1, 0, false, this.doc, (oldValue: number, newValue: number) => new ChangeEffectInstanceSetting(this.doc, instance, "phaserStages", oldValue, newValue), [0, (Config.phaserMaxStages - 1) / 2, Config.phaserMaxStages - 1]);
+        const phaserStagesKnobInputBox: HTMLInputElement = input({ class: "arrowsOnHover", style: "width: 4em; font-size: 80%; margin-bottom: 2em", id: "phaserStagesKnobInputBox", type: "number", step: "1", min: "0", max: Config.phaserMaxStages -1, value: "0" });
+        const phaserStagesText = span({ class: "tip", onclick: () => this._openPrompt("phaserStages") }, span(" stages"));
+        const phaserStagesRow: HTMLDivElement = div({ class: "selectRowKnob" }, span(phaserStagesText), phaserStagesKnob.container, phaserStagesKnobInputBox);
+
+        const phaserMixAndFreqRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr; margin-top: 0.2em" }, phaserMixRow, phaserFreqRow);
+        const phaserFeedbackAndStagesRow: HTMLDivElement = div({ class: "knobs", style: "grid-template-columns: 1fr 1fr" }, phaserFeedbackRow, phaserStagesRow);
+
+        const preContainer: HTMLDivElement = div({ style: "grid-template-rows: 1fr 1fr" }, phaserMixAndFreqRow, phaserFeedbackAndStagesRow);
+        const title: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, muteButton, "phaser", arrows.container);
         const container: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(title), preContainer);
 
         let collapsed = this.doc.prefs.collapseEffectsOnLoad;
@@ -8640,30 +8615,68 @@ export class SongEditor {
         const render = (): void => {
             const settings = instance.settings;
 
-            const reverbMix = settings.reverb ?? 0;
-            const reverbShelfHz = settings.reverbShelfHz ?? 0;
-            const reverbShelfGain = settings.reverbShelfGain ?? 0;
+            const mix = settings.phaserMix ?? 0;
+            const freq = settings.phaserFreq ?? 0;
+            const feedback = settings.phaserFeedback ?? 0;
+            const stages = settings.phaserStages ?? 0;
             const muted = settings.muted ?? false;
 
-            reverbMixSlider.updateValue(reverbMix);
-            reverbShelfHzSlider.updateValue(reverbShelfHz);
-            reverbShelfGainSlider.updateValue(reverbShelfGain);
+            phaserMixKnob.updateValue(mix);
+            phaserFreqKnob.updateValue(freq);
+            phaserFeedbackKnob.updateValue(feedback);
+            phaserStagesKnob.updateValue(stages);
 
-            reverbShelfHzNum.innerHTML = " (" + (prettyNumber(reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
-            reverbShelfGainNum.innerHTML = " (" + (prettyNumber(reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
- 
+            phaserMixKnobInputBox.value = String(mix);
+            phaserFreqKnobInputBox.value = String(freq);
+            phaserFeedbackKnobInputBox.value = String(feedback);
+            phaserStagesKnobInputBox.value = String(feedback);
 
             muteButton.classList.toggle("muted", muted);
             title.classList.toggle("muted", muted);
 
-            reverbMixSlider.setMute(muted);
-            reverbShelfHzSlider.setMute(muted);
-            reverbShelfGainSlider.setMute(muted);
+            phaserMixKnob.setMute(muted);
+            phaserFreqKnob.setMute(muted);
+            phaserFeedbackKnob.setMute(muted);
+            phaserStagesKnob.setMute(muted);
 
-            reverbMixText.classList.toggle("muted", muted);
-            reverbShelfHzText.classList.toggle("muted", muted);
-            reverbShelfGainText.classList.toggle("muted", muted);
+            phaserMixText.classList.toggle("muted", muted);
+            phaserFreqText.classList.toggle("muted", muted);
+            phaserFeedbackText.classList.toggle("muted", muted);
+            phaserStagesText.classList.toggle("muted", muted);
         };
+
+        const bindNumberInput = (
+            element: HTMLInputElement,
+            setting: "phaserMix" | "phaserFreq" | "phaserFeedback" | "phaserStages",
+            minimum: number,
+            maximum: number,
+            fromDisplay: (value: number) => number = value => value
+        ): void => {
+            element.addEventListener("change", () => {
+                const displayedValue = Number(element.value);
+
+                if (element.value.trim() === "" || !Number.isFinite(displayedValue)) {
+                    render();
+                    return;
+                }
+
+                const value = Math.max(
+                    minimum,
+                    Math.min(maximum, Math.round(fromDisplay(displayedValue)))
+                );
+
+                this._setEffectInstanceSetting(instance, setting, value);
+            });
+
+            element.addEventListener("keydown", (event: KeyboardEvent) => {
+                event.stopPropagation();
+            });
+        };
+
+        bindNumberInput(phaserMixKnobInputBox, "phaserMix", 0, Config.phaserMixRange - 1);
+        bindNumberInput(phaserFeedbackKnobInputBox, "phaserFreq", 0, Config.phaserFreqRange);
+        bindNumberInput(phaserFeedbackKnobInputBox, "phaserFeedback", 0, Config.phaserFeedbackRange);
+        bindNumberInput(phaserStagesKnobInputBox, "phaserStages", 0, Config.phaserMaxStages);
 
         this._effectRenderers.set(container, render);
 
