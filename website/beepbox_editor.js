@@ -69126,62 +69126,40 @@ You should be redirected to the song at:<br /><br />
       render();
       return container;
     }
-    /*    private readonly _granularMuteButton: HTMLDivElement = div({ class: "mute-button", title: "", style: `display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);` });
-        private readonly _granularArrows: EffectArrows = new EffectArrows();
-        private readonly _granularSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGranular(this.doc, oldValue, newValue), false);
-        private readonly _granularText = span({ class: "tip", onclick: () => this._openPrompt("granularMix") }, "mix ");
-        private readonly _granularRow: HTMLDivElement = div({ style: "margin-top: 0.667em", class: "selectRow" }, span(this._granularText), this._granularSlider.container);
-        private readonly _grainSizeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainSize(this.doc, oldValue, newValue), false);
-        public readonly grainSizeNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
-        private readonly _grainSizeText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("grainSize") }, "grain ");
-        private readonly _grainSizeSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
-            span(this._grainSizeText),
-            div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainSizeNum),
-        ), this._grainSizeSlider.container);
-        private readonly _grainAmountsSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainAmounts(this.doc, oldValue, newValue), false);
-        private readonly _grainAmountsText = span({ class: "tip", onclick: () => this._openPrompt("grainAmount") }, "grain freq");
-        private readonly _grainAmountsRow: HTMLDivElement = div({ class: "selectRow" }, span(this._grainAmountsText), this._grainAmountsSlider.container);
-        private readonly _grainRangeSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainRange(this.doc, oldValue, newValue), false);
-        public readonly grainRangeNum: HTMLParagraphElement = div({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
-        private readonly _grainRangeText = span({ class: "tip", style: "font-size: small;", onclick: () => this._openPrompt("grainRange") }, "range ");
-        private readonly _grainRangeSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%;" }, div({ style: "display:flex; flex-direction:column; align-items:center;" },
-            span(this._grainRangeText),
-            div({ style: `color: ${ColorConfig.secondaryText}; ` }, this.grainRangeNum),
-        ), this._grainRangeSlider.container);
-        private readonly _granularContainerRow: HTMLDivElement = div({ class: "", style: "display:flex; flex-direction:column;" },
-            this._granularRow,
-            this._grainAmountsRow,
-            this._grainSizeSliderRow,
-            this._grainRangeSliderRow
-        );
-        private readonly _granularTitle: HTMLDivElement = div({ style: "cursor: pointer", class: "effect-title" }, this._granularMuteButton, "granular", this._granularArrows.container);
-        private readonly _granularPreContainer: HTMLDivElement = div({ style: "display: flex; flex-direction: column" }, this._granularContainerRow);
-        private readonly _granularContainer: HTMLDivElement = div({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em"}, span(this._granularTitle), this._granularPreContainer);
-    */
     _createGranularModEffectElement(instance) {
       const muteButton = div32({ class: "mute-button", style: "display: block; pointer-events: auto; width: 16px; height: 20px; transform: translate(2px, 1px);" });
       const arrows = new EffectArrows();
-      const reverbShelfHzNum = div32({ style: "font-size: 80%; ", id: "reverbShelfHzNum" });
-      const reverbShelfGainNum = div32({ style: "font-size: 80%; ", id: "reverbShelfGainnum" });
-      const reverbMixSlider = new Slider(input22({ style: "margin: 0; position: sticky,", type: "range", min: "0", max: Config.reverbRange + 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverb", oldValue, newValue), false);
-      const reverbMixText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbMix"), "onclick") }, "mix");
-      const reverbMixRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(reverbMixText), reverbMixSlider.container);
-      const reverbShelfHzSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfHzRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfHz", oldValue, newValue), false);
-      const reverbShelfHzText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf hz. ");
-      const reverbShelfHzRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-        span11(reverbShelfHzText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfHzNum)
-      ), reverbShelfHzSlider.container);
-      const reverbShelfGainSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.reverbShelfGainRange - 0, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "reverbShelfGain", oldValue, newValue), false);
-      const reverbShelfGainText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("reverbShelf"), "onclick") }, "shelf gain ");
-      const reverbShelfGainRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
-        { style: "display:flex;  text-align: left; flex-direction:column; align-items:center;" },
-        span11(reverbShelfGainText),
-        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, reverbShelfGainNum)
-      ), reverbShelfGainSlider.container);
-      const preContainer = div32({ style: "display: flex; flex-direction: column" }, reverbMixRow, reverbShelfHzRow, reverbShelfGainRow);
-      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "reverb", arrows.container);
+      const granularSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.granularRange, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "granular", oldValue, newValue), false);
+      const granularText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("granularMix"), "onclick") }, "mix ");
+      const granularRow = div32({ style: "margin-top: 0.667em", class: "selectRow" }, span11(granularText), granularSlider.container);
+      const grainSizeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: Config.grainSizeMin / Config.grainSizeStep, max: Config.grainSizeMax / Config.grainSizeStep, value: Config.grainSizeMin / Config.grainSizeStep, step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "grainSize", oldValue, newValue), false);
+      const grainSizeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainSizeNum" });
+      const grainSizeText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainSize"), "onclick") }, "grain ");
+      const grainSizeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
+        { style: "display:flex; flex-direction:column; align-items:center;" },
+        span11(grainSizeText),
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, grainSizeNum)
+      ), grainSizeSlider.container);
+      const grainAmountsSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainAmountsMax, value: 8, step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "grainAmounts", oldValue, newValue), false);
+      const grainAmountsText = span11({ class: "tip", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainAmount"), "onclick") }, "grain freq");
+      const grainAmountsRow = div32({ class: "selectRow" }, span11(grainAmountsText), grainAmountsSlider.container);
+      const grainRangeSlider = new Slider(input22({ style: "margin: 0;", type: "range", min: "0", max: Config.grainRangeMax / Config.grainSizeStep, value: "0", step: "1" }), this.doc, (oldValue, newValue) => new ChangeEffectInstanceSetting(this.doc, instance, "grainRange", oldValue, newValue), false);
+      const grainRangeNum = div32({ class: "display", style: "font-size: 80%; ", id: "grainRangeNum" });
+      const grainRangeText = span11({ class: "tip", style: "font-size: small;", onclick: /* @__PURE__ */ __name(() => this._openPrompt("grainRange"), "onclick") }, "range ");
+      const grainRangeSliderRow = div32({ class: "selectRow", style: "width:100%;" }, div32(
+        { style: "display:flex; flex-direction:column; align-items:center;" },
+        span11(grainRangeText),
+        div32({ style: `color: ${ColorConfig.secondaryText}; ` }, grainRangeNum)
+      ), grainRangeSlider.container);
+      const granularContainerRow = div32(
+        { class: "", style: "display:flex; flex-direction:column;" },
+        granularRow,
+        grainAmountsRow,
+        grainSizeSliderRow,
+        grainRangeSliderRow
+      );
+      const preContainer = div32({ style: "display: flex; flex-direction: column" }, granularContainerRow);
+      const title = div32({ style: "cursor: pointer", class: "effect-title" }, muteButton, "granular", arrows.container);
       const container = div32({ class: "effect-container", style: "display: flex; flex-direction: column; text-align: center; padding: 0.33em" }, span11(title), preContainer);
       let collapsed = this.doc.prefs.collapseEffectsOnLoad;
       preContainer.style.display = collapsed ? "none" : "";
@@ -69202,23 +69180,27 @@ You should be redirected to the song at:<br /><br />
       });
       const render = /* @__PURE__ */ __name(() => {
         const settings = instance.settings;
-        const reverbMix = settings.reverb ?? 0;
-        const reverbShelfHz = settings.reverbShelfHz ?? 0;
-        const reverbShelfGain = settings.reverbShelfGain ?? 0;
+        const granular = settings.granular ?? 0;
+        const grainSize = settings.grainSize ?? 0;
+        const grainAmounts = settings.grainAmounts ?? 0;
+        const grainRange = settings.grainRange;
         const muted = settings.muted ?? false;
-        reverbMixSlider.updateValue(reverbMix);
-        reverbShelfHzSlider.updateValue(reverbShelfHz);
-        reverbShelfGainSlider.updateValue(reverbShelfGain);
-        reverbShelfHzNum.innerHTML = " (" + (prettyNumber(reverbShelfHz * Config.reverbShelfHzStepTicks) + " hz)");
-        reverbShelfGainNum.innerHTML = " (" + (prettyNumber(reverbShelfGain * Config.reverbShelfGainStepDb - 12) + " db)");
+        granularSlider.updateValue(granular);
+        grainSizeSlider.updateValue(grainSize);
+        grainAmountsSlider.updateValue(grainAmounts);
+        grainRangeSlider.updateValue(grainRange);
+        grainSizeNum.innerHTML = " (" + grainSize * Config.grainSizeStep + ")";
+        grainRangeNum.innerHTML = " (" + grainRange * Config.grainSizeStep + ")";
         muteButton.classList.toggle("muted", muted);
         title.classList.toggle("muted", muted);
-        reverbMixSlider.setMute(muted);
-        reverbShelfHzSlider.setMute(muted);
-        reverbShelfGainSlider.setMute(muted);
-        reverbMixText.classList.toggle("muted", muted);
-        reverbShelfHzText.classList.toggle("muted", muted);
-        reverbShelfGainText.classList.toggle("muted", muted);
+        granularSlider.setMute(muted);
+        grainSizeSlider.setMute(muted);
+        grainAmountsSlider.setMute(muted);
+        grainRangeSlider.setMute(muted);
+        granularText.classList.toggle("muted", muted);
+        grainSizeText.classList.toggle("muted", muted);
+        grainAmountsText.classList.toggle("muted", muted);
+        grainRangeText.classList.toggle("muted", muted);
       }, "render");
       this._effectRenderers.set(container, render);
       render();
